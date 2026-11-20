@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Cable, Folder, HardDrive, KeyRound, Network, Radio, Save, TerminalSquare, Unplug } from 'lucide-react';
 import { Modal } from './UI';
 import type { Group, Preferences, Profile, Protocol } from '../types';
@@ -33,6 +33,7 @@ export function ProfileDialog({ profile, protocol = 'ssh', groupId, groups, prof
   const [form, setForm] = useState<Profile>(() => profile ? { ...blankProfile(profile.protocol, '', defaults), ...profile, password: '', passphrase: '' } : blankProfile(protocol, groupId, defaults));
   const [saveToLibrary, setSaveToLibrary] = useState(true);
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
   const [error, setError] = useState('');
   const set = <K extends keyof Profile>(key: K, value: Profile[K]) => setForm((current) => ({ ...current, [key]: value }));
   const sshProfiles = useMemo(() => profiles.filter((item) => item.protocol === 'ssh' && item.id !== form.id), [profiles, form.id]);
@@ -52,15 +53,16 @@ export function ProfileDialog({ profile, protocol = 'ssh', groupId, groups, prof
     return '';
   };
   const submit = async (connect: boolean) => {
+    if (submitting.current) return;
     const problem = validate();
     if (problem) { setError(problem); return; }
-    setBusy(true); setError('');
+    submitting.current = true; setBusy(true); setError('');
     try {
       const value = prepare();
       if (connect) await onConnect(value, saveToLibrary); else await onSave(value);
       onClose();
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
-    finally { setBusy(false); }
+    finally { submitting.current = false; setBusy(false); }
   };
 
   return <Modal title={editing ? '编辑连接' : '新建连接'} subtitle={editing ? '修改配置不会影响已经打开的会话。' : '用一个工作区连接每台服务器、终端与设备。'} onClose={onClose} size="large" footer={<>

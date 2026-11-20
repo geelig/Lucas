@@ -203,6 +203,7 @@ export default function App() {
     return () => { stopped = true; window.clearInterval(timer); };
   }, [activeSession?.id, activeSession?.state, preferences.resourceMetrics, preferences.metricsInterval, metricsReload]);
   const prompt = promptQueue[0];
+  const openingProfiles = useRef(new Set<string>());
 
   const addSessionTab = useCallback((session: Session) => {
     const tab: WorkTab = { id: uid(), sessionIds: [session.id], activeSessionId: session.id, split: 'vertical' };
@@ -216,12 +217,25 @@ export default function App() {
   }, []);
 
   const openProfile = useCallback(async (profile: Profile) => {
+    if (openingProfiles.current.has(profile.id)) return;
+    const existing = snapshot.sessions.find((session) => session.profileId === profile.id && ['connected', 'connecting'].includes(session.state));
+    if (existing) {
+      const tab = tabs.find((item) => item.sessionIds.includes(existing.id));
+      if (tab) {
+        setActiveTabId(tab.id);
+        setTabs((current) => current.map((item) => item.id === tab.id ? { ...item, activeSessionId: existing.id } : item));
+        return;
+      }
+    }
+    openingProfiles.current.add(profile.id);
     try {
       addSessionTab(await backend.openSession(profile));
     } catch (reason) {
       notify(`连接失败：${errorText(reason)}`, 'error');
+    } finally {
+      openingProfiles.current.delete(profile.id);
     }
-  }, [addSessionTab, notify]);
+  }, [addSessionTab, notify, snapshot.sessions, tabs]);
 
   const saveProfile = useCallback(async (profile: Profile) => {
     await backend.saveProfile(profile);
@@ -231,13 +245,19 @@ export default function App() {
   }, [loadState, notify, preferences.rememberPasswords]);
 
   const connectEdited = async (profile: Profile, save: boolean) => {
-    if (save) {
-      await backend.saveProfile(profile);
-      if (!preferences.rememberPasswords) await backend.clearCredentials(profile.id);
+    if (openingProfiles.current.has(profile.id)) return;
+    openingProfiles.current.add(profile.id);
+    try {
+      if (save) {
+        await backend.saveProfile(profile);
+        if (!preferences.rememberPasswords) await backend.clearCredentials(profile.id);
+      }
+      addSessionTab(await backend.openAdHoc(profile, false));
+      await loadState();
+      notify(`正在连接 ${profile.name}`, 'success');
+    } finally {
+      openingProfiles.current.delete(profile.id);
     }
-    addSessionTab(await backend.openAdHoc(profile, false));
-    await loadState();
-    notify(`正在连接 ${profile.name}`, 'success');
   };
 
   const markClosed = useCallback((sessionIds: string[]) => {

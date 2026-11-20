@@ -55,9 +55,10 @@ export function Sidebar(props: Props) {
     setDragOver('');
   };
 
-  const profileRow = (profile: Profile) => <div
+  const profileRow = (profile: Profile, depth = 0) => <div
     key={profile.id}
     className={`profile-row ${activeProfileId === profile.id ? 'current' : ''}`}
+    style={{ paddingLeft: `${8 + depth * 16}px` }}
     draggable
     onDragStart={(event) => { event.dataTransfer.setData('application/x-hamel-profile', profile.id); event.dataTransfer.effectAllowed = 'move'; }}
     onContextMenu={(event) => showMenu(event, 'profile', profile.id)}
@@ -96,7 +97,7 @@ export function Sidebar(props: Props) {
         <button className="group-name" onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-hamel-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><FinderFolder size={17} /><span>{group.name}</span><small>{profiles.filter((profile) => profile.groupId === group.id).length}</small></button>
         <IconButton label={`${group.name}的操作`} className="row-action" onClick={(event) => showMenu(event, 'group', group.id)}><MoreHorizontal size={15} /></IconButton>
       </div>
-      {!isCollapsed && <div className="group-content">{children.map((child) => renderGroup(child, depth + 1))}{members.map(profileRow)}</div>}
+      {!isCollapsed && <div className="group-content">{children.map((child) => renderGroup(child, depth + 1))}{members.map((profile) => profileRow(profile, depth + 1))}</div>}
     </div>;
   };
 
@@ -109,7 +110,7 @@ export function Sidebar(props: Props) {
     <div className={`connection-tree ${dragOver === 'root' ? 'drag-over' : ''}`} onDragOver={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); setDragOver('root'); } }} onDrop={(event) => dropProfile(event, '')}>
       {!profiles.length && !query && <div className="library-empty"><Box size={28} /><strong>所有连接，井井有条</strong><p>新建第一个连接，或导入已有配置。</p><button onClick={() => props.onNew()}><CirclePlus size={15} />新建连接</button></div>}
       {groups.filter((group) => !group.parentId || !groups.some((parent) => parent.id === group.parentId)).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)).map((group) => renderGroup(group))}
-      {ungrouped.length > 0 && <div className="ungrouped-section">{groups.length > 0 && <div className="section-label">未分组 <span>{ungrouped.length}</span></div>}{ungrouped.map(profileRow)}</div>}
+      {ungrouped.length > 0 && <div className="ungrouped-section">{groups.length > 0 && <div className="section-label">未分组 <span>{ungrouped.length}</span></div>}{ungrouped.map((profile) => profileRow(profile, 0))}</div>}
       {normalized && !visible.length && <div className="search-empty">没有找到与“{query}”匹配的连接。</div>}
     </div>
     {menu && <><button className="menu-dismiss" aria-label="关闭菜单" onClick={() => setMenu(undefined)} onContextMenu={(event) => { event.preventDefault(); setMenu(undefined); }} /><div className="context-menu" style={{ left: menu.x, top: menu.y }}>

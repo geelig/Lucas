@@ -5,6 +5,7 @@ import './styles.css';
 import './refinements.css';
 import './reference.css';
 import './terminal-unified.css';
+import './layout-refine.css';
 import App from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
