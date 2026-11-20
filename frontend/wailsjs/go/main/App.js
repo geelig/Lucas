@@ -58,6 +58,10 @@ export function GetOutput(arg1) {
   return window['go']['main']['App']['GetOutput'](arg1);
 }
 
+export function GetSessionMetrics(arg1) {
+  return window['go']['main']['App']['GetSessionMetrics'](arg1);
+}
+
 export function ImportData(arg1) {
   return window['go']['main']['App']['ImportData'](arg1);
 }
@@ -114,6 +118,10 @@ export function Resize(arg1, arg2, arg3) {
   return window['go']['main']['App']['Resize'](arg1, arg2, arg3);
 }
 
+export function RevealInFinder(arg1) {
+  return window['go']['main']['App']['RevealInFinder'](arg1);
+}
+
 export function SaveBinaryFile(arg1, arg2) {
   return window['go']['main']['App']['SaveBinaryFile'](arg1, arg2);
 }
@@ -132,6 +140,10 @@ export function SetGroupOrder(arg1) {
 
 export function SetRecording(arg1, arg2) {
   return window['go']['main']['App']['SetRecording'](arg1, arg2);
+}
+
+export function TerminateProcess(arg1, arg2) {
+  return window['go']['main']['App']['TerminateProcess'](arg1, arg2);
 }
 
 export function Upload(arg1, arg2, arg3) {

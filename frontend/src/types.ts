@@ -113,6 +113,13 @@ export interface Preferences {
   defaultDirectory: string;
   defaultSSHPort: number;
   defaultUsername: string;
+  paletteVersion: number;
+  sidebarWidth: number;
+  fileWidth: number;
+  resourceWidth: number;
+  fileBottomHeight: number;
+  resourceMetrics: boolean;
+  metricsInterval: number;
 }
 
 export interface SavedCommand {

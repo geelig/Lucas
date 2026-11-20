@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
@@ -466,6 +467,136 @@ type sshConnection struct {
 }
 
 func (c *sshConnection) OperatingSystem() string { return c.osName }
+
+// Metrics samples Linux hosts without using the interactive terminal channel.
+// Every command has its own SSH session and a four-second deadline.
+func (c *sshConnection) Metrics(ctx context.Context) (Metrics, error) {
+	if c == nil || c.chain == nil || c.chain.client == nil {
+		return Metrics{}, errors.New("SSH connection is not available")
+	}
+	switch strings.ToLower(c.osName) {
+	case "darwin", "windows", "freebsd":
+		return Metrics{}, fmt.Errorf("SSH metrics are only supported on Linux, not %s", c.osName)
+	}
+	username, err := runSSHMetricCommand(ctx, c.chain.client, "whoami")
+	if err != nil {
+		return Metrics{}, err
+	}
+	first, err := readLinuxResourceSample(ctx, c.chain.client)
+	if err != nil {
+		return Metrics{}, err
+	}
+	if err := waitMetricSample(ctx); err != nil {
+		return Metrics{}, err
+	}
+	second, err := readLinuxResourceSample(ctx, c.chain.client)
+	if err != nil {
+		return Metrics{}, err
+	}
+	memoryOutput, err := runSSHMetricCommand(ctx, c.chain.client, "cat /proc/meminfo")
+	if err != nil {
+		return Metrics{}, err
+	}
+	processOutput, err := runSSHMetricCommand(ctx, c.chain.client, "LC_ALL=C ps -eo pid=,user=,pcpu=,pmem=,rss=,args= --sort=-pcpu | head -n 20")
+	if err != nil {
+		return Metrics{}, err
+	}
+	cpu, err := calculateCPUPercent(first.cpuTotal, first.cpuIdle, second.cpuTotal, second.cpuIdle)
+	if err != nil {
+		return Metrics{}, err
+	}
+	rxRate, txRate, err := calculateNetworkRates(first.rxBytes, first.txBytes, second.rxBytes, second.txBytes, second.at.Sub(first.at))
+	if err != nil {
+		return Metrics{}, err
+	}
+	memoryTotal, memoryUsed, memoryPercent, err := parseLinuxMeminfo(memoryOutput)
+	if err != nil {
+		return Metrics{}, err
+	}
+	processes, err := parseProcessList(processOutput)
+	if err != nil {
+		return Metrics{}, err
+	}
+	ip := c.chain.client.RemoteAddr().String()
+	if host, _, splitErr := net.SplitHostPort(ip); splitErr == nil {
+		ip = host
+	}
+	return Metrics{
+		User: strings.TrimSpace(username), IP: ip, CPUPercent: cpu,
+		MemoryTotal: memoryTotal, MemoryUsed: memoryUsed, MemoryPercent: memoryPercent,
+		RxBytesPerSecond: rxRate, TxBytesPerSecond: txRate, Processes: processes,
+	}, nil
+}
+
+func readLinuxResourceSample(ctx context.Context, client *ssh.Client) (resourceSample, error) {
+	output, err := runSSHMetricCommand(ctx, client, "cat /proc/stat /proc/net/dev")
+	if err != nil {
+		return resourceSample{}, err
+	}
+	sample, err := parseLinuxResourceSample(output)
+	if err != nil {
+		return resourceSample{}, err
+	}
+	sample.at = time.Now()
+	return sample, nil
+}
+
+func runSSHMetricCommand(ctx context.Context, client *ssh.Client, command string) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	metricSession, err := client.NewSession()
+	if err != nil {
+		return "", err
+	}
+	defer metricSession.Close()
+	commandCtx, cancel := context.WithTimeout(ctx, metricCommandTimeout)
+	defer cancel()
+	type commandResult struct {
+		output []byte
+		err    error
+	}
+	done := make(chan commandResult, 1)
+	go func() {
+		output, runErr := metricSession.CombinedOutput(command)
+		done <- commandResult{output: output, err: runErr}
+	}()
+	select {
+	case result := <-done:
+		if result.err != nil {
+			return "", fmt.Errorf("SSH metrics command failed: %w", result.err)
+		}
+		return string(result.output), nil
+	case <-commandCtx.Done():
+		_ = metricSession.Close()
+		// CombinedOutput normally returns immediately after Close. Bound the
+		// cleanup wait as well; the buffered channel prevents a blocked sender.
+		timer := time.NewTimer(time.Second)
+		select {
+		case <-done:
+		case <-timer.C:
+		}
+		if !timer.Stop() {
+			select {
+			case <-timer.C:
+			default:
+			}
+		}
+		return "", commandCtx.Err()
+	}
+}
+
+func (c *sshConnection) TerminateProcess(ctx context.Context, pid int, signal string) error {
+	command, err := sshProcessKillCommand(pid, signal)
+	if err != nil {
+		return err
+	}
+	if c == nil || c.chain == nil || c.chain.client == nil {
+		return errors.New("SSH connection is not available")
+	}
+	_, err = runSSHMetricCommand(ctx, c.chain.client, command)
+	return err
+}
 
 func (c *sshConnection) Read(data []byte) (int, error)  { return c.output.Read(data) }
 func (c *sshConnection) Write(data []byte) (int, error) { return c.stdin.Write(data) }

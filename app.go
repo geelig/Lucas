@@ -303,3 +303,22 @@ func (a *App) OpenConfigDirectory() error {
 	}
 	return exec.Command("open", dir).Run()
 }
+
+func (a *App) RevealInFinder(path string) error {
+	if path == "" {
+		return fmt.Errorf("文件路径为空")
+	}
+	return exec.Command("open", "-R", path).Run()
+}
+
+func (a *App) GetSessionMetrics(id string) (session.Metrics, error) {
+	ctx, cancel := context.WithTimeout(a.ctx, 5*time.Second)
+	defer cancel()
+	return a.sessions.Metrics(ctx, id)
+}
+
+func (a *App) TerminateProcess(id string, pid int) error {
+	ctx, cancel := context.WithTimeout(a.ctx, 5*time.Second)
+	defer cancel()
+	return a.sessions.TerminateProcess(ctx, id, pid, "TERM")
+}

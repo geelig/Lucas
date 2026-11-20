@@ -11,8 +11,9 @@ import { SettingsDialog } from './components/SettingsDialog';
 import { CommandDialog } from './components/CommandDialog';
 import { CommandPalette, GroupDialog, ImportDialog, PromptDialog } from './components/MiscDialogs';
 import { ConfirmDialog, IconButton, Toasts, type ToastItem } from './components/UI';
-import { ResourcePanel } from './components/ResourcePanel';
+import { ResourcePanel, type ResourceMetrics } from './components/ResourcePanel';
 import { FinderFolder } from './components/FinderFolder';
+import { ResizeHandle } from './components/ResizeHandle';
 import { findHighRiskCommand } from './terminalInputGuard';
 import { PanelMenu } from './components/PanelMenu';
 import { HistoryDialog } from './components/HistoryDialog';
@@ -45,6 +46,13 @@ const defaultPreferences: Preferences = {
   defaultDirectory: '~',
   defaultSSHPort: 22,
   defaultUsername: '',
+  paletteVersion: 2,
+  sidebarWidth: 280,
+  fileWidth: 340,
+  resourceWidth: 280,
+  fileBottomHeight: 260,
+  resourceMetrics: true,
+  metricsInterval: 5,
 };
 
 const errorText = (reason: unknown) => reason instanceof Error ? reason.message : String(reason);
@@ -52,11 +60,13 @@ const errorText = (reason: unknown) => reason instanceof Error ? reason.message 
 function readPreferences(): Preferences {
   try {
     const saved = JSON.parse(localStorage.getItem('hamel.preferences') || '{}') as Partial<Preferences>;
-    return {
+    const merged = {
       ...defaultPreferences,
       ...saved,
       sidebarOpen: saved.sidebarOpen ?? window.innerWidth > 860,
     };
+    if (saved.paletteVersion !== 2) { merged.terminalPalette = 'windterm'; merged.paletteVersion = 2; }
+    return merged;
   } catch {
     return { ...defaultPreferences, sidebarOpen: window.innerWidth > 860 };
   }
@@ -102,6 +112,8 @@ export default function App() {
   const [showPanelMenu, setShowPanelMenu] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showTransfers, setShowTransfers] = useState(false);
+  const [resourceMetrics, setResourceMetrics] = useState<ResourceMetrics>();
+  const [metricsReload, setMetricsReload] = useState(0);
   const [promptQueue, setPromptQueue] = useState<PromptRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -178,6 +190,17 @@ export default function App() {
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
   const activeSession = snapshot.sessions.find((session) => session.id === activeTab?.activeSessionId);
   const activeProfile = snapshot.profiles.find((profile) => profile.id === activeSession?.profileId);
+  useEffect(() => {
+    setResourceMetrics(undefined);
+    if (!preferences.resourceMetrics || !activeSession || activeSession.state !== 'connected') return;
+    let stopped = false;
+    const sample = () => {
+      void backend.getSessionMetrics(activeSession.id).then((value) => { if (!stopped) setResourceMetrics(value); }).catch(() => undefined);
+    };
+    sample();
+    const timer = window.setInterval(sample, preferences.metricsInterval * 1000);
+    return () => { stopped = true; window.clearInterval(timer); };
+  }, [activeSession?.id, activeSession?.state, preferences.resourceMetrics, preferences.metricsInterval, metricsReload]);
   const prompt = promptQueue[0];
 
   const addSessionTab = useCallback((session: Session) => {
@@ -508,6 +531,7 @@ export default function App() {
     notify={notify}
   /> : null;
   const combinedLeft = preferences.filePanelDock === 'left' && preferences.filePanelOpen && activeSession;
+  const leftWidth = combinedLeft ? preferences.fileWidth : preferences.sidebarWidth;
 
   return <div className={shellClass}>
     <header className="brand-bar">
@@ -532,13 +556,16 @@ export default function App() {
     <div className="app-body">
       {preferences.sidebarOpen && <>
         <button className="sidebar-scrim" aria-label="关闭连接库" onClick={() => setPreferences((value) => ({ ...value, sidebarOpen: false }))} />
-        {combinedLeft ? <div className="left-console">
-          <div className="left-panel-tabs" role="tablist" aria-label="连接与文件">
-            <button role="tab" aria-selected={leftPanel === 'sessions'} className={leftPanel === 'sessions' ? 'active' : ''} onClick={() => setLeftPanel('sessions')}><Rows3 size={15} />会话</button>
-            <button role="tab" aria-selected={leftPanel === 'files'} className={leftPanel === 'files' ? 'active' : ''} onClick={() => setLeftPanel('files')}><FinderFolder size={16} />文件</button>
-          </div>
-          <div className="left-panel-content">{leftPanel === 'sessions' ? sidebarContent : fileContent}</div>
-        </div> : sidebarContent}
+        <div className="sidebar-shell" style={{ width: leftWidth }}>
+          {combinedLeft ? <div className="left-console">
+            <div className="left-panel-tabs" role="tablist" aria-label="连接与文件">
+              <button role="tab" aria-selected={leftPanel === 'sessions'} className={leftPanel === 'sessions' ? 'active' : ''} onClick={() => setLeftPanel('sessions')}><Rows3 size={15} />会话</button>
+              <button role="tab" aria-selected={leftPanel === 'files'} className={leftPanel === 'files' ? 'active' : ''} onClick={() => setLeftPanel('files')}><FinderFolder size={16} />文件</button>
+            </div>
+            <div className="left-panel-content">{leftPanel === 'sessions' ? sidebarContent : fileContent}</div>
+          </div> : sidebarContent}
+          <ResizeHandle axis="x" value={leftWidth} min={220} max={520} label="调整左侧面板宽度" onChange={(width) => setPreferences((value) => combinedLeft ? { ...value, fileWidth: width } : { ...value, sidebarWidth: width })} />
+        </div>
       </>}
 
       <div className="work-area">
@@ -564,8 +591,12 @@ export default function App() {
           onRecording={() => void toggleRecording()}
           onFullscreen={fullscreen}
         />
-        {preferences.filePanelOpen && activeSession && preferences.filePanelDock !== 'left' && fileContent}
-        {preferences.resourcePanelOpen && <ResourcePanel
+        {preferences.filePanelOpen && activeSession && preferences.filePanelDock !== 'left' && <div className={`file-shell dock-${preferences.filePanelDock}`} style={preferences.filePanelDock === 'bottom' ? { height: preferences.fileBottomHeight } : { width: preferences.fileWidth }}>
+          {fileContent}
+          <ResizeHandle axis={preferences.filePanelDock === 'bottom' ? 'y' : 'x'} value={preferences.filePanelDock === 'bottom' ? preferences.fileBottomHeight : preferences.fileWidth} min={180} max={560} label="调整文件面板" onChange={(size) => setPreferences((value) => preferences.filePanelDock === 'bottom' ? { ...value, fileBottomHeight: size } : { ...value, fileWidth: size })} />
+        </div>}
+        {preferences.resourcePanelOpen && <div className="resource-shell" style={{ width: preferences.resourceWidth }}>
+                  <ResourcePanel
           sessions={snapshot.sessions.filter((session) => session.state !== 'closed')}
           activeId={activeSession?.id}
           onFocus={(id) => {
@@ -575,8 +606,18 @@ export default function App() {
             setTabs((current) => current.map((item) => item.id === tab.id ? { ...item, activeSessionId: id } : item));
           }}
           onCloseSession={closeSession}
+          metrics={resourceMetrics}
+          onRefreshMetrics={() => setMetricsReload((value) => value + 1)}
+          onTerminateProcess={(pid) => {
+            if (!activeSession) return;
+            void backend.terminateProcess(activeSession.id, pid)
+              .then(() => { notify(`已向进程 ${pid} 发送终止信号`, 'success'); setMetricsReload((value) => value + 1); })
+              .catch((reason) => notify(`进程操作失败：${errorText(reason)}`, 'error'));
+          }}
           onClose={() => setPreferences((value) => ({ ...value, resourcePanelOpen: false }))}
-        />}
+        />
+          <ResizeHandle axis="x" value={preferences.resourceWidth} min={220} max={480} label="调整资源管理器宽度" onChange={(width) => setPreferences((value) => ({ ...value, resourceWidth: width }))} />
+        </div>}
       </div>
     </div>
 

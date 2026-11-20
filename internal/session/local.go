@@ -4,8 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
+	"os/user"
+	"runtime"
+	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -90,6 +95,115 @@ type localConnection struct {
 	closeErr error
 	waitDone chan struct{}
 	waitErr  error
+}
+
+func (c *localConnection) Metrics(ctx context.Context) (Metrics, error) {
+	if runtime.GOOS != "darwin" {
+		return Metrics{}, errors.New("local metrics are currently supported only on macOS")
+	}
+	username := os.Getenv("USER")
+	if current, err := user.Current(); err == nil && current.Username != "" {
+		username = current.Username
+	}
+	cpuOutput, err := runLocalMetricCommand(ctx, "top", "-l", "2", "-n", "0", "-s", "1")
+	if err != nil {
+		return Metrics{}, err
+	}
+	cpu, err := parseDarwinCPU(cpuOutput)
+	if err != nil {
+		return Metrics{}, err
+	}
+	sysctlOutput, err := runLocalMetricCommand(ctx, "sysctl", "-n", "hw.memsize", "hw.pagesize")
+	if err != nil {
+		return Metrics{}, err
+	}
+	vmStatOutput, err := runLocalMetricCommand(ctx, "vm_stat")
+	if err != nil {
+		return Metrics{}, err
+	}
+	memoryTotal, memoryUsed, memoryPercent, err := parseDarwinMemory(sysctlOutput, vmStatOutput)
+	if err != nil {
+		return Metrics{}, err
+	}
+	firstNetwork, err := runLocalMetricCommand(ctx, "netstat", "-ibn")
+	if err != nil {
+		return Metrics{}, err
+	}
+	firstAt := time.Now()
+	firstRx, firstTx, err := parseDarwinNetwork(firstNetwork)
+	if err != nil {
+		return Metrics{}, err
+	}
+	if err := waitMetricSample(ctx); err != nil {
+		return Metrics{}, err
+	}
+	secondNetwork, err := runLocalMetricCommand(ctx, "netstat", "-ibn")
+	if err != nil {
+		return Metrics{}, err
+	}
+	secondAt := time.Now()
+	secondRx, secondTx, err := parseDarwinNetwork(secondNetwork)
+	if err != nil {
+		return Metrics{}, err
+	}
+	rxRate, txRate, err := calculateNetworkRates(firstRx, firstTx, secondRx, secondTx, secondAt.Sub(firstAt))
+	if err != nil {
+		return Metrics{}, err
+	}
+	processOutput, err := runLocalMetricCommand(ctx, "/bin/sh", "-c", "LC_ALL=C ps -axo pid=,user=,pcpu=,pmem=,rss=,command= -r | head -n 20")
+	if err != nil {
+		return Metrics{}, err
+	}
+	processes, err := parseProcessList(processOutput)
+	if err != nil {
+		return Metrics{}, err
+	}
+	return Metrics{
+		User: username, IP: localMetricIP(), CPUPercent: cpu,
+		MemoryTotal: memoryTotal, MemoryUsed: memoryUsed, MemoryPercent: memoryPercent,
+		RxBytesPerSecond: rxRate, TxBytesPerSecond: txRate, Processes: processes,
+	}, nil
+}
+
+func localMetricIP() string {
+	interfaces, err := net.Interfaces()
+	if err != nil {
+		return ""
+	}
+	for _, iface := range interfaces {
+		if iface.Flags&net.FlagUp == 0 || iface.Flags&net.FlagLoopback != 0 {
+			continue
+		}
+		addresses, err := iface.Addrs()
+		if err != nil {
+			continue
+		}
+		for _, address := range addresses {
+			var ip net.IP
+			switch value := address.(type) {
+			case *net.IPNet:
+				ip = value.IP
+			case *net.IPAddr:
+				ip = value.IP
+			}
+			if ipv4 := ip.To4(); ipv4 != nil && !ipv4.IsLoopback() {
+				return ipv4.String()
+			}
+		}
+	}
+	return ""
+}
+
+func (c *localConnection) TerminateProcess(ctx context.Context, pid int, signal string) error {
+	signal, err := validateProcessTermination(pid, signal)
+	if err != nil {
+		return err
+	}
+	_, err = runLocalMetricCommand(ctx, "kill", "-"+signal, strconv.Itoa(pid))
+	if err != nil && strings.Contains(err.Error(), "exit status") {
+		return errors.New("process could not be terminated")
+	}
+	return err
 }
 
 func (c *localConnection) Read(data []byte) (int, error)  { return c.terminal.Read(data) }

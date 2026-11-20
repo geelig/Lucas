@@ -202,6 +202,35 @@ func (m *Manager) Output(sessionID string) ([]byte, error) {
 	return append([]byte(nil), entry.output...), nil
 }
 
+// Metrics forwards to connections that expose host resource sampling.
+func (m *Manager) Metrics(ctx context.Context, sessionID string) (Metrics, error) {
+	entry, err := m.active(sessionID)
+	if err != nil {
+		return Metrics{}, err
+	}
+	provider, ok := entry.conn.(interface {
+		Metrics(context.Context) (Metrics, error)
+	})
+	if !ok {
+		return Metrics{}, errors.New("session does not support metrics")
+	}
+	return provider.Metrics(ctx)
+}
+
+func (m *Manager) TerminateProcess(ctx context.Context, sessionID string, pid int, signal string) error {
+	entry, err := m.active(sessionID)
+	if err != nil {
+		return err
+	}
+	provider, ok := entry.conn.(interface {
+		TerminateProcess(context.Context, int, string) error
+	})
+	if !ok {
+		return errors.New("session does not support process management")
+	}
+	return provider.TerminateProcess(ctx, pid, signal)
+}
+
 func (m *Manager) record(entry *managedSession, data []byte) {
 	m.mu.Lock()
 	if entry.recorder == nil {

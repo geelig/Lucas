@@ -122,6 +122,9 @@ export const backend = {
   configDirectory: () => App.ConfigDirectory(),
   openConfigDirectory: () => App.OpenConfigDirectory(),
   pickFolder: (title: string) => App.PickFolder(title),
+  revealInFinder: (path: string) => App.RevealInFinder(path),
+  getSessionMetrics: (id: string) => App.GetSessionMetrics(id),
+  terminateProcess: (id: string, pid: number) => App.TerminateProcess(id, pid),
 };
 
 function eventData(args: unknown[]): RecordValue {

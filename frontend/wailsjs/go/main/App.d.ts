@@ -32,6 +32,8 @@ export function ExportDataTo(arg1:string):Promise<string>;
 
 export function GetOutput(arg1:string):Promise<string>;
 
+export function GetSessionMetrics(arg1:string):Promise<session.Metrics>;
+
 export function ImportData(arg1:string):Promise<void>;
 
 export function ImportSSHConfig(arg1:string):Promise<number>;
@@ -60,6 +62,8 @@ export function RenameFile(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function Resize(arg1:string,arg2:number,arg3:number):Promise<void>;
 
+export function RevealInFinder(arg1:string):Promise<void>;
+
 export function SaveBinaryFile(arg1:string,arg2:string):Promise<string>;
 
 export function SaveGroup(arg1:store.Group):Promise<void>;
@@ -69,6 +73,8 @@ export function SaveProfile(arg1:store.Profile):Promise<void>;
 export function SetGroupOrder(arg1:Array<string>):Promise<void>;
 
 export function SetRecording(arg1:string,arg2:boolean):Promise<void>;
+
+export function TerminateProcess(arg1:string,arg2:number):Promise<void>;
 
 export function Upload(arg1:string,arg2:string,arg3:string):Promise<void>;
 

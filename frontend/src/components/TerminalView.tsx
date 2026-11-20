@@ -25,7 +25,7 @@ const terminalThemes: Record<ThemeName, { background: string; foreground: string
 const windtermTheme = {
   background: '#1c1c1c', foreground: '#f8f8f2', cursor: '#f8f8f2', cursorAccent: '#1c1c1c', selectionBackground: '#36368d',
   black: '#333333', red: '#c4265e', green: '#86b42b', yellow: '#d0a500', blue: '#3465a4', magenta: '#8c6bc8', cyan: '#56adbc', white: '#e3e3dd',
-  brightBlack: '#666666', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#e6db74', brightBlue: '#819aff', brightMagenta: '#ae81ff', brightCyan: '#66d9ef', brightWhite: '#f8f8f2',
+  brightBlack: '#666666', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#9e862f', brightBlue: '#819aff', brightMagenta: '#ae81ff', brightCyan: '#66d9ef', brightWhite: '#f8f8f2',
 };
 const paletteFor = (preferences: Preferences) => preferences.terminalPalette === 'windterm' ? windtermTheme : terminalThemes[preferences.theme];
 
@@ -42,6 +42,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   const [query, setQuery] = useState('');
   const [caseSensitive, setCaseSensitive] = useState(false);
   const [zmodemNote, setZmodemNote] = useState('');
+  const [zmodemPath, setZmodemPath] = useState('');
   const [pendingPaste, setPendingPaste] = useState('');
   const [guardWarning, setGuardWarning] = useState('');
   const inputBuffer = useRef('');
@@ -97,10 +98,10 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       send: (data) => { void backend.writeBinary(session.id, encodeBase64(data)).catch((reason) => setZmodemNote(`传输失败：${String(reason)}`)); },
       save: async (file) => {
         const saved = await backend.saveBinaryFile(file.name, encodeBase64(file.data));
-        if (saved) setZmodemNote(`已保存到 ${saved}`);
+        if (saved) { setZmodemPath(saved); setZmodemNote(`下载完成：${file.name}`); }
       },
       onOutput: (data) => term.write(timestamps.apply(data)),
-      onProgress: (progress) => setZmodemNote(`${progress.phase === 'saved' ? '已接收' : '正在接收'} ${progress.fileName}${progress.percent === undefined ? '' : ` · ${progress.percent}%`}`),
+      onProgress: (progress) => { if (progress.phase === 'receiving') setZmodemPath(''); setZmodemNote(`${progress.phase === 'saved' ? '已接收' : '正在接收'} ${progress.fileName}${progress.percent === undefined ? '' : ` · ${progress.percent}%`}`); },
       onError: (error) => setZmodemNote(`ZMODEM：${error.message}`),
     });
     const selectionDisposable = term.onSelectionChange(() => {
@@ -156,7 +157,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     {pendingPaste && <Modal title="确认多行粘贴" subtitle={`${pendingPaste.split(/\r\n|\r|\n/).length} 行内容将发送到当前终端。`} onClose={() => setPendingPaste('')} size="medium" footer={<><button className="button secondary" onClick={() => setPendingPaste('')}>取消</button><button className="button primary" onClick={() => { const value = pendingPaste; setPendingPaste(''); value.split(/\r\n|\r|\n/).filter((line) => line.trim()).forEach((line) => addHistory(line, session.name)); void backend.write(session.id, value); }}>确认粘贴</button></>}><pre className="paste-preview">{pendingPaste.slice(0, 2000)}</pre></Modal>}
     {guardWarning && <Modal title="高风险命令已拦截" subtitle="该命令没有发送到终端。请确认影响后再使用其他安全方式。" onClose={() => setGuardWarning('')} size="small" footer={<button className="button primary" onClick={() => setGuardWarning('')}>知道了</button>}><div className="blocked-command"><code>{guardWarning}</code><p>rm、mv、dd、关机及其他高风险操作默认禁止执行。可在偏好设置中调整命令保护。</p></div></Modal>}
     <div className="terminal-host" ref={host} />
-    {zmodemNote && <button className="zmodem-status" onClick={() => setZmodemNote('')}>{zmodemNote}<X size={13} /></button>}
+    {zmodemNote && <div className="zmodem-status"><span>{zmodemNote}</span>{zmodemPath && <button className="zmodem-reveal" onClick={() => void backend.revealInFinder(zmodemPath)}>在 Finder 中显示</button>}<button aria-label="关闭传输提示" onClick={() => { setZmodemNote(''); setZmodemPath(''); }}><X size={13} /></button></div>}
     {searchOpen && <div className="terminal-search" onMouseDown={(event) => event.stopPropagation()}>
       <Search size={15} /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); find(event.shiftKey); } if (event.key === 'Escape') setSearchOpen(false); }} placeholder="在终端中查找" />
       <button className={caseSensitive ? 'selected' : ''} onClick={() => setCaseSensitive(!caseSensitive)} title="区分大小写">Aa</button>
