@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import { Box, ChevronDown, ChevronRight, CirclePlus, Copy, Edit3, FolderPlus, MoreHorizontal, Plus, Search, Trash2, X } from 'lucide-react';
 import type { Group, Profile, Protocol, Session } from '../types';
 import { protocolInfo } from '../utils';
@@ -27,20 +27,31 @@ interface Props {
 
 type Menu = { x: number; y: number; kind: 'profile' | 'group'; id: string };
 
+const COLLAPSED_KEY = 'hamel.collapsedGroups';
+const COLLAPSE_INITIALIZED = 'hamel.collapseInitialized';
+const readCollapsed = () => {
+  try { return new Set<string>(JSON.parse(localStorage.getItem(COLLAPSED_KEY) || '[]')); }
+  catch { return new Set<string>(); }
+};
+const saveCollapsed = (value: Set<string>) => {
+  try { localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...value])); } catch { /* Keep the in-memory state. */ }
+};
+
 export function Sidebar(props: Props) {
   const { profiles, groups, sessions, activeProfileId } = props;
   const [query, setQuery] = useState('');
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const didInitialCollapse = useRef(false);
+  const [collapsed, setCollapsed] = useState<Set<string>>(readCollapsed);
   useEffect(() => {
     if (!props.collapseGroups) {
-      didInitialCollapse.current = false;
       setCollapsed(new Set());
+      localStorage.removeItem(COLLAPSE_INITIALIZED);
       return;
     }
-    if (didInitialCollapse.current || !groups.length) return;
-    didInitialCollapse.current = true;
-    setCollapsed(new Set(groups.map((group) => group.id)));
+    if (localStorage.getItem(COLLAPSE_INITIALIZED) === 'yes' || !groups.length) return;
+    const initial = new Set(groups.map((group) => group.id));
+    setCollapsed(initial);
+    saveCollapsed(initial);
+    localStorage.setItem(COLLAPSE_INITIALIZED, 'yes');
   }, [props.collapseGroups, groups.length]);
   const [menu, setMenu] = useState<Menu | undefined>(undefined);
   const [dragOver, setDragOver] = useState('');
@@ -51,6 +62,7 @@ export function Sidebar(props: Props) {
   const toggle = (id: string) => setCollapsed((current) => {
     const next = new Set(current);
     if (next.has(id)) next.delete(id); else next.add(id);
+    saveCollapsed(next);
     return next;
   });
   const showMenu = (event: React.MouseEvent, kind: Menu['kind'], id: string) => {
