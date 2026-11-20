@@ -13,6 +13,7 @@ import { createZmodemHandler } from '../zmodem';
 import { ClipboardGetText, ClipboardSetText } from '../../wailsjs/runtime/runtime';
 import { findHighRiskCommand, isMultiLinePaste } from '../terminalInputGuard';
 import { addHistory } from '../commandHistory';
+import { SemanticTerminalStream } from '../terminalSemantic';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -85,6 +86,8 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       fontFamily: preferences.fontFamily, fontSize: preferences.fontSize, lineHeight: 1.25,
       macOptionIsMeta: true, theme: paletteFor(preferences),
     });
+    const semantic = new SemanticTerminalStream(() => preferencesRef.current.semanticColors);
+    let semanticTimer: number | undefined;
     const fit = new FitAddon();
     const search = new SearchAddon();
     term.loadAddon(fit); term.loadAddon(search); term.open(host.current);
@@ -110,7 +113,15 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     let receivedOutput = false;
     const writeBytes = (bytes: Uint8Array) => {
       if (preferencesRef.current.zmodemEnabled && zmodem.consume(bytes)) return;
-      term.write(timestamps.apply(bytes));
+      const colored = semantic.push(bytes);
+      if (colored.length) term.write(timestamps.apply(colored));
+      if (semantic.hasPending) {
+        window.clearTimeout(semanticTimer);
+        semanticTimer = window.setTimeout(() => {
+          const flushed = semantic.flush();
+          if (flushed.length) term.write(timestamps.apply(flushed));
+        }, 25);
+      }
     };
     const offData = onTerminalData((id, base64) => {
       if (id !== session.id) return;
@@ -125,7 +136,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const observer = new ResizeObserver(() => requestAnimationFrame(() => fit.fit()));
     observer.observe(host.current);
     return () => {
-      cancelAnimationFrame(frame); observer.disconnect(); offData?.(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); term.dispose();
+      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); term.dispose();
       terminal.current = undefined;
     };
   }, [session.id]);

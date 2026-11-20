@@ -120,6 +120,7 @@ export interface Preferences {
   fileBottomHeight: number;
   resourceMetrics: boolean;
   metricsInterval: number;
+  semanticColors: boolean;
 }
 
 export interface SavedCommand {

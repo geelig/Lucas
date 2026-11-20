@@ -40,7 +40,7 @@ export class LineTimestamp {
     for (const byte of data) {
       if (this.lineStart) {
         const stamp = this.now().toLocaleTimeString('zh-CN', { hour12: false });
-        chunks.push(encoder.encode(`\x1b[2m[${stamp}]\x1b[22m `));
+        chunks.push(encoder.encode(`\x1b[91m[${stamp}]\x1b[39m `));
         this.lineStart = false;
       }
       chunks.push(Uint8Array.of(byte));

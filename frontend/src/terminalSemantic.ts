@@ -1,0 +1,61 @@
+const encoder = new TextEncoder();
+
+const color = (code: number, value: string) => `\x1b[${code}m${value}\x1b[0m`;
+
+export function colorizePlainLine(line: string): string {
+  if (!line || line.includes('\x1b')) return line;
+
+  const listing = line.match(/^(\s*)([bcdlps-][rwxstST-]{9})\s+(\d+)\s+(\S+)\s+(\S+)\s+(\d+)\s+((?:\d{1,2}月|\d{1,2}|[A-Za-z]{3})\s+\d{1,2}\s+(?:\d{4}|\d{1,2}:\d{2}))\s+(.+)$/);
+  if (listing) {
+    const [, indent, permissions, links, owner, group, size, date, name] = listing;
+    const directory = permissions.startsWith('d');
+    const link = permissions.startsWith('l');
+    const archive = /\.(?:tar|tar\.gz|tgz|zip|gz|bz2|xz|7z|dmg|pkg|iso)$/i.test(name);
+    return indent
+      + color(link ? 96 : directory ? 94 : 91, permissions) + ' ' + links + ' '
+      + color(92, owner) + ' ' + color(92, group) + ' '
+      + color(95, size) + ' ' + color(93, date) + ' '
+      + color(link ? 96 : directory ? 94 : archive ? 91 : 97, name);
+  }
+
+  const prompt = line.match(/^(\s*)(?:\[)?([\w.-]+)@([\w.-]+)([^$#]*)([$#])(\]?)(\s*)$/);
+  if (prompt) {
+    const [, indent, user, host, directory, symbol, bracket, trailing] = prompt;
+    return indent + color(92, user) + '@' + color(96, host) + color(93, directory) + color(93, symbol + bracket) + trailing;
+  }
+
+  let output = line.replace(/\bLast login\b/, color(94, 'Last login'));
+  output = output.replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, (value) => color(92, value));
+  output = output.replace(/\bhttps?:\/\/[^\s]+/g, (value) => color(96, value));
+  return output;
+}
+
+/** Streaming semantic colors for servers that emit plain, uncoloured text. */
+export class SemanticTerminalStream {
+  private pending = '';
+  private decoder = new TextDecoder();
+  constructor(private readonly enabled: () => boolean) {}
+
+  push(data: Uint8Array): Uint8Array {
+    const text = this.pending + this.decoder.decode(data, { stream: true });
+    this.pending = '';
+    if (!this.enabled()) return data;
+    const lastNewline = text.lastIndexOf('\n');
+    const complete = lastNewline >= 0 ? text.slice(0, lastNewline + 1) : '';
+    this.pending = lastNewline >= 0 ? text.slice(lastNewline + 1) : text;
+    if (!complete && this.pending && /[$#]\s*$/.test(this.pending)) return this.flush();
+    return encoder.encode(this.colorize(complete));
+  }
+
+  flush(): Uint8Array {
+    const value = this.pending;
+    this.pending = '';
+    return encoder.encode(this.colorize(value));
+  }
+
+  get hasPending() { return this.pending.length > 0; }
+
+  private colorize(value: string): string {
+    return value.split('\n').map((line) => colorizePlainLine(line)).join('\n');
+  }
+}

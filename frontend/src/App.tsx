@@ -53,6 +53,7 @@ const defaultPreferences: Preferences = {
   fileBottomHeight: 260,
   resourceMetrics: true,
   metricsInterval: 5,
+  semanticColors: true,
 };
 
 const errorText = (reason: unknown) => reason instanceof Error ? reason.message : String(reason);
@@ -560,7 +561,7 @@ export default function App() {
           {combinedLeft ? <div className="left-console">
             <div className="left-panel-tabs" role="tablist" aria-label="连接与文件">
               <button role="tab" aria-selected={leftPanel === 'sessions'} className={leftPanel === 'sessions' ? 'active' : ''} onClick={() => setLeftPanel('sessions')}><Rows3 size={15} />会话</button>
-              <button role="tab" aria-selected={leftPanel === 'files'} className={leftPanel === 'files' ? 'active' : ''} onClick={() => setLeftPanel('files')}><FinderFolder size={16} />文件</button>
+              <button role="tab" aria-selected={leftPanel === 'files'} className={leftPanel === 'files' ? 'active' : ''} onClick={() => setLeftPanel('files')}><FinderFolder size={16} />文件管理器</button>
             </div>
             <div className="left-panel-content">{leftPanel === 'sessions' ? sidebarContent : fileContent}</div>
           </div> : sidebarContent}
