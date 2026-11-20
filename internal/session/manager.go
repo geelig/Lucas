@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -47,6 +48,9 @@ type managedSession struct {
 	hooks    Hooks
 	recorder *os.File
 	done     chan struct{}
+	home     string
+	tracker  cwdTracker
+	writeMu  sync.Mutex
 }
 
 type managedTransfer struct {
@@ -105,16 +109,31 @@ func (m *Manager) Open(ctx context.Context, profile store.Profile, options Conne
 	entry := &managedSession{
 		info: Info{
 			ID: id, ProfileID: profile.ID, Name: profile.Name, Protocol: protocol,
-			Address: profileAddress(profile), State: StateConnected,
+			Address: profileAddress(profile), State: StateConnected, OS: profile.OS,
 			SupportsFiles: filesystem != nil, OpenedAt: time.Now(),
 		},
 		conn: connection, fs: filesystem, hooks: hooks, done: make(chan struct{}),
+	}
+	if filesystem != nil {
+		if home, homeErr := filesystem.Home(ctx); homeErr == nil {
+			entry.home = home
+			entry.info.Cwd = home
+		}
+	}
+	if protocol == "local" {
+		entry.info.OS = runtime.GOOS
+	}
+	if provider, ok := connection.(interface{ OperatingSystem() string }); ok {
+		entry.info.OS = provider.OperatingSystem()
 	}
 	m.mu.Lock()
 	m.sessions[id] = entry
 	m.mu.Unlock()
 	if hooks.State != nil {
 		hooks.State(id, StateConnected, "")
+	}
+	if hooks.Cwd != nil && entry.info.Cwd != "" {
+		hooks.Cwd(id, entry.info.Cwd)
 	}
 	go m.readLoop(entry)
 	return entry.info, nil
@@ -211,6 +230,8 @@ func (m *Manager) Write(sessionID string, data []byte) error {
 	if err != nil {
 		return err
 	}
+	entry.writeMu.Lock()
+	defer entry.writeMu.Unlock()
 	for len(data) > 0 {
 		n, err := entry.conn.Write(data)
 		if err != nil {
@@ -219,9 +240,26 @@ func (m *Manager) Write(sessionID string, data []byte) error {
 		if n <= 0 {
 			return io.ErrShortWrite
 		}
+		m.mu.RLock()
+		currentCwd := entry.info.Cwd
+		m.mu.RUnlock()
+		changes := entry.tracker.write(data[:n], currentCwd, entry.home)
+		for _, cwd := range changes {
+			m.changeCwd(entry, cwd)
+		}
 		data = data[n:]
 	}
 	return nil
+}
+
+func (m *Manager) changeCwd(entry *managedSession, cwd string) {
+	m.mu.Lock()
+	entry.info.Cwd = cwd
+	callback, id := entry.hooks.Cwd, entry.info.ID
+	m.mu.Unlock()
+	if callback != nil {
+		callback(id, cwd)
+	}
 }
 
 func (m *Manager) Resize(sessionID string, cols, rows int) error {

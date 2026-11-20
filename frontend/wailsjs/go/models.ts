@@ -96,6 +96,8 @@ export namespace session {
 	    recordingPath?: string;
 	    // Go type: time
 	    openedAt: any;
+	    cwd?: string;
+	    os?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Info(source);
@@ -113,6 +115,8 @@ export namespace session {
 	        this.recording = source["recording"];
 	        this.recordingPath = source["recordingPath"];
 	        this.openedAt = this.convertValues(source["openedAt"], null);
+	        this.cwd = source["cwd"];
+	        this.os = source["os"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -211,6 +215,7 @@ export namespace store {
 	    jumpProfileId?: string;
 	    encoding?: string;
 	    color?: string;
+	    os?: string;
 	    // Go type: time
 	    createdAt: any;
 	    // Go type: time
@@ -244,6 +249,7 @@ export namespace store {
 	        this.jumpProfileId = source["jumpProfileId"];
 	        this.encoding = source["encoding"];
 	        this.color = source["color"];
+	        this.os = source["os"];
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	    }

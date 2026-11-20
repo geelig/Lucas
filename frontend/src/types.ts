@@ -23,6 +23,7 @@ export interface Profile {
   groupId?: string;
   description?: string;
   color?: string;
+  os?: string;
   order?: number;
   createdAt?: string;
   updatedAt?: string;
@@ -45,6 +46,10 @@ export interface Session {
   recording?: boolean;
   cwd?: string;
   exitCode?: number;
+  address?: string;
+  openedAt?: string;
+  os?: string;
+  supportsFiles?: boolean;
 }
 
 export interface FileEntry {
@@ -85,9 +90,21 @@ export interface Preferences {
   theme: ThemeName;
   fontFamily: string;
   fontSize: number;
-  filePanelDock: 'right' | 'bottom';
+  filePanelDock: 'left' | 'right' | 'bottom';
   filePanelOpen: boolean;
   sidebarOpen: boolean;
+  showTimestamps: boolean;
+  terminalPalette: 'hamel' | 'windterm';
+  resourcePanelOpen: boolean;
+  collapseGroups: boolean;
+  followCwd: boolean;
+  systemIcons: boolean;
+  rememberPasswords: boolean;
+  zmodemEnabled: boolean;
+  selectCopy: boolean;
+  rightClickPaste: boolean;
+  exportAskPath: boolean;
+  highContrastFiles: boolean;
 }
 
 export interface SavedCommand {

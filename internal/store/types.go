@@ -26,6 +26,7 @@ type Profile struct {
 	JumpID     string    `json:"jumpProfileId,omitempty"`
 	Encoding   string    `json:"encoding,omitempty"`
 	Color      string    `json:"color,omitempty"`
+	OS         string    `json:"os,omitempty"`
 	CreatedAt  time.Time `json:"createdAt"`
 	UpdatedAt  time.Time `json:"updatedAt"`
 }

@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import { LineTimestamp } from './terminalStream';
+
+const bytes = (value: string) => new TextEncoder().encode(value);
+const decode = (value: Uint8Array) => new TextDecoder().decode(value);
+const plain = (value: Uint8Array) => decode(value).replace(/\x1b\[[0-9;]*m/g, '');
+const time = new Date('2026-11-20T12:34:56');
+
+describe('LineTimestamp', () => {
+  it('adds one timestamp per line and carries partial lines across packets', () => {
+    const formatter = new LineTimestamp(() => true, () => time);
+    const first = plain(formatter.apply(bytes('hello')));
+    const second = decode(formatter.apply(bytes(' world\r\nnext')));
+    expect(first).toContain('[12:34:56] hello');
+    expect(second.match(/\[12:34:56\]/g)).toHaveLength(1);
+    expect(second).toContain(' world\r\n');
+    expect(second).toContain('next');
+  });
+
+  it('can be disabled without changing bytes', () => {
+    const input = bytes('plain\n');
+    expect(new LineTimestamp(() => false).apply(input)).toEqual(input);
+  });
+
+  it('does not create a timestamp-only line for terminal control packets', () => {
+    const formatter = new LineTimestamp(() => true, () => time);
+    formatter.apply(bytes('output\r\n'));
+    const control = bytes('\x1b[?2004h');
+    expect(formatter.apply(control)).toEqual(control);
+    expect(plain(formatter.apply(bytes('prompt ')))).toContain('[12:34:56] prompt');
+  });
+});

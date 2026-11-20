@@ -116,6 +116,7 @@ func (c *sshConnector) Connect(ctx context.Context, options ConnectOptions, hook
 	connection := &sshConnection{
 		terminal: terminal, stdin: stdin, output: reader, chain: chain,
 	}
+	connection.osName = detectSSHOS(ctx, chain.client)
 	return connection, &sftpFileSystem{client: fileClient}, nil
 }
 
@@ -461,7 +462,10 @@ type sshConnection struct {
 	closeOne sync.Once
 	waitOne  sync.Once
 	waitErr  error
+	osName   string
 }
+
+func (c *sshConnection) OperatingSystem() string { return c.osName }
 
 func (c *sshConnection) Read(data []byte) (int, error)  { return c.output.Read(data) }
 func (c *sshConnection) Write(data []byte) (int, error) { return c.stdin.Write(data) }

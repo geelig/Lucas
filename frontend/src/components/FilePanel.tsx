@@ -8,8 +8,9 @@ import { ConfirmDialog, EmptyState, IconButton, Modal } from './UI';
 type Operation = { type: 'mkdir' | 'rename' | 'upload' | 'download'; entry?: FileEntry };
 type SortKey = 'name' | 'size' | 'modified';
 
-export function FilePanel({ session, transfers, dock, onClose, notify }: {
-  session: Session; transfers: Transfer[]; dock: 'right' | 'bottom'; onClose: () => void;
+export function FilePanel({ session, transfers, dock, followCwd, onClose, notify }: {
+  session: Session; transfers: Transfer[]; dock: 'left' | 'right' | 'bottom'; onClose: () => void;
+  followCwd: boolean;
   notify: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }) {
   const [entries, setEntries] = useState<FileEntry[]>([]);
@@ -28,6 +29,7 @@ export function FilePanel({ session, transfers, dock, onClose, notify }: {
   const [ascending, setAscending] = useState(true);
   const [dragging, setDragging] = useState(false);
   const request = useRef(0);
+  const previousCwd = useRef({ sessionId: session.id, cwd: session.cwd });
   const supported = session.protocol === 'local' || session.protocol === 'ssh' || session.protocol === 'ftp';
 
   const load = useCallback(async (target = path) => {
@@ -42,7 +44,19 @@ export function FilePanel({ session, transfers, dock, onClose, notify }: {
     finally { if (token === request.current) setLoading(false); }
   }, [session.id, session.state, supported, path]);
 
-  useEffect(() => { setPath(''); setPathInput(''); setEntries([]); setSelected(undefined); void load(''); return () => { request.current += 1; }; }, [session.id]);
+  useEffect(() => {
+    setPath(''); setPathInput(''); setEntries([]); setSelected(undefined); setError('');
+    void load(followCwd ? session.cwd || '' : '');
+    return () => { request.current += 1; };
+  }, [session.id]);
+
+  useEffect(() => {
+    const previous = previousCwd.current;
+    previousCwd.current = { sessionId: session.id, cwd: session.cwd };
+    if (previous.sessionId === session.id && previous.cwd !== session.cwd && followCwd && session.cwd) {
+      void load(session.cwd);
+    }
+  }, [session.id, session.cwd, followCwd]);
 
   const visible = useMemo(() => {
     const filtered = entries.filter((entry) => showHidden || !entry.name.startsWith('.'));
@@ -63,14 +77,20 @@ export function FilePanel({ session, transfers, dock, onClose, notify }: {
   };
   const runOperation = async () => {
     if (!operation) return;
+    const currentOperation = operation;
     try {
-      if (operation.type === 'mkdir') await backend.mkdir(session.id, joinPath(path, name));
-      if (operation.type === 'rename' && operation.entry) await backend.renameFile(session.id, operation.entry.path, joinPath(path, name));
-      if (operation.type === 'upload') await backend.upload(session.id, localPath, remotePath || joinPath(path, localPath.split('/').pop() || 'upload'));
-      if (operation.type === 'download') await backend.download(session.id, remotePath, localPath);
-      notify(operation.type === 'upload' ? '上传已开始' : operation.type === 'download' ? '下载已开始' : '文件操作已完成', 'success');
+      if (currentOperation.type === 'mkdir') await backend.mkdir(session.id, joinPath(path, name));
+      if (currentOperation.type === 'rename' && currentOperation.entry) await backend.renameFile(session.id, currentOperation.entry.path, joinPath(path, name));
+      if (currentOperation.type === 'upload') await backend.upload(session.id, localPath, remotePath || joinPath(path, localPath.split('/').pop() || 'upload'));
+      if (currentOperation.type === 'download') await backend.download(session.id, remotePath, localPath);
+      if (currentOperation.type === 'upload') notify('上传完成', 'success');
+      else if (currentOperation.type === 'download') notify(`下载完成：${localPath}`, 'success');
+      else notify('文件操作已完成', 'success');
       setOperation(undefined); await load();
-    } catch (reason) { notify(reason instanceof Error ? reason.message : String(reason), 'error'); }
+    } catch (reason) {
+      const action = currentOperation.type === 'upload' ? '上传' : currentOperation.type === 'download' ? '下载' : '文件操作';
+      notify(`${action}失败：${reason instanceof Error ? reason.message : String(reason)}`, 'error');
+    }
   };
   const remove = async () => {
     if (!selected) return;
@@ -84,8 +104,9 @@ export function FilePanel({ session, transfers, dock, onClose, notify }: {
     if (files.some((file) => !file.path)) { notify('请点击上传按钮并输入本地文件路径。', 'info'); return; }
     try {
       await Promise.all(files.map((file) => backend.upload(session.id, file.path!, joinPath(path, file.name))));
-      notify(`正在上传 ${files.length} 个文件`, 'success');
-    } catch (reason) { notify(reason instanceof Error ? reason.message : String(reason), 'error'); }
+      notify(`已上传 ${files.length} 个文件`, 'success');
+      await load();
+    } catch (reason) { notify(`上传失败：${reason instanceof Error ? reason.message : String(reason)}`, 'error'); }
   };
   const crumbs = path && path !== '~' ? path.split('/').filter(Boolean) : [];
 
@@ -95,13 +116,13 @@ export function FilePanel({ session, transfers, dock, onClose, notify }: {
       <div className="file-toolbar"><IconButton label="返回上级目录" disabled={!path || path === '/' || path === '~'} onClick={() => void load(parentPath(path))}><ArrowUp size={16} /></IconButton><IconButton label="主目录" onClick={() => void load('')}><Home size={16} /></IconButton><IconButton label="刷新" onClick={() => void load()}><RefreshCw size={16} className={loading ? 'spin' : ''} /></IconButton><span /><IconButton label={showHidden ? '隐藏隐藏文件' : '显示隐藏文件'} className={showHidden ? 'selected' : ''} onClick={() => setShowHidden(!showHidden)}>{showHidden ? <Eye size={16} /> : <EyeOff size={16} />}</IconButton><IconButton label="新建文件夹" onClick={() => openOperation('mkdir')}><FolderPlus size={16} /></IconButton><IconButton label="上传文件" onClick={() => openOperation('upload')}><Upload size={16} /></IconButton></div>
       <form className="path-bar" onSubmit={(event) => { event.preventDefault(); void load(pathInput); }}><button type="button" onClick={() => void load(parentPath(path))} aria-label="上级目录"><ArrowLeft size={14} /></button><input value={pathInput} onChange={(event) => setPathInput(event.target.value)} placeholder="路径" aria-label="当前路径" /><button type="submit">前往</button></form>
       {path && <div className="breadcrumbs"><button onClick={() => void load(path.startsWith('~') ? '~' : '/')}><Home size={12} /></button>{crumbs.map((crumb, index) => <span key={`${crumb}-${index}`}><ChevronRight size={11} /><button onClick={() => void load(`${path.startsWith('~') ? '~/' : path.startsWith('/') ? '/' : ''}${crumbs.slice(0, index + 1).join('/')}`)}>{crumb}</button></span>)}</div>}
-      <div className="file-table-heading"><button onClick={() => { if (sortKey === 'name') setAscending(!ascending); else { setSortKey('name'); setAscending(true); } }}>名称</button><button onClick={() => { if (sortKey === 'size') setAscending(!ascending); else { setSortKey('size'); setAscending(false); } }}>大小</button><button onClick={() => { if (sortKey === 'modified') setAscending(!ascending); else { setSortKey('modified'); setAscending(false); } }}>修改日期</button><span /></div>
+      <div className="file-table-heading"><button onClick={() => { if (sortKey === 'name') setAscending(!ascending); else { setSortKey('name'); setAscending(true); } }}>名称</button><button onClick={() => { if (sortKey === 'size') setAscending(!ascending); else { setSortKey('size'); setAscending(false); } }}>大小</button><button onClick={() => { if (sortKey === 'modified') setAscending(!ascending); else { setSortKey('modified'); setAscending(false); } }}>修改日期</button></div>
       <div className="file-list">
         {loading && !entries.length && <div className="file-loading"><LoaderCircle className="spin" size={22} /><span>正在读取目录…</span></div>}
         {error && <EmptyState icon={<CircleX size={26} />} title="无法读取此文件夹"><p>{error}</p><button className="button secondary" onClick={() => void load()}>重试</button></EmptyState>}
         {!loading && !error && !visible.length && <EmptyState icon={<Folder size={28} />} title="此文件夹为空"><p>新建文件夹，或将文件拖到这里上传。</p></EmptyState>}
-        {visible.map((entry) => <div key={entry.path} className={`file-row ${selected?.path === entry.path ? 'selected' : ''}`} onClick={() => setSelected(entry)} onDoubleClick={() => entry.isDir ? void load(entry.path) : openOperation('download', entry)}>
-          <span className={`file-kind ${entry.isDir ? 'directory' : ''}`}>{entry.isDir ? <Folder size={17} /> : <File size={17} />}</span><span className="file-name" title={entry.path}><strong>{entry.name}</strong><small>{entry.permissions || (entry.isDir ? '文件夹' : '文件')}</small></span><span className="file-size">{entry.isDir ? '—' : formatBytes(entry.size)}</span><span className="file-date">{entry.modified ? new Date(entry.modified).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }) : '—'}</span><IconButton label={`选择 ${entry.name}`} className="row-action" onClick={() => setSelected(selected?.path === entry.path ? undefined : entry)}><MoreHorizontal size={15} /></IconButton>
+        {visible.map((entry) => <div key={entry.path} className={`file-row ${entry.isDir ? 'directory' : ''} ${selected?.path === entry.path ? 'selected' : ''}`} onClick={() => setSelected(entry)} onDoubleClick={() => entry.isDir ? void load(entry.path) : openOperation('download', entry)}>
+          <span className="file-name" title={entry.path}><span className={`file-kind ${entry.isDir ? 'directory' : ''}`}>{entry.isDir ? <Folder size={17} /> : <File size={17} />}</span><span><strong>{entry.name}</strong><small>{entry.permissions || (entry.isDir ? '文件夹' : '文件')}</small></span><IconButton label={`选择 ${entry.name}`} className="row-action" onClick={(event) => { event.stopPropagation(); setSelected(selected?.path === entry.path ? undefined : entry); }}><MoreHorizontal size={15} /></IconButton></span><span className="file-size">{entry.isDir ? '—' : formatBytes(entry.size)}</span><span className="file-date">{entry.modified ? new Date(entry.modified).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }) : '—'}</span>
         </div>)}
       </div>
       {selected && <div className="file-selection-bar"><span title={selected.path}>{selected.name}</span><IconButton label="重命名" onClick={() => openOperation('rename', selected)}><Edit3 size={15} /></IconButton>{!selected.isDir && <IconButton label="下载" onClick={() => openOperation('download', selected)}><Download size={15} /></IconButton>}<IconButton label="删除" className="danger-icon" onClick={() => setDeleteConfirm(true)}><Trash2 size={15} /></IconButton></div>}

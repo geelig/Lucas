@@ -47,6 +47,12 @@ export function decodeBase64(base64: string) {
   return bytes;
 }
 
+export function encodeBase64(value: Uint8Array): string {
+  let binary = '';
+  for (let offset = 0; offset < value.length; offset += 32768) binary += String.fromCharCode(...value.subarray(offset, offset + 32768));
+  return btoa(binary);
+}
+
 export function downloadText(name: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
   const anchor = document.createElement('a');

@@ -178,6 +178,25 @@ func TestSaveDuplicateDeleteAndPersistence(t *testing.T) {
 	}
 }
 
+func TestClearCredentialsIsExplicit(t *testing.T) {
+	s, root := testStore(t)
+	p := Profile{ID: "secure", Name: "Secure", Protocol: "ssh", Host: "example.test", Password: "secret", Passphrase: "phrase"}
+	if err := s.SaveProfile(p); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ClearCredentials(p.ID); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := NewAt(filepath.Join(root, "store"), filepath.Join(root, "unused.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := reopened.Profile(p.ID)
+	if got.Password != "" || got.Passphrase != "" {
+		t.Fatal("credentials survived explicit clear")
+	}
+}
+
 func TestSaveProfileEditPreservesOmittedCredentials(t *testing.T) {
 	tests := []struct {
 		name           string

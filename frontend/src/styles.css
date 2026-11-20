@@ -1,8 +1,8 @@
 :root {
   font-family: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
   color: #dce5f3; background: #090d16; font-synthesis: none; text-rendering: optimizeLegibility;
-  --bg: #090d16; --surface: #111725; --surface-2: #171e2e; --surface-3: #1d2638;
-  --terminal: #0c111e; --text: #dce5f3; --muted: #8290a8; --faint: #58667d;
+  --bg: #0b0c10; --surface: #16181d; --surface-2: #1d2026; --surface-3: #282c34;
+  --terminal: #1c1c1c; --text: #f5f5f7; --muted: #a1a1a6; --faint: #86868b;
   --line: rgba(154, 174, 208, .12); --line-strong: rgba(154, 174, 208, .22);
   --mint: #65e6cb; --violet: #a78bfa; --danger: #fb7185; --warning: #fbbf66;
   --shadow: 0 24px 70px rgba(0, 0, 0, .36); --radius: 18px;
@@ -146,3 +146,34 @@ kbd { font-family: inherit; font-size: 10px; color: var(--muted); border: 1px so
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .theme-card strong { white-space: nowrap; }
+
+/* HAMEL 2.1: Apple-like dark contrast and configurable workbench controls. */
+.file-row { grid-template-columns: 20px minmax(0, 1fr) 64px 82px 24px; }
+.file-table-heading { grid-template-columns: minmax(0, 1fr) 64px 82px 24px; padding-left: 38px; }
+.file-name { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.file-name strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--text); font-weight: 550; }
+.file-name small { color: var(--muted); font-size: 9px; }
+.files-high-contrast .file-row .file-name strong { color: #f5f5f7; }
+.files-high-contrast .file-row .file-kind.directory { color: #8ebdf7; }
+:root[data-theme="daylight"] .files-high-contrast .file-row .file-name strong { color: #1d1d1f; }
+:root[data-theme="daylight"] .files-high-contrast .file-row .file-kind.directory { color: #0878c8; }
+.file-panel.dock-left { width: 350px; order: -1; }
+.palette-field { margin-top: 14px; }
+.preference-list { margin-top: 10px; }
+.preference-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.preference-row:last-child { border-bottom: 0; }
+.preference-row > span { display: flex; flex-direction: column; gap: 4px; }
+.preference-row strong { font-size: 11px; font-weight: 550; }.preference-row small { color: var(--muted); line-height: 1.45; font-size: 9px; }
+.toggle { position: relative; flex: none; width: 36px; height: 21px; padding: 0; border: 0; border-radius: 20px; background: var(--surface-3); }
+.toggle i { position: absolute; width: 17px; height: 17px; left: 2px; top: 2px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s; }
+.toggle.on { background: #0a84ff; }.toggle.on i { transform: translateX(15px); }
+
+/* Three real columns: name (with icon and permission), size, date. */
+.file-row { grid-template-columns: minmax(0, 1fr) 72px 88px; }
+.file-table-heading { grid-template-columns: minmax(0, 1fr) 72px 88px; padding-left: 11px; }
+.file-name { flex-direction: row; align-items: center; gap: 8px; }
+.file-name > span:nth-child(2) { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 2px; }
+.file-name .row-action { margin-left: auto; }
+.system-icon { display: inline-flex; align-items: center; justify-content: center; color: var(--system-icon-color, currentColor); line-height: 0; }
+.work-area .resource-panel { margin: 0; }
+.zmodem-status { position: absolute; z-index: 4; left: 14px; bottom: 12px; display: flex; align-items: center; gap: 8px; max-width: 70%; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 9px; color: var(--text); background: var(--surface-2); box-shadow: var(--shadow); font-size: 10px; }

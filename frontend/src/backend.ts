@@ -21,6 +21,7 @@ export function normalizeProfile(value: unknown): Profile {
     stopBits: number(raw.stopBits, 1), parity: text(raw.parity, 'none') as Profile['parity'],
     flowControl: text(raw.flowControl, 'none') as Profile['flowControl'], groupId: text(raw.groupId),
     description: text(raw.description), color: text(raw.color), order: number(raw.order),
+    os: text(raw.os),
     createdAt: text(raw.createdAt), updatedAt: text(raw.updatedAt),
   };
 }
@@ -38,6 +39,7 @@ export function normalizeSession(value: unknown, profile?: Profile): Session {
     name: text(raw.name, profile?.name || 'Session'), protocol: text(raw.protocol, profile?.protocol || 'local') as Session['protocol'],
     state, message: text(raw.message), recording: Boolean(raw.recording), cwd: text(raw.cwd),
     exitCode: raw.exitCode == null ? undefined : number(raw.exitCode),
+    address: text(raw.address), openedAt: text(raw.openedAt), os: text(raw.os), supportsFiles: Boolean(raw.supportsFiles),
   };
 }
 
@@ -90,6 +92,8 @@ export const backend = {
     return normalizeSession(await App.OpenAdHoc(profile as any, save, cols, rows), profile);
   },
   write: (id: string, data: string) => App.Write(id, data),
+  writeBinary: (id: string, data: string) => App.WriteBinary(id, data),
+  saveBinaryFile: (name: string, data: string) => App.SaveBinaryFile(name, data),
   resize: (id: string, cols: number, rows: number) => App.Resize(id, cols, rows),
   closeSession: (id: string) => App.CloseSession(id),
   async listFiles(id: string, path: string) {
@@ -110,6 +114,9 @@ export const backend = {
     return typeof data === 'string' ? data : JSON.stringify(data, null, 2);
   },
   importData: (data: string) => App.ImportData(data),
+  exportDataTo: (path: string) => App.ExportDataTo(path),
+  pickSavePath: (name: string) => App.PickSavePath(name),
+  clearCredentials: (id: string) => App.ClearCredentials(id),
 };
 
 function eventData(args: unknown[]): RecordValue {
@@ -143,5 +150,12 @@ export function onPrompt(callback: (prompt: PromptRequest) => void) {
       message: text(raw.message || raw.prompt), kind: text(raw.kind || raw.type, raw.echo === false ? 'password' : 'text') as PromptRequest['kind'],
       fingerprint: text(raw.fingerprint), changed: Boolean(raw.changed),
     });
+  });
+}
+
+export function onCwd(callback: (id: string, cwd: string) => void) {
+  return EventsOn('hamel:cwd', (...args: unknown[]) => {
+    const raw = args.length > 1 ? { id: args[0], cwd: args[1] } : object(args[0]);
+    callback(text(raw.id), text(raw.cwd));
   });
 }

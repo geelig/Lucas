@@ -254,6 +254,22 @@ func (s *Store) SaveProfile(p Profile) error {
 // Save is an alias for SaveProfile.
 func (s *Store) Save(p Profile) error { return s.SaveProfile(p) }
 
+// ClearCredentials removes only the saved secrets, keeping the connection.
+func (s *Store) ClearCredentials(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.profileExists(id) {
+		return fmt.Errorf("%w: profile %q", ErrNotFound, id)
+	}
+	secrets := cloneSecrets(s.secrets)
+	delete(secrets, id)
+	if err := s.persist(s.doc, secrets); err != nil {
+		return err
+	}
+	s.secrets = secrets
+	return nil
+}
+
 func (s *Store) DeleteProfile(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

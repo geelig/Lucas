@@ -14,6 +14,10 @@ export function CancelTransfer(arg1) {
   return window['go']['main']['App']['CancelTransfer'](arg1);
 }
 
+export function ClearCredentials(arg1) {
+  return window['go']['main']['App']['ClearCredentials'](arg1);
+}
+
 export function CloseSession(arg1) {
   return window['go']['main']['App']['CloseSession'](arg1);
 }
@@ -40,6 +44,10 @@ export function DuplicateProfile(arg1) {
 
 export function ExportData() {
   return window['go']['main']['App']['ExportData']();
+}
+
+export function ExportDataTo(arg1) {
+  return window['go']['main']['App']['ExportDataTo'](arg1);
 }
 
 export function ImportData(arg1) {
@@ -94,6 +102,10 @@ export function Resize(arg1, arg2, arg3) {
   return window['go']['main']['App']['Resize'](arg1, arg2, arg3);
 }
 
+export function SaveBinaryFile(arg1, arg2) {
+  return window['go']['main']['App']['SaveBinaryFile'](arg1, arg2);
+}
+
 export function SaveGroup(arg1) {
   return window['go']['main']['App']['SaveGroup'](arg1);
 }
@@ -116,4 +128,8 @@ export function Upload(arg1, arg2, arg3) {
 
 export function Write(arg1, arg2) {
   return window['go']['main']['App']['Write'](arg1, arg2);
+}
+
+export function WriteBinary(arg1, arg2) {
+  return window['go']['main']['App']['WriteBinary'](arg1, arg2);
 }

@@ -19,6 +19,8 @@ type Info struct {
 	Recording     bool      `json:"recording"`
 	RecordingPath string    `json:"recordingPath,omitempty"`
 	OpenedAt      time.Time `json:"openedAt"`
+	Cwd           string    `json:"cwd,omitempty"`
+	OS            string    `json:"os,omitempty"`
 }
 
 type Entry struct {
@@ -50,6 +52,7 @@ type Hooks struct {
 	Transfer func(Transfer)
 	Prompt   func(sessionID, prompt string, echo bool) (string, error) // optional interactive auth
 	HostKey  func(host, fingerprint string) (bool, error)              // optional first-contact confirmation
+	Cwd      func(sessionID, cwd string)
 }
 
 type ConnectOptions struct {

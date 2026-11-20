@@ -5,6 +5,7 @@ cd "$ROOT"
 
 go test ./...
 cd frontend
+npm test
 npm run build
 cd "$ROOT"
 python3 scripts/collect_notices.py

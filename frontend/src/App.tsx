@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Command, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Settings } from 'lucide-react';
-import { backend, normalizeGroup, normalizeProfile, onPrompt, onSessionState, onTransfer } from './backend';
+import { Activity, Command, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Settings } from 'lucide-react';
+import { backend, normalizeGroup, normalizeProfile, onCwd, onPrompt, onSessionState, onTransfer } from './backend';
 import type { Group, Preferences, Profile, PromptRequest, Protocol, SavedCommand, Session, Snapshot, Transfer, WorkTab } from './types';
-import { defaultPort, downloadText, uid } from './utils';
+import { defaultPort, uid } from './utils';
 import { Sidebar } from './components/Sidebar';
 import { Workspace } from './components/Workspace';
 import { FilePanel } from './components/FilePanel';
@@ -11,15 +11,28 @@ import { SettingsDialog } from './components/SettingsDialog';
 import { CommandDialog } from './components/CommandDialog';
 import { CommandPalette, GroupDialog, ImportDialog, PromptDialog } from './components/MiscDialogs';
 import { ConfirmDialog, IconButton, Toasts, type ToastItem } from './components/UI';
+import { ResourcePanel } from './components/ResourcePanel';
 
 const emptySnapshot: Snapshot = { profiles: [], groups: [], sessions: [] };
 const defaultPreferences: Preferences = {
   theme: 'midnight',
   fontFamily: 'SFMono-Regular, Menlo, monospace',
   fontSize: 13,
-  filePanelDock: 'right',
+  filePanelDock: 'left',
   filePanelOpen: false,
   sidebarOpen: true,
+  showTimestamps: true,
+  terminalPalette: 'windterm',
+  resourcePanelOpen: true,
+  collapseGroups: true,
+  followCwd: true,
+  systemIcons: true,
+  rememberPasswords: true,
+  zmodemEnabled: true,
+  selectCopy: true,
+  rightClickPaste: true,
+  exportAskPath: true,
+  highContrastFiles: true,
 };
 
 const errorText = (reason: unknown) => reason instanceof Error ? reason.message : String(reason);
@@ -129,6 +142,10 @@ export default function App() {
     setPromptQueue((current) => [...current.filter((item) => item.id !== incoming.id), incoming]);
   }), []);
 
+  useEffect(() => onCwd((id, cwd) => {
+    setSnapshot((current) => ({ ...current, sessions: current.sessions.map((session) => session.id === id ? { ...session, cwd } : session) }));
+  }), []);
+
   useEffect(() => {
     try { localStorage.setItem('hamel.preferences', JSON.stringify(preferences)); } catch { /* Storage can be unavailable in previews. */ }
     document.documentElement.dataset.theme = preferences.theme;
@@ -165,12 +182,16 @@ export default function App() {
 
   const saveProfile = useCallback(async (profile: Profile) => {
     await backend.saveProfile(profile);
+    if (!preferences.rememberPasswords) await backend.clearCredentials(profile.id);
     await loadState();
     notify('连接配置已保存', 'success');
-  }, [loadState, notify]);
+  }, [loadState, notify, preferences.rememberPasswords]);
 
   const connectEdited = async (profile: Profile, save: boolean) => {
-    if (save) await backend.saveProfile(profile);
+    if (save) {
+      await backend.saveProfile(profile);
+      if (!preferences.rememberPasswords) await backend.clearCredentials(profile.id);
+    }
     addSessionTab(await backend.openAdHoc(profile, false));
     await loadState();
     notify(`正在连接 ${profile.name}`, 'success');
@@ -339,8 +360,11 @@ export default function App() {
 
   const exportData = async () => {
     try {
-      downloadText(`hamel-backup-${new Date().toISOString().slice(0, 10)}.json`, await backend.exportData());
-      notify('配置已导出，导出文件不含密码', 'success');
+      const name = `HAMEL-${new Date().toISOString().slice(0, 10)}.hamel`;
+      const picked = preferences.exportAskPath ? await backend.pickSavePath(name) : '';
+      if (preferences.exportAskPath && !picked) return;
+      const saved = await backend.exportDataTo(picked);
+      notify(`配置已导出到 ${saved}（不含密码）`, 'success');
     } catch (reason) { notify(`导出失败：${errorText(reason)}`, 'error'); }
   };
 
@@ -423,6 +447,7 @@ export default function App() {
     preferences.sidebarOpen ? '' : 'sidebar-collapsed',
     `dock-${preferences.filePanelDock}`,
     preferences.filePanelOpen && activeSession ? 'files-open' : '',
+    preferences.highContrastFiles ? 'files-high-contrast' : '',
   ].filter(Boolean).join(' ');
 
   return <div className={shellClass}>
@@ -439,6 +464,7 @@ export default function App() {
         <IconButton label="刷新连接库" onClick={() => { void loadState(true).catch(() => undefined); }} disabled={refreshing}><RefreshCw size={16} className={refreshing ? 'spin' : ''} /></IconButton>
         <IconButton label={preferences.sidebarOpen ? '收起连接库' : '展开连接库'} onClick={() => setPreferences((value) => ({ ...value, sidebarOpen: !value.sidebarOpen }))}>{preferences.sidebarOpen ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}</IconButton>
         <IconButton label="新建连接" onClick={() => setProfileEditor({})}><Plus size={18} /></IconButton>
+        <IconButton label="资源管理器" className={preferences.resourcePanelOpen ? 'selected' : ''} onClick={() => setPreferences((value) => ({ ...value, resourcePanelOpen: !value.resourcePanelOpen }))}><Activity size={17} /></IconButton>
         <IconButton label="偏好设置" onClick={() => setShowSettings(true)}><Settings size={17} /></IconButton>
       </div>
     </header>
@@ -468,6 +494,8 @@ export default function App() {
           onGroupMove={(source, target) => void moveGroup(source, target)}
           onImport={() => setShowImport(true)}
           onExport={() => void exportData()}
+          collapseGroups={preferences.collapseGroups}
+          systemIcons={preferences.systemIcons}
         />
       </>}
 
@@ -498,8 +526,21 @@ export default function App() {
           session={activeSession}
           transfers={transfers}
           dock={preferences.filePanelDock}
+          followCwd={preferences.followCwd}
           onClose={() => setPreferences((value) => ({ ...value, filePanelOpen: false }))}
           notify={notify}
+        />}
+        {preferences.resourcePanelOpen && <ResourcePanel
+          sessions={snapshot.sessions.filter((session) => session.state !== 'closed')}
+          activeId={activeSession?.id}
+          onFocus={(id) => {
+            const tab = tabs.find((item) => item.sessionIds.includes(id));
+            if (!tab) return;
+            setActiveTabId(tab.id);
+            setTabs((current) => current.map((item) => item.id === tab.id ? { ...item, activeSessionId: id } : item));
+          }}
+          onCloseSession={closeSession}
+          onClose={() => setPreferences((value) => ({ ...value, resourcePanelOpen: false }))}
         />}
       </div>
     </div>

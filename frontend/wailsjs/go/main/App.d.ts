@@ -10,6 +10,8 @@ export function BaudRates():Promise<Array<number>>;
 
 export function CancelTransfer(arg1:string):Promise<void>;
 
+export function ClearCredentials(arg1:string):Promise<void>;
+
 export function CloseSession(arg1:string):Promise<void>;
 
 export function DeleteFile(arg1:string,arg2:string):Promise<void>;
@@ -23,6 +25,8 @@ export function Download(arg1:string,arg2:string,arg3:string):Promise<void>;
 export function DuplicateProfile(arg1:string):Promise<store.Profile>;
 
 export function ExportData():Promise<string>;
+
+export function ExportDataTo(arg1:string):Promise<string>;
 
 export function ImportData(arg1:string):Promise<void>;
 
@@ -50,6 +54,8 @@ export function RenameFile(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function Resize(arg1:string,arg2:number,arg3:number):Promise<void>;
 
+export function SaveBinaryFile(arg1:string,arg2:string):Promise<string>;
+
 export function SaveGroup(arg1:store.Group):Promise<void>;
 
 export function SaveProfile(arg1:store.Profile):Promise<void>;
@@ -61,3 +67,5 @@ export function SetRecording(arg1:string,arg2:boolean):Promise<void>;
 export function Upload(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function Write(arg1:string,arg2:string):Promise<void>;
+
+export function WriteBinary(arg1:string,arg2:string):Promise<void>;

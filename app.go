@@ -86,6 +86,7 @@ func (a *App) hooks() session.Hooks {
 		HostKey: func(host, fingerprint string) (bool, error) {
 			return a.prompts.Confirm(appkit.PromptRequest{Kind: "hostkey", Title: "验证主机身份", Message: "首次连接到 " + host + "。请核对指纹后再接受。", Fingerprint: fingerprint})
 		},
+		Cwd: func(id, cwd string) { wruntime.EventsEmit(a.ctx, "hamel:cwd", map[string]string{"id": id, "cwd": cwd}) },
 	}
 }
 
@@ -94,7 +95,12 @@ func (a *App) OpenSession(profileID string, cols, rows int) (session.Info, error
 	if !ok {
 		return session.Info{}, fmt.Errorf("连接配置不存在或已删除")
 	}
-	return a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows}, a.hooks())
+	info, err := a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows}, a.hooks())
+	if err == nil && info.OS != "" && info.OS != p.OS {
+		p.OS = info.OS
+		_ = a.store.SaveProfile(p)
+	}
+	return info, err
 }
 
 func (a *App) OpenAdHoc(p store.Profile, save bool, cols, rows int) (session.Info, error) {
@@ -106,10 +112,36 @@ func (a *App) OpenAdHoc(p store.Profile, save bool, cols, rows int) (session.Inf
 			return session.Info{}, err
 		}
 	}
-	return a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows}, a.hooks())
+	info, err := a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows}, a.hooks())
+	if save && err == nil && info.OS != "" && info.OS != p.OS {
+		p.OS = info.OS
+		_ = a.store.SaveProfile(p)
+	}
+	return info, err
 }
 
-func (a *App) Write(id, text string) error            { return a.sessions.Write(id, []byte(text)) }
+func (a *App) Write(id, text string) error { return a.sessions.Write(id, []byte(text)) }
+func (a *App) WriteBinary(id, data string) error {
+	raw, err := base64.StdEncoding.DecodeString(data)
+	if err != nil {
+		return err
+	}
+	return a.sessions.Write(id, raw)
+}
+func (a *App) SaveBinaryFile(name, data string) (string, error) {
+	path, err := a.PickSavePath(name)
+	if err != nil || path == "" {
+		return "", err
+	}
+	raw, err := base64.StdEncoding.DecodeString(data)
+	if err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		return "", err
+	}
+	return path, nil
+}
 func (a *App) Resize(id string, cols, rows int) error { return a.sessions.Resize(id, cols, rows) }
 func (a *App) CloseSession(id string) error           { return a.sessions.Close(id) }
 func (a *App) AnswerPrompt(id, answer string) error   { return a.prompts.Answer(id, answer) }
@@ -189,7 +221,28 @@ func (a *App) ExportData() (string, error) {
 	data, err := a.store.ExportData()
 	return string(data), err
 }
-func (a *App) ImportData(data string) error { return a.store.ImportData([]byte(data)) }
+func (a *App) ImportData(data string) error     { return a.store.ImportData([]byte(data)) }
+func (a *App) ClearCredentials(id string) error { return a.store.ClearCredentials(id) }
+func (a *App) ExportDataTo(path string) (string, error) {
+	data, err := a.store.ExportData()
+	if err != nil {
+		return "", err
+	}
+	if path == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+		path = filepath.Join(home, "Downloads", "HAMEL-"+time.Now().Format("2006-01-02")+".hamel")
+	}
+	if filepath.Ext(path) == "" {
+		path += ".hamel"
+	}
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		return "", err
+	}
+	return path, nil
+}
 func (a *App) ImportSSHConfig(path string) (int, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {

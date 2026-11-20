@@ -1,6 +1,7 @@
 import { ArrowRight, Cable, ChevronRight, Clock3, Folder, HardDrive, Network, Plus, Sparkles, TerminalSquare } from 'lucide-react';
 import type { Profile, Protocol } from '../types';
 import { displayAddress, protocolInfo } from '../utils';
+import { SystemIcon } from './SystemIcon';
 
 const icons = { local: TerminalSquare, ssh: HardDrive, telnet: Network, serial: Cable, ftp: Folder };
 
@@ -15,7 +16,7 @@ export function Welcome({ profiles, onNew, onOpen }: { profiles: Profile[]; onNe
       const Icon = icons[protocol]; const info = protocolInfo[protocol];
       return <button className="new-protocol-card" key={protocol} onClick={() => onNew(protocol)} style={{ '--protocol-accent': info.color } as React.CSSProperties}><span className="new-protocol-icon"><Icon size={23} /></span><strong>{info.label}</strong><p>{info.description}</p><span className="card-arrow"><ArrowRight size={16} /></span></button>;
     })}</div></section>
-    {profiles.length > 0 && <section className="welcome-section recent-section"><div className="section-heading"><div><span className="eyebrow">继续之前的工作</span><h3>最近连接</h3></div></div><div className="recent-grid">{profiles.slice(0, 4).map((profile) => <button key={profile.id} className="recent-card" onClick={() => onOpen(profile)}><span className="protocol-gem" style={{ '--profile-color': profile.color || protocolInfo[profile.protocol].color } as React.CSSProperties}>{profile.protocol.slice(0, 1).toUpperCase()}</span><span><strong>{profile.name}</strong><small>{displayAddress(profile)}</small></span><ChevronRight size={16} /><Clock3 size={12} /></button>)}</div></section>}
+    {profiles.length > 0 && <section className="welcome-section recent-section"><div className="section-heading"><div><span className="eyebrow">继续之前的工作</span><h3>最近连接</h3></div></div><div className="recent-grid">{profiles.slice(0, 4).map((profile) => <button key={profile.id} className="recent-card" onClick={() => onOpen(profile)}><span className="protocol-gem" style={{ '--profile-color': profile.color || protocolInfo[profile.protocol].color } as React.CSSProperties}><SystemIcon os={profile.os} protocol={profile.protocol} size={16} /></span><span><strong>{profile.name}</strong><small>{displayAddress(profile)}</small></span><ChevronRight size={16} /><Clock3 size={12} /></button>)}</div></section>}
     <footer className="welcome-footer"><span>HAMEL</span><p>本地优先，为隐私而设计</p><div><kbd>⌘</kbd><kbd>K</kbd><span>快捷操作</span></div></footer>
   </div>;
 }
