@@ -1,9 +1,17 @@
 const encoder = new TextEncoder();
 
 const color = (code: number, value: string) => `\x1b[${code}m${value}\x1b[0m`;
+const stripControls = (value: string) => value
+  .replace(/\x1b\][^\x07]*(?:\x07|\x1b\\)/g, '')
+  .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '')
+  .replace(/\x1b[()][0-2]/g, '');
 
 export function colorizePlainLine(line: string): string {
-  if (!line || line.includes('\x1b')) return line;
+  if (!line) return line;
+  // Existing SGR colours win. Cursor-mode and erase controls are not colours;
+  // remove those only for matching so a plain remote ls line is still painted.
+  if (/\x1b\[[0-9;]*m/.test(line)) return line;
+  line = stripControls(line);
 
   const listing = line.match(/^(\s*)([bcdlps-][rwxstST-]{9})\s+(\d+)\s+(\S+)\s+(\S+)\s+(\d+)\s+((?:\d{1,2}月|\d{1,2}|[A-Za-z]{3})\s+\d{1,2}\s+(?:\d{4}|\d{1,2}:\d{2}))\s+(.+)$/);
   if (listing) {

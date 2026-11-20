@@ -114,7 +114,7 @@ export function Sidebar(props: Props) {
         }}
       >
         <button className="group-toggle" onClick={() => toggle(group.id)} aria-label={`${isCollapsed ? '展开' : '折叠'}${group.name}`}>{isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}</button>
-        <button className="group-name" onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-hamel-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><FinderFolder size={17} /><span>{group.name}</span><small>{profiles.filter((profile) => profile.groupId === group.id).length}</small></button>
+        <button className="group-name" onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-hamel-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><FinderFolder size={17} /><span className="group-copy"><strong>{group.name}</strong><small>{profiles.filter((profile) => profile.groupId === group.id).length} 项</small></span></button>
         <IconButton label={`${group.name}的操作`} className="row-action" onClick={(event) => showMenu(event, 'group', group.id)}><MoreHorizontal size={15} /></IconButton>
       </div>
       {!isCollapsed && <div className="group-content">{children.map((child) => renderGroup(child, depth + 1))}{members.map((profile) => profileRow(profile, depth + 1))}</div>}

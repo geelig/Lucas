@@ -8,6 +8,7 @@ import './terminal-unified.css';
 import './layout-refine.css';
 import './modern-ui.css';
 import './drag-fix.css';
+import './metadata-lower.css';
 import App from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

@@ -22,6 +22,10 @@ describe('semantic terminal colors', () => {
     expect(colorizePlainLine('-rw-r--r-- 1 root root 394 11  10 2021 l.pub')).toContain('\x1b[91m-rw-r--r--');
   });
 
+  it('does not mistake cursor-control-only remote output for colored output', () => {
+    expect(colorizePlainLine('\x1b[Kdrwxrwxr-x 7 renew renew 46 1月  29 2021 test')).toContain('\x1b[94mdrwxrwxr-x');
+  });
+
   it('handles lines split across packets', () => {
     const stream = new SemanticTerminalStream(() => true);
     expect(stream.push(bytes('drwxrwxr-x 7 renew'))).toEqual(new Uint8Array());
