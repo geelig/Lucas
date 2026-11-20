@@ -4,3 +4,6 @@ build/bin/
 .DS_Store
 /hamel
 *.tsbuildinfo
+/HAMEL.app/
+__pycache__/
+*.pyc
