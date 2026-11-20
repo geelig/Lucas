@@ -24,7 +24,8 @@ export function colorizePlainLine(line: string): string {
     return indent + color(92, user) + '@' + color(96, host) + color(93, directory) + color(93, symbol + bracket) + trailing;
   }
 
-  let output = line.replace(/\bLast login\b/, color(94, 'Last login'));
+  let output = line.replace(/\b(?:Last\s+)?login:/i, (value) => color(94, value));
+  output = output.replace(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\d{4}\b/, (value) => color(95, value));
   output = output.replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, (value) => color(92, value));
   output = output.replace(/\bhttps?:\/\/[^\s]+/g, (value) => color(96, value));
   return output;

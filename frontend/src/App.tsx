@@ -49,7 +49,7 @@ const defaultPreferences: Preferences = {
   paletteVersion: 2,
   sidebarWidth: 280,
   fileWidth: 340,
-  resourceWidth: 280,
+  resourceWidth: 320,
   fileBottomHeight: 260,
   resourceMetrics: true,
   metricsInterval: 5,
@@ -67,6 +67,7 @@ function readPreferences(): Preferences {
       sidebarOpen: saved.sidebarOpen ?? window.innerWidth > 860,
     };
     if (saved.paletteVersion !== 2) { merged.terminalPalette = 'windterm'; merged.paletteVersion = 2; }
+    merged.resourceWidth = Math.max(300, merged.resourceWidth || 320);
     return merged;
   } catch {
     return { ...defaultPreferences, sidebarOpen: window.innerWidth > 860 };
@@ -115,6 +116,7 @@ export default function App() {
   const [showTransfers, setShowTransfers] = useState(false);
   const [resourceMetrics, setResourceMetrics] = useState<ResourceMetrics>();
   const [metricsReload, setMetricsReload] = useState(0);
+  const [resizing, setResizing] = useState(false);
   const [promptQueue, setPromptQueue] = useState<PromptRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -518,6 +520,7 @@ export default function App() {
     `dock-${preferences.filePanelDock}`,
     preferences.filePanelOpen && activeSession ? 'files-open' : '',
     preferences.highContrastFiles ? 'files-high-contrast' : '',
+    resizing ? 'is-resizing' : '',
   ].filter(Boolean).join(' ');
 
   const sidebarContent = <Sidebar
@@ -585,7 +588,7 @@ export default function App() {
             </div>
             <div className="left-panel-content">{leftPanel === 'sessions' ? sidebarContent : fileContent}</div>
           </div> : sidebarContent}
-          <ResizeHandle axis="x" value={leftWidth} min={220} max={520} label="调整左侧面板宽度" onChange={(width) => setPreferences((value) => combinedLeft ? { ...value, fileWidth: width } : { ...value, sidebarWidth: width })} />
+          <ResizeHandle onDragging={setResizing} axis="x" value={leftWidth} min={220} max={520} label="调整左侧面板宽度" onChange={(width) => setPreferences((value) => combinedLeft ? { ...value, fileWidth: width } : { ...value, sidebarWidth: width })} />
         </div>
       </>}
 
@@ -614,7 +617,7 @@ export default function App() {
         />
         {preferences.filePanelOpen && activeSession && preferences.filePanelDock !== 'left' && <div className={`file-shell dock-${preferences.filePanelDock}`} style={preferences.filePanelDock === 'bottom' ? { height: preferences.fileBottomHeight } : { width: preferences.fileWidth }}>
           {fileContent}
-          <ResizeHandle reverse axis={preferences.filePanelDock === 'bottom' ? 'y' : 'x'} value={preferences.filePanelDock === 'bottom' ? preferences.fileBottomHeight : preferences.fileWidth} min={180} max={560} label="调整文件面板" onChange={(size) => setPreferences((value) => preferences.filePanelDock === 'bottom' ? { ...value, fileBottomHeight: size } : { ...value, fileWidth: size })} />
+          <ResizeHandle onDragging={setResizing} reverse axis={preferences.filePanelDock === 'bottom' ? 'y' : 'x'} value={preferences.filePanelDock === 'bottom' ? preferences.fileBottomHeight : preferences.fileWidth} min={180} max={560} label="调整文件面板" onChange={(size) => setPreferences((value) => preferences.filePanelDock === 'bottom' ? { ...value, fileBottomHeight: size } : { ...value, fileWidth: size })} />
         </div>}
         {preferences.resourcePanelOpen && <div className="resource-shell" style={{ width: preferences.resourceWidth }}>
                   <ResourcePanel
@@ -637,7 +640,7 @@ export default function App() {
           }}
           onClose={() => setPreferences((value) => ({ ...value, resourcePanelOpen: false }))}
         />
-          <ResizeHandle reverse axis="x" value={preferences.resourceWidth} min={220} max={480} label="调整资源管理器宽度" onChange={(width) => setPreferences((value) => ({ ...value, resourceWidth: width }))} />
+          <ResizeHandle onDragging={setResizing} reverse axis="x" value={preferences.resourceWidth} min={300} max={520} label="调整资源管理器宽度" onChange={(width) => setPreferences((value) => ({ ...value, resourceWidth: width }))} />
         </div>}
       </div>
     </div>

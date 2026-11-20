@@ -1,0 +1,16 @@
+/* Readable Apple-like resource typography and drag-time terminal layering. */
+.is-resizing .workspace { position: relative; z-index: 10; }
+.is-resizing .resize-handle { z-index: 100; }
+.work-area .resource-panel .resource-card-title strong { font-size: 12px; }
+.work-area .resource-panel .resource-peer strong { font-size: 12px; }
+.work-area .resource-panel .resource-live-heading { font-size: 11px; }
+.work-area .resource-panel .resource-metric > span { font-size: 10px; }
+.work-area .resource-panel .resource-metric > strong { font-size: 18px; }
+.work-area .resource-panel .resource-metric > small { font-size: 10px; }
+.work-area .resource-panel .resource-network strong { font-size: 15px; }
+.work-area .resource-panel .resource-process-heading { font-size: 11px; }
+.work-area .resource-panel .resource-process-columns { font-size: 9px; }
+.work-area .resource-panel .resource-process-row { min-height: 34px; font-size: 10px; }
+.work-area .resource-panel .resource-process-command strong { font-size: 11px; }
+.work-area .resource-panel .resource-process-command small { font-size: 9px; }
+.work-area .resource-panel .resource-process-kill { font-size: 10px; padding: 5px 6px; }

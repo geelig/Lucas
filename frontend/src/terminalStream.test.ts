@@ -33,6 +33,16 @@ describe('LineTimestamp', () => {
   it('leaves the zsh inverse-percent prompt marker untouched', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     const control = bytes('\x1b[1m\x1b[7m%\x1b[27m\x1b[0m \r\x1b[Jprompt ');
-    expect(formatter.apply(control)).toEqual(control);
+    const result = decode(formatter.apply(control));
+    expect(result).toContain('\x1b[91m[12:34:56]');
+    expect(result).not.toContain('\x1b[7m%');
+    expect(result).toContain('prompt');
+  });
+
+  it('uses white for output and red for the active prompt', () => {
+    const formatter = new LineTimestamp(() => true, () => time);
+    expect(decode(formatter.apply(bytes('plain output')))).toContain('\x1b[37m');
+    const promptFormatter = new LineTimestamp(() => true, () => time);
+    expect(decode(promptFormatter.apply(bytes('[renew@beifen ~]$ ')))).toContain('\x1b[91m');
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Box, ChevronDown, ChevronRight, CirclePlus, Copy, Edit3, FolderPlus, MoreHorizontal, Plus, Search, Trash2, X } from 'lucide-react';
 import type { Group, Profile, Protocol, Session } from '../types';
 import { protocolInfo } from '../utils';
@@ -31,8 +31,16 @@ export function Sidebar(props: Props) {
   const { profiles, groups, sessions, activeProfileId } = props;
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const didInitialCollapse = useRef(false);
   useEffect(() => {
-    setCollapsed(props.collapseGroups ? new Set(groups.map((group) => group.id)) : new Set());
+    if (!props.collapseGroups) {
+      didInitialCollapse.current = false;
+      setCollapsed(new Set());
+      return;
+    }
+    if (didInitialCollapse.current || !groups.length) return;
+    didInitialCollapse.current = true;
+    setCollapsed(new Set(groups.map((group) => group.id)));
   }, [props.collapseGroups, groups.length]);
   const [menu, setMenu] = useState<Menu | undefined>(undefined);
   const [dragOver, setDragOver] = useState('');

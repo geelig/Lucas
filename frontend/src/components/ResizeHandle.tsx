@@ -8,19 +8,24 @@ interface ResizeHandleProps {
   onChange: (value: number) => void;
   label: string;
   reverse?: boolean;
+  onDragging?: (dragging: boolean) => void;
 }
 
-export function ResizeHandle({ axis, value, min, max, onChange, label, reverse = false }: ResizeHandleProps) {
+export function ResizeHandle({ axis, value, min, max, onChange, label, reverse = false, onDragging }: ResizeHandleProps) {
   const valueRef = useRef(value);
   const onChangeRef = useRef(onChange);
+  const onDraggingRef = useRef(onDragging);
   const cleanupRef = useRef<(() => void) | null>(null);
   valueRef.current = value;
   onChangeRef.current = onChange;
+  onDraggingRef.current = onDragging;
 
   const clamp = (next: number) => Math.round(Math.min(max, Math.max(min, next)));
   const stopDragging = () => {
+    const active = cleanupRef.current !== null;
     cleanupRef.current?.();
     cleanupRef.current = null;
+    if (active) onDraggingRef.current?.(false);
   };
 
   useEffect(() => () => stopDragging(), []);
@@ -36,6 +41,7 @@ export function ResizeHandle({ axis, value, min, max, onChange, label, reverse =
     const startPosition = axis === 'x' ? event.clientX : event.clientY;
     const startValue = valueRef.current;
     element.setPointerCapture(pointerId);
+    onDraggingRef.current?.(true);
 
     const handlePointerMove = (moveEvent: globalThis.PointerEvent) => {
       if (moveEvent.pointerId !== pointerId) return;
