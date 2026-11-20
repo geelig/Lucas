@@ -1,0 +1,487 @@
+package session
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"os/user"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+
+	"github.com/pkg/sftp"
+	"golang.org/x/crypto/ssh"
+	"golang.org/x/crypto/ssh/agent"
+	"golang.org/x/crypto/ssh/knownhosts"
+	"hamel/internal/store"
+)
+
+var (
+	ErrHostKeyChanged = errors.New("SSH host key has changed")
+	ErrHostKeyUnknown = errors.New("SSH host key was not confirmed")
+)
+
+// ProfileResolver resolves a jump profile without coupling session to storage.
+type ProfileResolver func(context.Context, string) (store.Profile, error)
+
+type SSHOptions struct {
+	KnownHostsPath string // defaults to ~/.ssh/known_hosts
+	AgentSocket    string // defaults to SSH_AUTH_SOCK
+}
+
+// NewSSHFactory accepts zero or one resolver. Jump profiles are dialed as SSH
+// clients and the target connection is tunneled through that client.
+func NewSSHFactory(resolvers ...ProfileResolver) Factory {
+	return NewSSHFactoryWithOptions(SSHOptions{}, resolvers...)
+}
+
+func NewSSHFactoryWithOptions(options SSHOptions, resolvers ...ProfileResolver) Factory {
+	var resolver ProfileResolver
+	if len(resolvers) > 0 {
+		resolver = resolvers[0]
+	}
+	return func(profile store.Profile) Connector {
+		return &sshConnector{profile: profile, resolver: resolver, options: options}
+	}
+}
+
+func NewSSHConnector(profile store.Profile) Connector {
+	return &sshConnector{profile: profile}
+}
+
+type sshConnector struct {
+	profile  store.Profile
+	resolver ProfileResolver
+	options  SSHOptions
+}
+
+func (c *sshConnector) Connect(ctx context.Context, options ConnectOptions, hooks Hooks) (Connection, FileSystem, error) {
+	chain, err := c.openClient(ctx, hooks, make(map[string]bool), 0)
+	if err != nil {
+		return nil, nil, err
+	}
+	fileClient, err := sftp.NewClient(chain.client)
+	if err != nil {
+		_ = chain.Close()
+		return nil, nil, err
+	}
+	chain.sftp = fileClient
+
+	terminal, err := chain.client.NewSession()
+	if err != nil {
+		_ = chain.Close()
+		return nil, nil, err
+	}
+	stdin, err := terminal.StdinPipe()
+	if err != nil {
+		_ = terminal.Close()
+		_ = chain.Close()
+		return nil, nil, err
+	}
+	stdout, err := terminal.StdoutPipe()
+	if err != nil {
+		_ = terminal.Close()
+		_ = chain.Close()
+		return nil, nil, err
+	}
+	stderr, err := terminal.StderrPipe()
+	if err != nil {
+		_ = terminal.Close()
+		_ = chain.Close()
+		return nil, nil, err
+	}
+	cols, rows, err := terminalSize(options)
+	if err != nil {
+		_ = terminal.Close()
+		_ = chain.Close()
+		return nil, nil, err
+	}
+	modes := ssh.TerminalModes{ssh.TTY_OP_ISPEED: 38400, ssh.TTY_OP_OSPEED: 38400}
+	if err := terminal.RequestPty("xterm-256color", rows, cols, modes); err != nil {
+		_ = terminal.Close()
+		_ = chain.Close()
+		return nil, nil, err
+	}
+	if err := terminal.Shell(); err != nil {
+		_ = terminal.Close()
+		_ = chain.Close()
+		return nil, nil, err
+	}
+	reader, writer := io.Pipe()
+	go combineSSHOutput(stdout, stderr, writer)
+	connection := &sshConnection{
+		terminal: terminal, stdin: stdin, output: reader, chain: chain,
+	}
+	return connection, &sftpFileSystem{client: fileClient}, nil
+}
+
+func combineSSHOutput(stdout, stderr io.Reader, output *io.PipeWriter) {
+	var copies sync.WaitGroup
+	copies.Add(2)
+	for _, reader := range []io.Reader{stdout, stderr} {
+		go func() {
+			defer copies.Done()
+			_, _ = io.Copy(output, reader)
+		}()
+	}
+	copies.Wait()
+	_ = output.Close()
+}
+
+type sshClientChain struct {
+	client *ssh.Client
+	parent *sshClientChain
+	sftp   *sftp.Client
+	once   sync.Once
+}
+
+func (c *sshClientChain) Close() error {
+	var err error
+	c.once.Do(func() {
+		if c.sftp != nil {
+			_ = c.sftp.Close()
+		}
+		if c.client != nil {
+			err = c.client.Close()
+		}
+		if c.parent != nil {
+			_ = c.parent.Close()
+		}
+	})
+	return err
+}
+
+func (c *sshConnector) openClient(ctx context.Context, hooks Hooks, visited map[string]bool, depth int) (*sshClientChain, error) {
+	if depth >= 8 {
+		return nil, errors.New("too many SSH jump hosts")
+	}
+	var parent *sshClientChain
+	if c.profile.JumpID != "" {
+		if c.resolver == nil {
+			return nil, errors.New("SSH jump profile resolver is not configured")
+		}
+		if visited[c.profile.JumpID] {
+			return nil, errors.New("SSH jump profile cycle detected")
+		}
+		visited[c.profile.JumpID] = true
+		jump, err := c.resolver(ctx, c.profile.JumpID)
+		if err != nil {
+			return nil, fmt.Errorf("resolve jump profile: %w", err)
+		}
+		if jump.Protocol != "" && !strings.EqualFold(jump.Protocol, "ssh") {
+			return nil, errors.New("jump profile must use SSH")
+		}
+		jumpConnector := &sshConnector{profile: jump, resolver: c.resolver, options: c.options}
+		parent, err = jumpConnector.openClient(ctx, hooks, visited, depth+1)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	config, cleanup, err := c.clientConfig(ctx, hooks)
+	if err != nil {
+		if parent != nil {
+			_ = parent.Close()
+		}
+		return nil, err
+	}
+	defer cleanup()
+	address := net.JoinHostPort(c.profile.Host, strconv.Itoa(c.profile.Port))
+	if c.profile.Port == 0 {
+		address = net.JoinHostPort(c.profile.Host, "22")
+	}
+	var raw net.Conn
+	if parent == nil {
+		raw, err = (&net.Dialer{}).DialContext(ctx, "tcp", address)
+	} else {
+		raw, err = dialJumpContext(ctx, parent.client, address)
+	}
+	if err != nil {
+		if parent != nil {
+			_ = parent.Close()
+		}
+		return nil, err
+	}
+	stopCancel := context.AfterFunc(ctx, func() { _ = raw.Close() })
+	connection, channels, requests, err := ssh.NewClientConn(raw, address, config)
+	stopCancel()
+	if err != nil {
+		_ = raw.Close()
+		if parent != nil {
+			_ = parent.Close()
+		}
+		return nil, err
+	}
+	return &sshClientChain{client: ssh.NewClient(connection, channels, requests), parent: parent}, nil
+}
+
+func dialJumpContext(ctx context.Context, client *ssh.Client, address string) (net.Conn, error) {
+	type result struct {
+		connection net.Conn
+		err        error
+	}
+	results := make(chan result, 1)
+	go func() {
+		connection, err := client.Dial("tcp", address)
+		results <- result{connection, err}
+	}()
+	select {
+	case result := <-results:
+		return result.connection, result.err
+	case <-ctx.Done():
+		go func() {
+			result := <-results
+			if result.connection != nil {
+				_ = result.connection.Close()
+			}
+		}()
+		return nil, ctx.Err()
+	}
+}
+
+func (c *sshConnector) clientConfig(ctx context.Context, hooks Hooks) (*ssh.ClientConfig, func(), error) {
+	if c.profile.Host == "" {
+		return nil, func() {}, errors.New("SSH host is required")
+	}
+	username := c.profile.Username
+	if username == "" {
+		if current, err := user.Current(); err == nil {
+			username = current.Username
+		} else {
+			username = os.Getenv("USER")
+		}
+	}
+	if username == "" {
+		return nil, func() {}, errors.New("SSH username is required")
+	}
+	hostKeyCallback, err := newHostKeyCallback(c.options.KnownHostsPath, hooks.HostKey)
+	if err != nil {
+		return nil, func() {}, err
+	}
+	config := &ssh.ClientConfig{User: username, HostKeyCallback: hostKeyCallback}
+	var closers []io.Closer
+	cleanup := func() {
+		for _, closer := range closers {
+			_ = closer.Close()
+		}
+	}
+	authentication := strings.ToLower(c.profile.Auth)
+	if authentication == "" && c.profile.KeyPath != "" {
+		authentication = "key"
+	}
+	switch authentication {
+	case "", "password":
+		if c.profile.Password != "" {
+			config.Auth = append(config.Auth, ssh.Password(c.profile.Password))
+		}
+		config.Auth = append(config.Auth, ssh.KeyboardInteractive(keyboardInteractiveChallenge(c.profile.Password, hooks)))
+	case "keyboard-interactive", "interactive":
+		config.Auth = append(config.Auth, ssh.KeyboardInteractive(keyboardInteractiveChallenge(c.profile.Password, hooks)))
+	case "key":
+		signer, err := loadPrivateKey(c.profile.KeyPath, c.profile.Passphrase)
+		if err != nil {
+			cleanup()
+			return nil, func() {}, err
+		}
+		config.Auth = append(config.Auth, ssh.PublicKeys(signer))
+		if hooks.Prompt != nil {
+			config.Auth = append(config.Auth, ssh.KeyboardInteractive(keyboardInteractiveChallenge("", hooks)))
+		}
+	case "agent":
+		socket := c.options.AgentSocket
+		if socket == "" {
+			socket = os.Getenv("SSH_AUTH_SOCK")
+		}
+		if socket == "" {
+			cleanup()
+			return nil, func() {}, errors.New("SSH agent socket is not configured")
+		}
+		connection, err := (&net.Dialer{}).DialContext(ctx, "unix", socket)
+		if err != nil {
+			cleanup()
+			return nil, func() {}, fmt.Errorf("connect SSH agent: %w", err)
+		}
+		closers = append(closers, connection)
+		agentClient := agent.NewClient(connection)
+		config.Auth = append(config.Auth, ssh.PublicKeysCallback(agentClient.Signers))
+		if hooks.Prompt != nil {
+			config.Auth = append(config.Auth, ssh.KeyboardInteractive(keyboardInteractiveChallenge("", hooks)))
+		}
+	default:
+		cleanup()
+		return nil, func() {}, fmt.Errorf("unsupported SSH authentication %q", c.profile.Auth)
+	}
+	if len(config.Auth) == 0 {
+		cleanup()
+		return nil, func() {}, errors.New("no SSH authentication method available")
+	}
+	return config, cleanup, nil
+}
+
+func loadPrivateKey(name, passphrase string) (ssh.Signer, error) {
+	if name == "" {
+		return nil, errors.New("private key path is required")
+	}
+	name, err := cleanLocalPath(name)
+	if err != nil {
+		return nil, err
+	}
+	data, err := os.ReadFile(name)
+	if err != nil {
+		return nil, err
+	}
+	if passphrase != "" {
+		signer, err := ssh.ParsePrivateKeyWithPassphrase(data, []byte(passphrase))
+		if err != nil {
+			return nil, fmt.Errorf("parse encrypted private key: %w", err)
+		}
+		return signer, nil
+	}
+	signer, err := ssh.ParsePrivateKey(data)
+	if err != nil {
+		return nil, fmt.Errorf("parse private key: %w", err)
+	}
+	return signer, nil
+}
+
+func keyboardInteractiveChallenge(password string, hooks Hooks) ssh.KeyboardInteractiveChallenge {
+	return func(_, _ string, questions []string, echoes []bool) ([]string, error) {
+		answers := make([]string, len(questions))
+		for index, question := range questions {
+			if hooks.Prompt != nil {
+				answer, err := hooks.Prompt("", question, index < len(echoes) && echoes[index])
+				if err != nil {
+					return nil, err
+				}
+				answers[index] = answer
+			} else if password != "" {
+				answers[index] = password
+			} else {
+				return nil, errors.New("interactive SSH authentication requires a prompt callback")
+			}
+		}
+		return answers, nil
+	}
+}
+
+var hostKeyLocks sync.Map
+
+func newHostKeyCallback(name string, confirmation ...func(string, string) (bool, error)) (ssh.HostKeyCallback, error) {
+	if name == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return nil, err
+		}
+		name = filepath.Join(home, ".ssh", "known_hosts")
+	}
+	name, err := cleanLocalPath(name)
+	if err != nil {
+		return nil, err
+	}
+	return func(hostname string, remote net.Addr, key ssh.PublicKey) error {
+		err := checkKnownHost(name, hostname, remote, key)
+		if err == nil {
+			return nil
+		}
+		var keyError *knownhosts.KeyError
+		if !errors.As(err, &keyError) {
+			return err
+		}
+		if len(keyError.Want) > 0 {
+			return fmt.Errorf("%w for %s (%s)", ErrHostKeyChanged, remote.String(), key.Type())
+		}
+
+		lockValue, _ := hostKeyLocks.LoadOrStore(name, &sync.Mutex{})
+		lock := lockValue.(*sync.Mutex)
+		lock.Lock()
+		defer lock.Unlock()
+		// Recheck under the lock so concurrent first connections cannot accept
+		// two different keys for the same address.
+		err = checkKnownHost(name, hostname, remote, key)
+		if err == nil {
+			return nil
+		}
+		if !errors.As(err, &keyError) {
+			return err
+		}
+		if len(keyError.Want) > 0 {
+			return fmt.Errorf("%w for %s (%s)", ErrHostKeyChanged, remote.String(), key.Type())
+		}
+		if len(confirmation) == 0 || confirmation[0] == nil {
+			return fmt.Errorf("%w: %s %s", ErrHostKeyUnknown, remote.String(), ssh.FingerprintSHA256(key))
+		}
+		accepted, promptErr := confirmation[0](remote.String(), ssh.FingerprintSHA256(key))
+		if promptErr != nil {
+			return promptErr
+		}
+		if !accepted {
+			return fmt.Errorf("%w: %s", ErrHostKeyUnknown, remote.String())
+		}
+		if err := os.MkdirAll(filepath.Dir(name), 0o700); err != nil {
+			return err
+		}
+		file, err := os.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+		if err != nil {
+			return err
+		}
+		if err := file.Chmod(0o600); err != nil {
+			_ = file.Close()
+			return err
+		}
+		line := knownhosts.Line([]string{knownhosts.Normalize(remote.String())}, key)
+		_, writeErr := io.WriteString(file, line+"\n")
+		closeErr := file.Close()
+		return errors.Join(writeErr, closeErr)
+	}, nil
+}
+
+func checkKnownHost(path, hostname string, remote net.Addr, key ssh.PublicKey) error {
+	if _, err := os.Stat(path); err != nil {
+		if os.IsNotExist(err) {
+			return &knownhosts.KeyError{}
+		}
+		return err
+	}
+	callback, err := knownhosts.New(path)
+	if err != nil {
+		return err
+	}
+	return callback(hostname, remote, key)
+}
+
+type sshConnection struct {
+	terminal *ssh.Session
+	stdin    io.WriteCloser
+	output   *io.PipeReader
+	chain    *sshClientChain
+	closeOne sync.Once
+	waitOne  sync.Once
+	waitErr  error
+}
+
+func (c *sshConnection) Read(data []byte) (int, error)  { return c.output.Read(data) }
+func (c *sshConnection) Write(data []byte) (int, error) { return c.stdin.Write(data) }
+func (c *sshConnection) Resize(cols, rows int) error {
+	if cols < 1 || rows < 1 || cols > 65535 || rows > 65535 {
+		return errors.New("invalid terminal size")
+	}
+	return c.terminal.WindowChange(rows, cols)
+}
+func (c *sshConnection) Close() error {
+	var err error
+	c.closeOne.Do(func() {
+		_ = c.stdin.Close()
+		_ = c.terminal.Close()
+		err = c.chain.Close()
+		_ = c.output.Close()
+	})
+	return err
+}
+func (c *sshConnection) Wait() error {
+	c.waitOne.Do(func() { c.waitErr = c.terminal.Wait() })
+	return c.waitErr
+}

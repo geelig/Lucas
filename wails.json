@@ -1,0 +1,15 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "HAMEL",
+  "outputfilename": "HAMEL",
+  "frontend:install": "npm install",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "info": {
+    "productName": "HAMEL",
+    "productVersion": "2.0.0",
+    "companyName": "HAMEL",
+    "copyright": "Copyright (c) 2026 HAMEL. All rights reserved."
+  }
+}

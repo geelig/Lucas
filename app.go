@@ -1,0 +1,222 @@
+package main
+
+import (
+	"context"
+	"encoding/base64"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/google/uuid"
+	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
+
+	appkit "hamel/internal/app"
+	"hamel/internal/session"
+	"hamel/internal/store"
+)
+
+type Snapshot struct {
+	Groups     []store.Group   `json:"groups"`
+	Profiles   []store.Profile `json:"profiles"`
+	GroupOrder []string        `json:"groupOrder"`
+	Sessions   []session.Info  `json:"sessions"`
+}
+
+type App struct {
+	ctx      context.Context
+	store    *store.Store
+	sessions *session.Manager
+	prompts  *appkit.PromptBroker
+}
+
+func NewApp() *App {
+	a := &App{sessions: session.NewManager()}
+	a.prompts = appkit.NewPromptBroker(func(request appkit.PromptRequest) {
+		if a.ctx != nil {
+			wruntime.EventsEmit(a.ctx, "hamel:prompt", request)
+		}
+	})
+	a.registerConnectors()
+	return a
+}
+
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+	st, err := store.New()
+	if err != nil {
+		panic(fmt.Sprintf("无法初始化 HAMEL 配置: %v", err))
+	}
+	a.store = st
+}
+
+func (a *App) shutdown(context.Context) {
+	a.prompts.Close()
+	for _, item := range a.sessions.List() {
+		_ = a.sessions.Close(item.ID)
+	}
+}
+
+func (a *App) ListState() Snapshot {
+	doc := a.store.Snapshot()
+	return Snapshot{Groups: doc.Groups, Profiles: doc.Profiles, GroupOrder: doc.GroupOrder, Sessions: a.sessions.List()}
+}
+
+func (a *App) SaveProfile(profile store.Profile) error { return a.store.SaveProfile(profile) }
+func (a *App) DeleteProfile(id string) error           { return a.store.DeleteProfile(id) }
+func (a *App) DuplicateProfile(id string) (store.Profile, error) {
+	p, err := a.store.DuplicateProfile(id)
+	p.Password, p.Passphrase = "", ""
+	return p, err
+}
+func (a *App) SaveGroup(group store.Group) error { return a.store.SaveGroup(group) }
+func (a *App) DeleteGroup(id string) error       { return a.store.DeleteGroup(id) }
+func (a *App) SetGroupOrder(ids []string) error  { return a.store.SetGroupOrder(ids) }
+
+func (a *App) hooks() session.Hooks {
+	return session.Hooks{
+		Data: func(id string, data []byte) {
+			wruntime.EventsEmit(a.ctx, "hamel:data", map[string]any{"id": id, "data": base64.StdEncoding.EncodeToString(data)})
+		},
+		State: func(id, state, message string) {
+			wruntime.EventsEmit(a.ctx, "hamel:state", map[string]any{"id": id, "state": state, "message": message})
+		},
+		Transfer: func(update session.Transfer) { wruntime.EventsEmit(a.ctx, "hamel:transfer", update) },
+		Prompt:   a.prompts.Ask,
+		HostKey: func(host, fingerprint string) (bool, error) {
+			return a.prompts.Confirm(appkit.PromptRequest{Kind: "hostkey", Title: "验证主机身份", Message: "首次连接到 " + host + "。请核对指纹后再接受。", Fingerprint: fingerprint})
+		},
+	}
+}
+
+func (a *App) OpenSession(profileID string, cols, rows int) (session.Info, error) {
+	p, ok := a.store.Profile(profileID)
+	if !ok {
+		return session.Info{}, fmt.Errorf("连接配置不存在或已删除")
+	}
+	return a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows}, a.hooks())
+}
+
+func (a *App) OpenAdHoc(p store.Profile, save bool, cols, rows int) (session.Info, error) {
+	if p.ID == "" {
+		p.ID = uuid.NewString()
+	}
+	if save {
+		if err := a.store.SaveProfile(p); err != nil {
+			return session.Info{}, err
+		}
+	}
+	return a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows}, a.hooks())
+}
+
+func (a *App) Write(id, text string) error            { return a.sessions.Write(id, []byte(text)) }
+func (a *App) Resize(id string, cols, rows int) error { return a.sessions.Resize(id, cols, rows) }
+func (a *App) CloseSession(id string) error           { return a.sessions.Close(id) }
+func (a *App) AnswerPrompt(id, answer string) error   { return a.prompts.Answer(id, answer) }
+
+func (a *App) ListFiles(id, path string) (session.Listing, error) {
+	fs, err := a.sessions.Files(id)
+	if err != nil {
+		return session.Listing{}, err
+	}
+	if path == "" {
+		path, err = fs.Home(a.ctx)
+		if err != nil {
+			return session.Listing{}, err
+		}
+	}
+	return fs.List(a.ctx, path)
+}
+
+func (a *App) Upload(id, local, remote string) error {
+	fs, err := a.sessions.Files(id)
+	if err != nil {
+		return err
+	}
+	transferID := uuid.NewString()
+	return fs.Upload(a.ctx, local, remote, transferID, nil)
+}
+
+func (a *App) Download(id, remote, local string) error {
+	fs, err := a.sessions.Files(id)
+	if err != nil {
+		return err
+	}
+	transferID := uuid.NewString()
+	return fs.Download(a.ctx, remote, local, transferID, nil)
+}
+
+func (a *App) Mkdir(id, path string) error {
+	fs, err := a.sessions.Files(id)
+	if err != nil {
+		return err
+	}
+	return fs.Mkdir(a.ctx, path)
+}
+func (a *App) RenameFile(id, oldPath, newPath string) error {
+	fs, err := a.sessions.Files(id)
+	if err != nil {
+		return err
+	}
+	return fs.Rename(a.ctx, oldPath, newPath)
+}
+func (a *App) DeleteFile(id, path string) error {
+	fs, err := a.sessions.Files(id)
+	if err != nil {
+		return err
+	}
+	return fs.Delete(a.ctx, path, true)
+}
+func (a *App) CancelTransfer(id string) error { return a.sessions.CancelTransfer(id) }
+
+func (a *App) SetRecording(id string, enabled bool) error {
+	if !enabled {
+		return a.sessions.SetRecording(id, "")
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(home, "Library", "Application Support", "HAMEL 2", "recordings")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	name := time.Now().Format("20060102-150405") + "-" + id + ".log"
+	return a.sessions.SetRecording(id, filepath.Join(dir, name))
+}
+
+func (a *App) ExportData() (string, error) {
+	data, err := a.store.ExportData()
+	return string(data), err
+}
+func (a *App) ImportData(data string) error { return a.store.ImportData([]byte(data)) }
+func (a *App) ImportSSHConfig(path string) (int, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return 0, err
+	}
+	profiles, err := store.ParseSSHConfig(string(raw))
+	if err != nil {
+		return 0, err
+	}
+	for _, p := range profiles {
+		if err := a.store.SaveProfile(p); err != nil {
+			return 0, err
+		}
+	}
+	return len(profiles), nil
+}
+
+func (a *App) ListSerialPorts() ([]string, error) { return session.ListSerialPorts() }
+func (a *App) BaudRates() []int {
+	return []int{300, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600}
+}
+func (a *App) PickFile(title string) (string, error) {
+	return wruntime.OpenFileDialog(a.ctx, wruntime.OpenDialogOptions{Title: title})
+}
+func (a *App) PickFolder(title string) (string, error) {
+	return wruntime.OpenDirectoryDialog(a.ctx, wruntime.OpenDialogOptions{Title: title})
+}
+func (a *App) PickSavePath(name string) (string, error) {
+	return wruntime.SaveFileDialog(a.ctx, wruntime.SaveDialogOptions{Title: "保存文件", DefaultFilename: name})
+}
