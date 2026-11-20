@@ -91,6 +91,13 @@ export function Sidebar(props: Props) {
     <IconButton label={`${profile.name}的操作`} className="row-action" onClick={(event) => showMenu(event, 'profile', profile.id)}><MoreHorizontal size={16} /></IconButton>
   </div>;
 
+  const groupCount = (id: string, seen = new Set<string>()): number => {
+    if (seen.has(id)) return 0;
+    seen.add(id);
+    return profiles.filter((profile) => profile.groupId === id).length
+      + groups.filter((group) => group.parentId === id).reduce((total, child) => total + groupCount(child.id, seen), 0);
+  };
+
   const renderGroup = (group: Group, depth = 0): React.ReactNode => {
     const children = groups.filter((item) => item.parentId === group.id).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
     const members = visible.filter((profile) => profile.groupId === group.id).sort((a, b) => (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name));
@@ -114,7 +121,7 @@ export function Sidebar(props: Props) {
         }}
       >
         <button className="group-toggle" onClick={() => toggle(group.id)} aria-label={`${isCollapsed ? '展开' : '折叠'}${group.name}`}>{isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}</button>
-        <button className="group-name" onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-hamel-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><FinderFolder size={17} /><span className="group-copy"><strong>{group.name}</strong><small>{profiles.filter((profile) => profile.groupId === group.id).length} 项</small></span></button>
+        <button className="group-name" onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-hamel-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><FinderFolder size={17} /><span className="group-copy"><strong>{group.name}</strong><small>{groupCount(group.id)} 项</small></span></button>
         <IconButton label={`${group.name}的操作`} className="row-action" onClick={(event) => showMenu(event, 'group', group.id)}><MoreHorizontal size={15} /></IconButton>
       </div>
       {!isCollapsed && <div className="group-content">{children.map((child) => renderGroup(child, depth + 1))}{members.map((profile) => profileRow(profile, depth + 1))}</div>}

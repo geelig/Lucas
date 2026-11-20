@@ -1,6 +1,11 @@
 const encoder = new TextEncoder();
 
-const color = (code: number, value: string) => `\x1b[${code}m${value}\x1b[0m`;
+const palette: Record<number, string> = { 91: '#f92672', 92: '#a6e22e', 93: '#e6db74', 94: '#819aff', 95: '#ae81ff', 96: '#66d9ef', 97: '#f8f8f2' };
+const color = (code: number, value: string) => {
+  const hex = palette[code] || '#f8f8f2';
+  const rgb = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
+  return `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m${value}\x1b[0m`;
+};
 const stripControls = (value: string) => value
   .replace(/\x1b\][^\x07]*(?:\x07|\x1b\\)/g, '')
   .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '')
@@ -8,6 +13,8 @@ const stripControls = (value: string) => value
 
 export function colorizePlainLine(line: string): string {
   if (!line) return line;
+  // Never drop clear/home controls: `clear` depends on them.
+  if (/\x1b\[(?:[23]?J|H|f)/.test(line)) return line;
   // Existing SGR colours win. Cursor-mode and erase controls are not colours;
   // remove those only for matching so a plain remote ls line is still painted.
   if (/\x1b\[[0-9;]*m/.test(line)) return line;
