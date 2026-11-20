@@ -7,9 +7,10 @@ interface ResizeHandleProps {
   max: number;
   onChange: (value: number) => void;
   label: string;
+  reverse?: boolean;
 }
 
-export function ResizeHandle({ axis, value, min, max, onChange, label }: ResizeHandleProps) {
+export function ResizeHandle({ axis, value, min, max, onChange, label, reverse = false }: ResizeHandleProps) {
   const valueRef = useRef(value);
   const onChangeRef = useRef(onChange);
   const cleanupRef = useRef<(() => void) | null>(null);
@@ -40,7 +41,7 @@ export function ResizeHandle({ axis, value, min, max, onChange, label }: ResizeH
       if (moveEvent.pointerId !== pointerId) return;
       moveEvent.preventDefault();
       const position = axis === 'x' ? moveEvent.clientX : moveEvent.clientY;
-      onChangeRef.current(clamp(startValue + position - startPosition));
+      onChangeRef.current(clamp(startValue + (position - startPosition) * (reverse ? -1 : 1)));
     };
     const handlePointerEnd = (endEvent: globalThis.PointerEvent) => {
       if (endEvent.pointerId === pointerId) stopDragging();
@@ -58,8 +59,8 @@ export function ResizeHandle({ axis, value, min, max, onChange, label }: ResizeH
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const decrease = axis === 'x' ? 'ArrowLeft' : 'ArrowUp';
-    const increase = axis === 'x' ? 'ArrowRight' : 'ArrowDown';
+    const decrease = axis === 'x' ? 'ArrowLeft' : reverse ? 'ArrowDown' : 'ArrowUp';
+    const increase = axis === 'x' ? 'ArrowRight' : reverse ? 'ArrowUp' : 'ArrowDown';
     if (event.key !== decrease && event.key !== increase) return;
     event.preventDefault();
     const step = event.shiftKey ? 10 : 1;

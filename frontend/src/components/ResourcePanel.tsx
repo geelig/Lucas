@@ -225,6 +225,7 @@ const styles = `
 
 export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onClose, metrics, onRefreshMetrics, onTerminateProcess }: ResourcePanelProps) {
   const [now, setNow] = useState(() => Date.now());
+  const [query, setQuery] = useState('');
   const [processSort, setProcessSort] = useState<'cpu' | 'memory'>('cpu');
   const [confirmingPid, setConfirmingPid] = useState<number | null>(null);
   const online = sessions.filter((session) => session.state === 'connected').length;
@@ -245,6 +246,10 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onC
   const processes = metrics
     ? [...metrics.processes].sort((a, b) => b[processSort] - a[processSort] || a.pid - b.pid).slice(0, 8)
     : [];
+  const visibleSessions = sessions.filter((session) => {
+    const needle = query.trim().toLowerCase();
+    return !needle || `${session.name} ${session.address || ''}`.toLowerCase().includes(needle);
+  });
 
   return (
     <aside className="resource-panel" aria-label="会话资源管理器">
@@ -264,7 +269,7 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onC
         ))}
       </div>
 
-      <div className="resource-section-title"><span>终端会话</span><span>{online} / {sessions.length} 在线</span></div>
+      <label className="resource-filter"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="筛选" aria-label="筛选终端会话" /></label>
 
       {sessions.length === 0 ? (
         <div className="resource-empty">
@@ -274,7 +279,7 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onC
         </div>
       ) : (
         <div className="resource-list">
-          {sessions.map((item) => {
+          {visibleSessions.map((item) => {
             const session = item as SessionDetails;
             const openedAt = openedTimestamp(session.openedAt);
             const address = addressOf(session);

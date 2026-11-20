@@ -593,7 +593,7 @@ export default function App() {
         />
         {preferences.filePanelOpen && activeSession && preferences.filePanelDock !== 'left' && <div className={`file-shell dock-${preferences.filePanelDock}`} style={preferences.filePanelDock === 'bottom' ? { height: preferences.fileBottomHeight } : { width: preferences.fileWidth }}>
           {fileContent}
-          <ResizeHandle axis={preferences.filePanelDock === 'bottom' ? 'y' : 'x'} value={preferences.filePanelDock === 'bottom' ? preferences.fileBottomHeight : preferences.fileWidth} min={180} max={560} label="调整文件面板" onChange={(size) => setPreferences((value) => preferences.filePanelDock === 'bottom' ? { ...value, fileBottomHeight: size } : { ...value, fileWidth: size })} />
+          <ResizeHandle reverse axis={preferences.filePanelDock === 'bottom' ? 'y' : 'x'} value={preferences.filePanelDock === 'bottom' ? preferences.fileBottomHeight : preferences.fileWidth} min={180} max={560} label="调整文件面板" onChange={(size) => setPreferences((value) => preferences.filePanelDock === 'bottom' ? { ...value, fileBottomHeight: size } : { ...value, fileWidth: size })} />
         </div>}
         {preferences.resourcePanelOpen && <div className="resource-shell" style={{ width: preferences.resourceWidth }}>
                   <ResourcePanel
@@ -616,7 +616,7 @@ export default function App() {
           }}
           onClose={() => setPreferences((value) => ({ ...value, resourcePanelOpen: false }))}
         />
-          <ResizeHandle axis="x" value={preferences.resourceWidth} min={220} max={480} label="调整资源管理器宽度" onChange={(width) => setPreferences((value) => ({ ...value, resourceWidth: width }))} />
+          <ResizeHandle reverse axis="x" value={preferences.resourceWidth} min={220} max={480} label="调整资源管理器宽度" onChange={(width) => setPreferences((value) => ({ ...value, resourceWidth: width }))} />
         </div>}
       </div>
     </div>

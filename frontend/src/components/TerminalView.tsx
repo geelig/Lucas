@@ -23,7 +23,7 @@ const terminalThemes: Record<ThemeName, { background: string; foreground: string
 };
 
 const windtermTheme = {
-  background: '#1c1c1c', foreground: '#f8f8f2', cursor: '#f8f8f2', cursorAccent: '#1c1c1c', selectionBackground: '#36368d',
+  background: '#1c1c1c', foreground: '#f8f8f2', cursor: '#f8f8f2', cursorAccent: '#1c1c1c', selectionBackground: '#36368d', selectionInactiveBackground: '#2a2a5c',
   black: '#333333', red: '#c4265e', green: '#86b42b', yellow: '#d0a500', blue: '#3465a4', magenta: '#8c6bc8', cyan: '#56adbc', white: '#e3e3dd',
   brightBlack: '#666666', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#9e862f', brightBlue: '#819aff', brightMagenta: '#ae81ff', brightCyan: '#66d9ef', brightWhite: '#f8f8f2',
 };
@@ -138,6 +138,12 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     requestAnimationFrame(() => fitAddon.current?.fit());
   }, [preferences.fontFamily, preferences.fontSize, preferences.theme, preferences.terminalPalette]);
   useEffect(() => { if (active) requestAnimationFrame(() => { fitAddon.current?.fit(); terminal.current?.focus(); }); }, [active]);
+
+  useEffect(() => {
+    if (!zmodemPath) return;
+    const timer = window.setTimeout(() => { setZmodemNote(''); setZmodemPath(''); }, 10_000);
+    return () => window.clearTimeout(timer);
+  }, [zmodemPath]);
 
   const find = (backwards = false) => {
     if (!query) return;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import { Box, ChevronDown, ChevronRight, CirclePlus, Copy, Edit3, FolderPlus, MoreHorizontal, Plus, Search, Trash2, X } from 'lucide-react';
 import type { Group, Profile, Protocol, Session } from '../types';
-import { displayAddress, protocolInfo } from '../utils';
+import { protocolInfo } from '../utils';
 import { IconButton } from './UI';
 import { FinderFolder } from './FinderFolder';
 import { SystemIcon } from './SystemIcon';
@@ -64,7 +64,7 @@ export function Sidebar(props: Props) {
   >
     <button className="profile-open" onClick={() => props.onOpen(profile)} title={`Connect to ${profile.name}`}>
       <span className="protocol-gem" style={{ '--profile-color': profile.color || protocolInfo[profile.protocol].color } as React.CSSProperties}><SystemIcon os={props.systemIcons ? profile.os || sessions.find((item) => item.profileId === profile.id && item.os)?.os : ''} protocol={profile.protocol} size={15} /></span>
-      <span className="profile-copy"><strong>{profile.name}</strong><small>{displayAddress(profile)}</small></span>
+      <span className="profile-copy"><strong>{profile.name}</strong></span>
       {hasActive(profile.id) && <span className="live-dot" title="会话已连接" />}
     </button>
     <IconButton label={`${profile.name}的操作`} className="row-action" onClick={(event) => showMenu(event, 'profile', profile.id)}><MoreHorizontal size={16} /></IconButton>
@@ -105,9 +105,7 @@ export function Sidebar(props: Props) {
   const menuGroup = menu?.kind === 'group' ? groups.find((item) => item.id === menu.id) : undefined;
 
   return <aside className="sidebar">
-    <div className="sidebar-heading"><div><span className="eyebrow">我的工作区</span><h1>连接管理 <span>{profiles.length}</span></h1></div><IconButton label="新建连接" className="new-connection-icon" onClick={() => props.onNew()}><Plus size={21} /></IconButton></div>
-    <div className="search-box"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索名称、主机…" aria-label="搜索连接" />{query && <button onClick={() => setQuery('')} aria-label="清除搜索"><X size={14} /></button>}<kbd>⌘ K</kbd></div>
-    <div className="library-actions"><button onClick={() => props.onGroupNew()}><FolderPlus size={15} />新建分组</button><span>拖拽整理</span></div>
+    <div className="search-box"><Search size={14} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="筛选" aria-label="筛选连接" />{query && <button onClick={() => setQuery('')} aria-label="清除搜索"><X size={13} /></button>}</div>
     <div className={`connection-tree ${dragOver === 'root' ? 'drag-over' : ''}`} onDragOver={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); setDragOver('root'); } }} onDrop={(event) => dropProfile(event, '')}>
       {!profiles.length && !query && <div className="library-empty"><Box size={28} /><strong>所有连接，井井有条</strong><p>新建第一个连接，或导入已有配置。</p><button onClick={() => props.onNew()}><CirclePlus size={15} />新建连接</button></div>}
       {groups.filter((group) => !group.parentId || !groups.some((parent) => parent.id === group.parentId)).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)).map((group) => renderGroup(group))}
