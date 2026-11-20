@@ -1,16 +1,18 @@
 import { useMemo, useState } from 'react';
 import { Cable, Folder, HardDrive, KeyRound, Network, Radio, Save, TerminalSquare, Unplug } from 'lucide-react';
 import { Modal } from './UI';
-import type { Group, Profile, Protocol } from '../types';
+import type { Group, Preferences, Profile, Protocol } from '../types';
 import { defaultPort, protocolInfo, uid } from '../utils';
 
 const protocolIcons = { local: TerminalSquare, ssh: HardDrive, telnet: Network, serial: Cable, ftp: Folder };
 
-function blankProfile(protocol: Protocol, groupId = ''): Profile {
+type SessionDefaults = Pick<Preferences, 'defaultShell' | 'defaultDirectory' | 'defaultSSHPort' | 'defaultUsername'>;
+function blankProfile(protocol: Protocol, groupId = '', defaults?: SessionDefaults): Profile {
   return {
-    id: '', name: '', protocol, host: '', port: defaultPort(protocol), username: '', auth: 'password',
+    id: '', name: '', protocol, host: '', port: protocol === 'ssh' ? defaults?.defaultSSHPort || 22 : defaultPort(protocol), username: defaults?.defaultUsername || '', auth: 'password',
     privateKeyPath: '', jumpProfileId: '', serialPort: '', baudRate: 9600, dataBits: 8, stopBits: 1,
     parity: 'none', flowControl: 'none', groupId, description: '', color: protocolInfo[protocol].color,
+    shell: defaults?.defaultShell || '', directory: defaults?.defaultDirectory || '',
   };
 }
 
@@ -23,18 +25,19 @@ interface Props {
   onClose: () => void;
   onSave: (profile: Profile) => Promise<void>;
   onConnect: (profile: Profile, save: boolean) => Promise<void>;
+  defaults?: SessionDefaults;
 }
 
-export function ProfileDialog({ profile, protocol = 'ssh', groupId, groups, profiles, onClose, onSave, onConnect }: Props) {
+export function ProfileDialog({ profile, protocol = 'ssh', groupId, groups, profiles, onClose, onSave, onConnect, defaults }: Props) {
   const editing = Boolean(profile);
-  const [form, setForm] = useState<Profile>(() => profile ? { ...blankProfile(profile.protocol), ...profile, password: '', passphrase: '' } : blankProfile(protocol, groupId));
+  const [form, setForm] = useState<Profile>(() => profile ? { ...blankProfile(profile.protocol, '', defaults), ...profile, password: '', passphrase: '' } : blankProfile(protocol, groupId, defaults));
   const [saveToLibrary, setSaveToLibrary] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = <K extends keyof Profile>(key: K, value: Profile[K]) => setForm((current) => ({ ...current, [key]: value }));
   const sshProfiles = useMemo(() => profiles.filter((item) => item.protocol === 'ssh' && item.id !== form.id), [profiles, form.id]);
 
-  const chooseProtocol = (value: Protocol) => setForm((current) => ({ ...blankProfile(value, current.groupId), id: current.id, name: current.name, description: current.description }));
+  const chooseProtocol = (value: Protocol) => setForm((current) => ({ ...blankProfile(value, current.groupId, defaults), id: current.id, name: current.name, description: current.description }));
   const prepare = () => {
     const result = { ...form, id: form.id || uid(), name: form.name.trim() || (form.protocol === 'local' ? 'Local shell' : form.host || form.serialPort || protocolInfo[form.protocol].label) };
     if (!result.password) delete result.password;
@@ -71,6 +74,7 @@ export function ProfileDialog({ profile, protocol = 'ssh', groupId, groups, prof
     {error && <div className="form-error" role="alert">{error}</div>}
     <div className="form-grid">
       <label className="field span-2"><span>名称</span><input value={form.name} onChange={(event) => set('name', event.target.value)} placeholder={form.protocol === 'local' ? '本地终端' : '例如：生产网关'} /></label>
+      {form.protocol === 'local' && <><label className="field"><span>Shell</span><input value={form.shell || ''} onChange={(event) => set('shell', event.target.value)} placeholder="/bin/zsh" /></label><label className="field"><span>工作目录</span><input value={form.directory || ''} onChange={(event) => set('directory', event.target.value)} placeholder="~" /></label></>}
       {['ssh', 'telnet', 'ftp'].includes(form.protocol) && <>
         <label className="field host-field"><span>主机</span><input value={form.host} onChange={(event) => set('host', event.target.value)} placeholder="server.example.com" autoCapitalize="off" /></label>
         <label className="field port-field"><span>端口</span><input type="number" min="1" max="65535" value={form.port} onChange={(event) => set('port', Number(event.target.value))} /></label>

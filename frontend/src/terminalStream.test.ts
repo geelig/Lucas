@@ -29,4 +29,10 @@ describe('LineTimestamp', () => {
     expect(formatter.apply(control)).toEqual(control);
     expect(plain(formatter.apply(bytes('prompt ')))).toContain('[12:34:56] prompt');
   });
+
+  it('leaves the zsh inverse-percent prompt marker untouched', () => {
+    const formatter = new LineTimestamp(() => true, () => time);
+    const control = bytes('\x1b[1m\x1b[7m%\x1b[27m\x1b[0m \r\x1b[Jprompt ');
+    expect(formatter.apply(control)).toEqual(control);
+  });
 });

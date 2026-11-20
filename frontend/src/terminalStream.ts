@@ -28,6 +28,10 @@ export class LineTimestamp {
 
   apply(data: Uint8Array): Uint8Array {
     if (!this.enabled()) return data;
+	// zsh's inverse-% partial-line marker is prompt control output, not a
+	// printable line. Leave the whole packet untouched so no orphan time row
+	// appears before the prompt.
+	if (this.lineStart && new TextDecoder().decode(data).includes('\x1b[7m%')) return data;
     if (this.lineStart && !hasVisibleText(data)) {
       if (data.includes(10)) this.lineStart = true;
       return data;

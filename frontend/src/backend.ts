@@ -22,6 +22,7 @@ export function normalizeProfile(value: unknown): Profile {
     flowControl: text(raw.flowControl, 'none') as Profile['flowControl'], groupId: text(raw.groupId),
     description: text(raw.description), color: text(raw.color), order: number(raw.order),
     os: text(raw.os),
+    shell: text(raw.shell), directory: text(raw.directory),
     createdAt: text(raw.createdAt), updatedAt: text(raw.updatedAt),
   };
 }
@@ -94,6 +95,7 @@ export const backend = {
   write: (id: string, data: string) => App.Write(id, data),
   writeBinary: (id: string, data: string) => App.WriteBinary(id, data),
   saveBinaryFile: (name: string, data: string) => App.SaveBinaryFile(name, data),
+  getOutput: (id: string) => App.GetOutput(id),
   resize: (id: string, cols: number, rows: number) => App.Resize(id, cols, rows),
   closeSession: (id: string) => App.CloseSession(id),
   async listFiles(id: string, path: string) {
@@ -117,6 +119,9 @@ export const backend = {
   exportDataTo: (path: string) => App.ExportDataTo(path),
   pickSavePath: (name: string) => App.PickSavePath(name),
   clearCredentials: (id: string) => App.ClearCredentials(id),
+  configDirectory: () => App.ConfigDirectory(),
+  openConfigDirectory: () => App.OpenConfigDirectory(),
+  pickFolder: (title: string) => App.PickFolder(title),
 };
 
 function eventData(args: unknown[]): RecordValue {

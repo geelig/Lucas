@@ -7,8 +7,12 @@ import type { Preferences, Session, ThemeName } from '../types';
 import { backend, onTerminalData } from '../backend';
 import { decodeBase64, encodeBase64 } from '../utils';
 import { IconButton } from './UI';
+import { Modal } from './UI';
 import { LineTimestamp } from '../terminalStream';
 import { createZmodemHandler } from '../zmodem';
+import { ClipboardGetText, ClipboardSetText } from '../../wailsjs/runtime/runtime';
+import { findHighRiskCommand, isMultiLinePaste } from '../terminalInputGuard';
+import { addHistory } from '../commandHistory';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -38,6 +42,34 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   const [query, setQuery] = useState('');
   const [caseSensitive, setCaseSensitive] = useState(false);
   const [zmodemNote, setZmodemNote] = useState('');
+  const [pendingPaste, setPendingPaste] = useState('');
+  const [guardWarning, setGuardWarning] = useState('');
+  const inputBuffer = useRef('');
+
+  const handleTerminalInput = (data: string) => {
+    if (preferencesRef.current.commandGuard) {
+      const end = data.search(/[\r\n]/);
+      const candidate = end >= 0 ? inputBuffer.current + data.slice(0, end) : data;
+      const dangerous = findHighRiskCommand(data) || findHighRiskCommand(candidate);
+      if (dangerous) {
+        inputBuffer.current = '';
+        setGuardWarning(dangerous);
+        void backend.write(session.id, '\x03');
+        return;
+      }
+    }
+    if (preferencesRef.current.pasteWarning && isMultiLinePaste(data)) { setPendingPaste(data); return; }
+    if (data === '\x03') inputBuffer.current = '';
+    else if (data === '\b' || data === '\x7f') inputBuffer.current = inputBuffer.current.slice(0, -1);
+    else if (/\r|\n/.test(data)) {
+      if (inputBuffer.current.trim()) addHistory(inputBuffer.current, session.name);
+      inputBuffer.current = '';
+    }
+    else inputBuffer.current += data;
+    void backend.write(session.id, data).catch(() => undefined);
+  };
+  const inputHandlerRef = useRef(handleTerminalInput);
+  inputHandlerRef.current = handleTerminalInput;
 
   useImperativeHandle(ref, () => ({
     focus: () => terminal.current?.focus(),
@@ -57,7 +89,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     term.loadAddon(fit); term.loadAddon(search); term.open(host.current);
     terminal.current = term; fitAddon.current = fit; searchAddon.current = search;
     const frame = requestAnimationFrame(() => { fit.fit(); if (active) term.focus(); });
-    const dataDisposable = term.onData((data) => { void backend.write(session.id, data).catch(() => undefined); });
+    const dataDisposable = term.onData((data) => inputHandlerRef.current(data));
     const resizeDisposable = term.onResize(({ cols, rows }) => { void backend.resize(session.id, cols, rows).catch(() => undefined); });
     const timestamps = new LineTimestamp(() => preferencesRef.current.showTimestamps);
     const zmodem = createZmodemHandler({
@@ -72,16 +104,23 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       onError: (error) => setZmodemNote(`ZMODEM：${error.message}`),
     });
     const selectionDisposable = term.onSelectionChange(() => {
-      if (preferencesRef.current.selectCopy && term.hasSelection()) void navigator.clipboard.writeText(term.getSelection()).catch(() => undefined);
+      if (preferencesRef.current.selectCopy && term.hasSelection()) void ClipboardSetText(term.getSelection()).catch(() => setZmodemNote('无法写入系统剪贴板'));
     });
+    let receivedOutput = false;
+    const writeBytes = (bytes: Uint8Array) => {
+      if (preferencesRef.current.zmodemEnabled && zmodem.consume(bytes)) return;
+      term.write(timestamps.apply(bytes));
+    };
     const offData = onTerminalData((id, base64) => {
       if (id !== session.id) return;
       try {
-        const bytes = decodeBase64(base64);
-        if (preferencesRef.current.zmodemEnabled && zmodem.consume(bytes)) return;
-        term.write(timestamps.apply(bytes));
+        receivedOutput = true;
+        writeBytes(decodeBase64(base64));
       } catch { term.write('\r\n[终端数据无法解码]\r\n'); }
     });
+    void backend.getOutput(session.id).then((base64) => {
+      if (!receivedOutput && base64) writeBytes(decodeBase64(base64));
+    }).catch(() => undefined);
     const observer = new ResizeObserver(() => requestAnimationFrame(() => fit.fit()));
     observer.observe(host.current);
     return () => {
@@ -108,8 +147,14 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   return <div className={`terminal-view ${active ? 'active' : ''}`} onMouseDown={onActivate} onContextMenu={(event) => {
     if (!preferencesRef.current.rightClickPaste || !terminal.current) return;
     event.preventDefault(); event.stopPropagation();
-    void navigator.clipboard.readText().then((value) => { if (value) terminal.current?.paste(value); }).catch(() => undefined);
+    void ClipboardGetText().then((value) => { if (value) inputHandlerRef.current(value); }).catch(() => setZmodemNote('无法读取系统剪贴板'));
+  }} onPasteCapture={(event) => {
+    const value = event.clipboardData.getData('text');
+    if (!value) return;
+    event.preventDefault(); event.stopPropagation(); inputHandlerRef.current(value);
   }}>
+    {pendingPaste && <Modal title="确认多行粘贴" subtitle={`${pendingPaste.split(/\r\n|\r|\n/).length} 行内容将发送到当前终端。`} onClose={() => setPendingPaste('')} size="medium" footer={<><button className="button secondary" onClick={() => setPendingPaste('')}>取消</button><button className="button primary" onClick={() => { const value = pendingPaste; setPendingPaste(''); value.split(/\r\n|\r|\n/).filter((line) => line.trim()).forEach((line) => addHistory(line, session.name)); void backend.write(session.id, value); }}>确认粘贴</button></>}><pre className="paste-preview">{pendingPaste.slice(0, 2000)}</pre></Modal>}
+    {guardWarning && <Modal title="高风险命令已拦截" subtitle="该命令没有发送到终端。请确认影响后再使用其他安全方式。" onClose={() => setGuardWarning('')} size="small" footer={<button className="button primary" onClick={() => setGuardWarning('')}>知道了</button>}><div className="blocked-command"><code>{guardWarning}</code><p>rm、mv、dd、关机及其他高风险操作默认禁止执行。可在偏好设置中调整命令保护。</p></div></Modal>}
     <div className="terminal-host" ref={host} />
     {zmodemNote && <button className="zmodem-status" onClick={() => setZmodemNote('')}>{zmodemNote}<X size={13} /></button>}
     {searchOpen && <div className="terminal-search" onMouseDown={(event) => event.stopPropagation()}>

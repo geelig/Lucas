@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type DragEvent } from 'react';
-import { Box, ChevronDown, ChevronRight, CirclePlus, Copy, Download, Edit3, Folder, FolderPlus, MoreHorizontal, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { Box, ChevronDown, ChevronRight, CirclePlus, Copy, Edit3, FolderPlus, MoreHorizontal, Plus, Search, Trash2, X } from 'lucide-react';
 import type { Group, Profile, Protocol, Session } from '../types';
 import { displayAddress, protocolInfo } from '../utils';
 import { IconButton } from './UI';
+import { FinderFolder } from './FinderFolder';
 import { SystemIcon } from './SystemIcon';
 
 interface Props {
@@ -20,8 +21,6 @@ interface Props {
   onGroupEdit: (group: Group) => void;
   onGroupDelete: (group: Group) => void;
   onGroupMove: (sourceId: string, targetId: string) => void;
-  onImport: () => void;
-  onExport: () => void;
   collapseGroups: boolean;
   systemIcons: boolean;
 }
@@ -94,7 +93,7 @@ export function Sidebar(props: Props) {
         }}
       >
         <button className="group-toggle" onClick={() => toggle(group.id)} aria-label={`${isCollapsed ? '展开' : '折叠'}${group.name}`}>{isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}</button>
-        <button className="group-name" onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-hamel-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><Folder size={15} /><span>{group.name}</span><small>{profiles.filter((profile) => profile.groupId === group.id).length}</small></button>
+        <button className="group-name" onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-hamel-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><FinderFolder size={17} /><span>{group.name}</span><small>{profiles.filter((profile) => profile.groupId === group.id).length}</small></button>
         <IconButton label={`${group.name}的操作`} className="row-action" onClick={(event) => showMenu(event, 'group', group.id)}><MoreHorizontal size={15} /></IconButton>
       </div>
       {!isCollapsed && <div className="group-content">{children.map((child) => renderGroup(child, depth + 1))}{members.map(profileRow)}</div>}
@@ -115,7 +114,6 @@ export function Sidebar(props: Props) {
       {ungrouped.length > 0 && <div className="ungrouped-section">{groups.length > 0 && <div className="section-label">未分组 <span>{ungrouped.length}</span></div>}{ungrouped.map(profileRow)}</div>}
       {normalized && !visible.length && <div className="search-empty">没有找到与“{query}”匹配的连接。</div>}
     </div>
-    <footer className="sidebar-footer"><button onClick={props.onImport}><Upload size={15} /><span>导入</span></button><button onClick={props.onExport}><Download size={15} /><span>导出</span></button><span className="local-status"><i />本地配置库</span></footer>
     {menu && <><button className="menu-dismiss" aria-label="关闭菜单" onClick={() => setMenu(undefined)} onContextMenu={(event) => { event.preventDefault(); setMenu(undefined); }} /><div className="context-menu" style={{ left: menu.x, top: menu.y }}>
       {menuProfile && <><button onClick={() => { props.onOpen(menuProfile); setMenu(undefined); }}><CirclePlus size={15} />打开会话</button><button onClick={() => { props.onEdit(menuProfile); setMenu(undefined); }}><Edit3 size={15} />编辑连接</button><button onClick={() => { props.onDuplicate(menuProfile); setMenu(undefined); }}><Copy size={15} />创建副本</button><div className="menu-separator" /><button className="danger-text" onClick={() => { props.onDelete(menuProfile); setMenu(undefined); }}><Trash2 size={15} />删除连接</button></>}
       {menuGroup && <><button onClick={() => { props.onNew('ssh', menuGroup.id); setMenu(undefined); }}><Plus size={15} />在此新建连接</button><button onClick={() => { props.onGroupNew(menuGroup.id); setMenu(undefined); }}><FolderPlus size={15} />新建子分组</button><button onClick={() => { props.onGroupEdit(menuGroup); setMenu(undefined); }}><Edit3 size={15} />重命名分组</button><div className="menu-separator" /><button className="danger-text" onClick={() => { props.onGroupDelete(menuGroup); setMenu(undefined); }}><Trash2 size={15} />删除分组</button></>}

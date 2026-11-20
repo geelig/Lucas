@@ -14,6 +14,8 @@ export function ClearCredentials(arg1:string):Promise<void>;
 
 export function CloseSession(arg1:string):Promise<void>;
 
+export function ConfigDirectory():Promise<string>;
+
 export function DeleteFile(arg1:string,arg2:string):Promise<void>;
 
 export function DeleteGroup(arg1:string):Promise<void>;
@@ -28,6 +30,8 @@ export function ExportData():Promise<string>;
 
 export function ExportDataTo(arg1:string):Promise<string>;
 
+export function GetOutput(arg1:string):Promise<string>;
+
 export function ImportData(arg1:string):Promise<void>;
 
 export function ImportSSHConfig(arg1:string):Promise<number>;
@@ -41,6 +45,8 @@ export function ListState():Promise<main.Snapshot>;
 export function Mkdir(arg1:string,arg2:string):Promise<void>;
 
 export function OpenAdHoc(arg1:store.Profile,arg2:boolean,arg3:number,arg4:number):Promise<session.Info>;
+
+export function OpenConfigDirectory():Promise<void>;
 
 export function OpenSession(arg1:string,arg2:number,arg3:number):Promise<session.Info>;
 

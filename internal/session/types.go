@@ -39,11 +39,14 @@ type Listing struct {
 }
 
 type Transfer struct {
-	ID       string `json:"id"`
-	Done     int64  `json:"done"`
-	Total    int64  `json:"total"`
-	Finished bool   `json:"finished"`
-	Error    string `json:"error,omitempty"`
+	ID        string `json:"id"`
+	SessionID string `json:"sessionId,omitempty"`
+	Name      string `json:"name,omitempty"`
+	Direction string `json:"direction,omitempty"`
+	Done      int64  `json:"done"`
+	Total     int64  `json:"total"`
+	Finished  bool   `json:"finished"`
+	Error     string `json:"error,omitempty"`
 }
 
 type Hooks struct {

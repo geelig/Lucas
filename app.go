@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"time"
 
@@ -146,6 +147,14 @@ func (a *App) Resize(id string, cols, rows int) error { return a.sessions.Resize
 func (a *App) CloseSession(id string) error           { return a.sessions.Close(id) }
 func (a *App) AnswerPrompt(id, answer string) error   { return a.prompts.Answer(id, answer) }
 
+func (a *App) GetOutput(id string) (string, error) {
+	data, err := a.sessions.Output(id)
+	if err != nil {
+		return "", err
+	}
+	return base64.StdEncoding.EncodeToString(data), nil
+}
+
 func (a *App) ListFiles(id, path string) (session.Listing, error) {
 	fs, err := a.sessions.Files(id)
 	if err != nil {
@@ -166,6 +175,7 @@ func (a *App) Upload(id, local, remote string) error {
 		return err
 	}
 	transferID := uuid.NewString()
+	wruntime.EventsEmit(a.ctx, "hamel:transfer", session.Transfer{ID: transferID, SessionID: id, Name: filepath.Base(local), Direction: "upload"})
 	return fs.Upload(a.ctx, local, remote, transferID, nil)
 }
 
@@ -175,6 +185,7 @@ func (a *App) Download(id, remote, local string) error {
 		return err
 	}
 	transferID := uuid.NewString()
+	wruntime.EventsEmit(a.ctx, "hamel:transfer", session.Transfer{ID: transferID, SessionID: id, Name: filepath.Base(remote), Direction: "download"})
 	return fs.Download(a.ctx, remote, local, transferID, nil)
 }
 
@@ -272,4 +283,23 @@ func (a *App) PickFolder(title string) (string, error) {
 }
 func (a *App) PickSavePath(name string) (string, error) {
 	return wruntime.SaveFileDialog(a.ctx, wruntime.SaveDialogOptions{Title: "保存文件", DefaultFilename: name})
+}
+
+func (a *App) ConfigDirectory() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, "Library", "Application Support", "HAMEL 2"), nil
+}
+
+func (a *App) OpenConfigDirectory() error {
+	dir, err := a.ConfigDirectory()
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	return exec.Command("open", dir).Run()
 }

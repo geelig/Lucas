@@ -24,6 +24,8 @@ const (
 	StateClosing   = "closing"
 	StateClosed    = "closed"
 	StateError     = "error"
+
+	maxSessionOutput = 1 << 20
 )
 
 var (
@@ -51,6 +53,7 @@ type managedSession struct {
 	home     string
 	tracker  cwdTracker
 	writeMu  sync.Mutex
+	output   []byte
 }
 
 type managedTransfer struct {
@@ -155,6 +158,7 @@ func (m *Manager) readLoop(entry *managedSession) {
 		n, readErr := entry.conn.Read(buffer)
 		if n > 0 {
 			data := append([]byte(nil), buffer[:n]...)
+			m.appendOutput(entry, data)
 			m.record(entry, data)
 			if entry.hooks.Data != nil {
 				entry.hooks.Data(entry.info.ID, data)
@@ -170,6 +174,32 @@ func (m *Manager) readLoop(entry *managedSession) {
 			time.Sleep(time.Millisecond)
 		}
 	}
+}
+
+func (m *Manager) appendOutput(entry *managedSession, data []byte) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if len(data) >= maxSessionOutput {
+		entry.output = append(entry.output[:0], data[len(data)-maxSessionOutput:]...)
+		return
+	}
+	if overflow := len(entry.output) + len(data) - maxSessionOutput; overflow > 0 {
+		copy(entry.output, entry.output[overflow:])
+		entry.output = entry.output[:len(entry.output)-overflow]
+	}
+	entry.output = append(entry.output, data...)
+}
+
+// Output returns a copy of the latest raw terminal output, including output
+// buffered before the current frontend attached. Closed sessions retain it.
+func (m *Manager) Output(sessionID string) ([]byte, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	entry := m.sessions[sessionID]
+	if entry == nil {
+		return nil, ErrSessionNotFound
+	}
+	return append([]byte(nil), entry.output...), nil
 }
 
 func (m *Manager) record(entry *managedSession, data []byte) {

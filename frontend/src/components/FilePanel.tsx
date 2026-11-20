@@ -4,6 +4,7 @@ import type { FileEntry, Session, Transfer } from '../types';
 import { backend } from '../backend';
 import { formatBytes, joinPath, parentPath, sortFiles } from '../utils';
 import { ConfirmDialog, EmptyState, IconButton, Modal } from './UI';
+import { FinderFolder } from './FinderFolder';
 
 type Operation = { type: 'mkdir' | 'rename' | 'upload' | 'download'; entry?: FileEntry };
 type SortKey = 'name' | 'size' | 'modified';
@@ -122,7 +123,7 @@ export function FilePanel({ session, transfers, dock, followCwd, onClose, notify
         {error && <EmptyState icon={<CircleX size={26} />} title="无法读取此文件夹"><p>{error}</p><button className="button secondary" onClick={() => void load()}>重试</button></EmptyState>}
         {!loading && !error && !visible.length && <EmptyState icon={<Folder size={28} />} title="此文件夹为空"><p>新建文件夹，或将文件拖到这里上传。</p></EmptyState>}
         {visible.map((entry) => <div key={entry.path} className={`file-row ${entry.isDir ? 'directory' : ''} ${selected?.path === entry.path ? 'selected' : ''}`} onClick={() => setSelected(entry)} onDoubleClick={() => entry.isDir ? void load(entry.path) : openOperation('download', entry)}>
-          <span className="file-name" title={entry.path}><span className={`file-kind ${entry.isDir ? 'directory' : ''}`}>{entry.isDir ? <Folder size={17} /> : <File size={17} />}</span><span><strong>{entry.name}</strong><small>{entry.permissions || (entry.isDir ? '文件夹' : '文件')}</small></span><IconButton label={`选择 ${entry.name}`} className="row-action" onClick={(event) => { event.stopPropagation(); setSelected(selected?.path === entry.path ? undefined : entry); }}><MoreHorizontal size={15} /></IconButton></span><span className="file-size">{entry.isDir ? '—' : formatBytes(entry.size)}</span><span className="file-date">{entry.modified ? new Date(entry.modified).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }) : '—'}</span>
+          <span className="file-name" title={entry.path}><span className={`file-kind ${entry.isDir ? 'directory' : ''}`}>{entry.isDir ? <FinderFolder size={18} /> : <File size={17} />}</span><span><strong>{entry.name}</strong><small>{entry.permissions || (entry.isDir ? '文件夹' : '文件')}</small></span><IconButton label={`选择 ${entry.name}`} className="row-action" onClick={(event) => { event.stopPropagation(); setSelected(selected?.path === entry.path ? undefined : entry); }}><MoreHorizontal size={15} /></IconButton></span><span className="file-size">{entry.isDir ? '—' : formatBytes(entry.size)}</span><span className="file-date">{entry.modified ? new Date(entry.modified).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }) : '—'}</span>
         </div>)}
       </div>
       {selected && <div className="file-selection-bar"><span title={selected.path}>{selected.name}</span><IconButton label="重命名" onClick={() => openOperation('rename', selected)}><Edit3 size={15} /></IconButton>{!selected.isDir && <IconButton label="下载" onClick={() => openOperation('download', selected)}><Download size={15} /></IconButton>}<IconButton label="删除" className="danger-icon" onClick={() => setDeleteConfirm(true)}><Trash2 size={15} /></IconButton></div>}

@@ -24,6 +24,8 @@ export interface Profile {
   description?: string;
   color?: string;
   os?: string;
+  shell?: string;
+  directory?: string;
   order?: number;
   createdAt?: string;
   updatedAt?: string;
@@ -105,6 +107,12 @@ export interface Preferences {
   rightClickPaste: boolean;
   exportAskPath: boolean;
   highContrastFiles: boolean;
+  pasteWarning: boolean;
+  commandGuard: boolean;
+  defaultShell: string;
+  defaultDirectory: string;
+  defaultSSHPort: number;
+  defaultUsername: string;
 }
 
 export interface SavedCommand {

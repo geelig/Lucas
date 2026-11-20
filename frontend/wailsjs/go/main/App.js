@@ -22,6 +22,10 @@ export function CloseSession(arg1) {
   return window['go']['main']['App']['CloseSession'](arg1);
 }
 
+export function ConfigDirectory() {
+  return window['go']['main']['App']['ConfigDirectory']();
+}
+
 export function DeleteFile(arg1, arg2) {
   return window['go']['main']['App']['DeleteFile'](arg1, arg2);
 }
@@ -50,6 +54,10 @@ export function ExportDataTo(arg1) {
   return window['go']['main']['App']['ExportDataTo'](arg1);
 }
 
+export function GetOutput(arg1) {
+  return window['go']['main']['App']['GetOutput'](arg1);
+}
+
 export function ImportData(arg1) {
   return window['go']['main']['App']['ImportData'](arg1);
 }
@@ -76,6 +84,10 @@ export function Mkdir(arg1, arg2) {
 
 export function OpenAdHoc(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['OpenAdHoc'](arg1, arg2, arg3, arg4);
+}
+
+export function OpenConfigDirectory() {
+  return window['go']['main']['App']['OpenConfigDirectory']();
 }
 
 export function OpenSession(arg1, arg2, arg3) {

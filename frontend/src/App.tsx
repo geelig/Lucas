@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, Command, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Settings } from 'lucide-react';
+import { Activity, Command, LayoutGrid, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Rows3, Settings } from 'lucide-react';
 import { backend, normalizeGroup, normalizeProfile, onCwd, onPrompt, onSessionState, onTransfer } from './backend';
 import type { Group, Preferences, Profile, PromptRequest, Protocol, SavedCommand, Session, Snapshot, Transfer, WorkTab } from './types';
 import { defaultPort, uid } from './utils';
@@ -12,6 +12,12 @@ import { CommandDialog } from './components/CommandDialog';
 import { CommandPalette, GroupDialog, ImportDialog, PromptDialog } from './components/MiscDialogs';
 import { ConfirmDialog, IconButton, Toasts, type ToastItem } from './components/UI';
 import { ResourcePanel } from './components/ResourcePanel';
+import { FinderFolder } from './components/FinderFolder';
+import { findHighRiskCommand } from './terminalInputGuard';
+import { PanelMenu } from './components/PanelMenu';
+import { HistoryDialog } from './components/HistoryDialog';
+import { TransfersDialog } from './components/TransfersDialog';
+import { addHistory } from './commandHistory';
 
 const emptySnapshot: Snapshot = { profiles: [], groups: [], sessions: [] };
 const defaultPreferences: Preferences = {
@@ -33,6 +39,12 @@ const defaultPreferences: Preferences = {
   rightClickPaste: true,
   exportAskPath: true,
   highContrastFiles: true,
+  pasteWarning: true,
+  commandGuard: true,
+  defaultShell: '/bin/zsh',
+  defaultDirectory: '~',
+  defaultSSHPort: 22,
+  defaultUsername: '',
 };
 
 const errorText = (reason: unknown) => reason instanceof Error ? reason.message : String(reason);
@@ -86,6 +98,10 @@ export default function App() {
   const [showImport, setShowImport] = useState(false);
   const [showCommand, setShowCommand] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
+  const [leftPanel, setLeftPanel] = useState<'sessions' | 'files'>('sessions');
+  const [showPanelMenu, setShowPanelMenu] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [showTransfers, setShowTransfers] = useState(false);
   const [promptQueue, setPromptQueue] = useState<PromptRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -134,7 +150,10 @@ export default function App() {
 
   useEffect(() => onTransfer((incoming) => {
     if (!incoming.id) return;
-    setTransfers((current) => [...current.filter((item) => item.id !== incoming.id), incoming].slice(-40));
+    setTransfers((current) => {
+      const previous = current.find((item) => item.id === incoming.id);
+      return [...current.filter((item) => item.id !== incoming.id), { ...previous, ...incoming }].slice(-40);
+    });
   }), []);
 
   useEffect(() => onPrompt((incoming) => {
@@ -169,7 +188,7 @@ export default function App() {
     }));
     setTabs((current) => [...current, tab]);
     setActiveTabId(tab.id);
-    if (session.protocol === 'ftp') setPreferences((current) => ({ ...current, filePanelOpen: true }));
+    if (session.protocol === 'ftp') { setPreferences((current) => ({ ...current, filePanelOpen: true })); setLeftPanel('files'); }
   }, []);
 
   const openProfile = useCallback(async (profile: Profile) => {
@@ -287,6 +306,13 @@ export default function App() {
     if (operation) void operation.catch((reason) => notify(`无法切换全屏：${errorText(reason)}`, 'error'));
   }, [notify]);
 
+  const toggleFilePanel = () => {
+    const opening = !preferences.filePanelOpen;
+    setPreferences((value) => ({ ...value, filePanelOpen: opening }));
+    if (opening && preferences.filePanelDock === 'left') setLeftPanel('files');
+    if (!opening) setLeftPanel('sessions');
+  };
+
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       if (event.key === 'F11') { event.preventDefault(); fullscreen(); return; }
@@ -305,7 +331,7 @@ export default function App() {
       if (key === 'k') { event.preventDefault(); setShowPalette(true); }
       else if (key === 'n') { event.preventDefault(); setProfileEditor({}); }
       else if (key === 'b') { event.preventDefault(); setPreferences((value) => ({ ...value, sidebarOpen: !value.sidebarOpen })); }
-      else if (key === 'j' && activeSession) { event.preventDefault(); setPreferences((value) => ({ ...value, filePanelOpen: !value.filePanelOpen })); }
+      else if (key === 'j' && activeSession) { event.preventDefault(); toggleFilePanel(); }
       else if (key === 'w' && activeTabId) { event.preventDefault(); closeTab(activeTabId); }
       else if (key === 'f' && activeSession) { event.preventDefault(); document.querySelector<HTMLButtonElement>('[aria-label^="在终端中查找"]')?.click(); }
       else if (key === 'r' && activeSession) { event.preventDefault(); void toggleRecording(); }
@@ -315,7 +341,7 @@ export default function App() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [activeSession, activeTabId, closeTab, fullscreen, split, tabs, toggleRecording]);
+  }, [activeSession, activeTabId, closeTab, fullscreen, split, tabs, toggleRecording, preferences.filePanelDock, preferences.filePanelOpen]);
 
   const moveProfile = async (id: string, groupId: string) => {
     const profile = snapshot.profiles.find((item) => item.id === id);
@@ -450,6 +476,39 @@ export default function App() {
     preferences.highContrastFiles ? 'files-high-contrast' : '',
   ].filter(Boolean).join(' ');
 
+  const sidebarContent = <Sidebar
+    profiles={snapshot.profiles}
+    groups={snapshot.groups}
+    sessions={snapshot.sessions}
+    activeProfileId={activeProfile?.id}
+    onOpen={(profile) => void openProfile(profile)}
+    onNew={(protocol, groupId) => setProfileEditor({ protocol, groupId })}
+    onEdit={(profile) => setProfileEditor({ profile })}
+    onDuplicate={(profile) => {
+      void backend.duplicateProfile(profile.id)
+        .then(() => loadState())
+        .then(() => notify('已创建连接副本', 'success'))
+        .catch((reason) => notify(`复制失败：${errorText(reason)}`, 'error'));
+    }}
+    onDelete={(profile) => setDeleteRequest({ kind: 'profile', id: profile.id, name: profile.name })}
+    onMoveProfile={(id, groupId) => void moveProfile(id, groupId)}
+    onGroupNew={(parentId) => setGroupEditor({ parentId })}
+    onGroupEdit={(group) => setGroupEditor({ group })}
+    onGroupDelete={(group) => setDeleteRequest({ kind: 'group', id: group.id, name: group.name })}
+    onGroupMove={(source, target) => void moveGroup(source, target)}
+    collapseGroups={preferences.collapseGroups}
+    systemIcons={preferences.systemIcons}
+  />;
+  const fileContent = activeSession ? <FilePanel
+    session={activeSession}
+    transfers={transfers}
+    dock={preferences.filePanelDock}
+    followCwd={preferences.followCwd}
+    onClose={() => { setPreferences((value) => ({ ...value, filePanelOpen: false })); setLeftPanel('sessions'); }}
+    notify={notify}
+  /> : null;
+  const combinedLeft = preferences.filePanelDock === 'left' && preferences.filePanelOpen && activeSession;
+
   return <div className={shellClass}>
     <header className="brand-bar">
       <div className="brand">
@@ -460,6 +519,7 @@ export default function App() {
         <span className={`sync-indicator ${refreshing ? 'busy' : ''}`}><i />{loading ? '正在读取本地配置' : `${snapshot.profiles.length} 个连接 · 本地就绪`}</span>
       </div>
       <div className="brand-actions">
+        <button className="quick-action-button" onClick={() => setShowPanelMenu(true)}><LayoutGrid size={14} /><span>窗格</span></button>
         <button className="quick-action-button" onClick={() => setShowPalette(true)}><Command size={14} /><span>快捷操作</span><kbd>⌘ K</kbd></button>
         <IconButton label="刷新连接库" onClick={() => { void loadState(true).catch(() => undefined); }} disabled={refreshing}><RefreshCw size={16} className={refreshing ? 'spin' : ''} /></IconButton>
         <IconButton label={preferences.sidebarOpen ? '收起连接库' : '展开连接库'} onClick={() => setPreferences((value) => ({ ...value, sidebarOpen: !value.sidebarOpen }))}>{preferences.sidebarOpen ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}</IconButton>
@@ -472,31 +532,13 @@ export default function App() {
     <div className="app-body">
       {preferences.sidebarOpen && <>
         <button className="sidebar-scrim" aria-label="关闭连接库" onClick={() => setPreferences((value) => ({ ...value, sidebarOpen: false }))} />
-        <Sidebar
-          profiles={snapshot.profiles}
-          groups={snapshot.groups}
-          sessions={snapshot.sessions}
-          activeProfileId={activeProfile?.id}
-          onOpen={(profile) => void openProfile(profile)}
-          onNew={(protocol, groupId) => setProfileEditor({ protocol, groupId })}
-          onEdit={(profile) => setProfileEditor({ profile })}
-          onDuplicate={(profile) => {
-            void backend.duplicateProfile(profile.id)
-              .then(() => loadState())
-              .then(() => notify('已创建连接副本', 'success'))
-              .catch((reason) => notify(`复制失败：${errorText(reason)}`, 'error'));
-          }}
-          onDelete={(profile) => setDeleteRequest({ kind: 'profile', id: profile.id, name: profile.name })}
-          onMoveProfile={(id, groupId) => void moveProfile(id, groupId)}
-          onGroupNew={(parentId) => setGroupEditor({ parentId })}
-          onGroupEdit={(group) => setGroupEditor({ group })}
-          onGroupDelete={(group) => setDeleteRequest({ kind: 'group', id: group.id, name: group.name })}
-          onGroupMove={(source, target) => void moveGroup(source, target)}
-          onImport={() => setShowImport(true)}
-          onExport={() => void exportData()}
-          collapseGroups={preferences.collapseGroups}
-          systemIcons={preferences.systemIcons}
-        />
+        {combinedLeft ? <div className="left-console">
+          <div className="left-panel-tabs" role="tablist" aria-label="连接与文件">
+            <button role="tab" aria-selected={leftPanel === 'sessions'} className={leftPanel === 'sessions' ? 'active' : ''} onClick={() => setLeftPanel('sessions')}><Rows3 size={15} />会话</button>
+            <button role="tab" aria-selected={leftPanel === 'files'} className={leftPanel === 'files' ? 'active' : ''} onClick={() => setLeftPanel('files')}><FinderFolder size={16} />文件</button>
+          </div>
+          <div className="left-panel-content">{leftPanel === 'sessions' ? sidebarContent : fileContent}</div>
+        </div> : sidebarContent}
       </>}
 
       <div className="work-area">
@@ -518,18 +560,11 @@ export default function App() {
           }}
           onCloseSession={closeSession}
           onCommand={() => setShowCommand(true)}
-          onToggleFiles={() => setPreferences((value) => ({ ...value, filePanelOpen: !value.filePanelOpen }))}
+          onToggleFiles={toggleFilePanel}
           onRecording={() => void toggleRecording()}
           onFullscreen={fullscreen}
         />
-        {preferences.filePanelOpen && activeSession && <FilePanel
-          session={activeSession}
-          transfers={transfers}
-          dock={preferences.filePanelDock}
-          followCwd={preferences.followCwd}
-          onClose={() => setPreferences((value) => ({ ...value, filePanelOpen: false }))}
-          notify={notify}
-        />}
+        {preferences.filePanelOpen && activeSession && preferences.filePanelDock !== 'left' && fileContent}
         {preferences.resourcePanelOpen && <ResourcePanel
           sessions={snapshot.sessions.filter((session) => session.state !== 'closed')}
           activeId={activeSession?.id}
@@ -554,6 +589,7 @@ export default function App() {
       onClose={() => setProfileEditor(undefined)}
       onSave={saveProfile}
       onConnect={connectEdited}
+      defaults={preferences}
     />}
     {groupEditor && <GroupDialog
       group={groupEditor.group}
@@ -577,7 +613,7 @@ export default function App() {
       onClose={() => setDeleteRequest(undefined)}
       onConfirm={() => void deleteConfirmed()}
     />}
-    {showSettings && <SettingsDialog preferences={preferences} onChange={setPreferences} onClose={() => setShowSettings(false)} />}
+    {showSettings && <SettingsDialog preferences={preferences} onChange={setPreferences} onClose={() => setShowSettings(false)} onImport={() => { setShowSettings(false); setShowImport(true); }} onExport={() => { setShowSettings(false); void exportData(); }} />}
     {showImport && <ImportDialog onImport={importData} onClose={() => setShowImport(false)} />}
     {showCommand && <CommandDialog
       sessions={snapshot.sessions}
@@ -586,7 +622,12 @@ export default function App() {
       onSavedChange={setSavedCommands}
       onClose={() => setShowCommand(false)}
       onSend={async (command, ids) => {
+        if (preferences.commandGuard && findHighRiskCommand(command)) {
+          notify('高风险命令已拦截，未发送到任何会话', 'error');
+          return;
+        }
         await Promise.all(ids.map((id) => backend.write(id, `${command}\r`)));
+        addHistory(command, activeSession?.name || '批量发送');
         notify(`命令已发送到 ${ids.length} 个会话`, 'success');
       }}
     />}
@@ -606,6 +647,21 @@ export default function App() {
         setPromptQueue((current) => current.filter((item) => item.id !== id));
       } catch (reason) { notify(`回应失败：${errorText(reason)}`, 'error'); }
     }} />}
+    {showPanelMenu && <PanelMenu
+      resourceOpen={preferences.resourcePanelOpen} fileOpen={preferences.filePanelOpen} sidebarOpen={preferences.sidebarOpen}
+      onToggleResource={() => setPreferences((value) => ({ ...value, resourcePanelOpen: !value.resourcePanelOpen }))}
+      onToggleFile={() => { if (activeSession) toggleFilePanel(); else notify('请先打开一个终端会话', 'info'); }}
+      onToggleSessions={() => setPreferences((value) => ({ ...value, sidebarOpen: !value.sidebarOpen }))}
+      onHistory={() => setShowHistory(true)} onSender={() => setShowCommand(true)}
+      onShell={() => setProfileEditor({ protocol: 'local' })} onTransfers={() => setShowTransfers(true)}
+      onClose={() => setShowPanelMenu(false)}
+    />}
+    {showHistory && <HistoryDialog onClose={() => setShowHistory(false)} onSend={(command) => {
+      if (!activeSession) { notify('请先打开一个终端会话', 'info'); return; }
+      if (preferences.commandGuard && findHighRiskCommand(command)) { notify('高风险命令已拦截', 'error'); return; }
+      void backend.write(activeSession.id, `${command}\r`);
+    }} />}
+    {showTransfers && <TransfersDialog transfers={transfers} onCancel={(id) => void backend.cancelTransfer(id)} onClose={() => setShowTransfers(false)} />}
     <Toasts items={toasts} dismiss={(id) => setToasts((items) => items.filter((item) => item.id !== id))} />
   </div>;
 }

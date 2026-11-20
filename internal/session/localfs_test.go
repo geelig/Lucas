@@ -12,6 +12,14 @@ import (
 	"time"
 )
 
+func TestCleanLocalPathExpandsHome(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	got, err := cleanLocalPath("~")
+	if err != nil { t.Fatal(err) }
+	if got != home { t.Fatalf("home path = %q, want %q", got, home) }
+}
+
 func TestLocalFSOperationsAndSymlinkSafeDelete(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("symlink test requires Unix permissions")

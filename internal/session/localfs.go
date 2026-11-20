@@ -21,7 +21,13 @@ func cleanLocalPath(name string) (string, error) {
 	if strings.IndexByte(name, 0) >= 0 {
 		return "", errors.New("path contains NUL")
 	}
-	if name == "~" || strings.HasPrefix(name, "~/") {
+	if name == "~" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+		name = home
+	} else if strings.HasPrefix(name, "~/") {
 		home, err := os.UserHomeDir()
 		if err != nil {
 			return "", err
