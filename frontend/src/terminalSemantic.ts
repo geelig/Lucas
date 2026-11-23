@@ -16,6 +16,18 @@ const stripControls = (value: string) => value
   .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '')
   .replace(/\x1b[()][0-2]/g, '');
 
+function colorizePermissionBits(value: string): string {
+  return [...value].map((character, index) => {
+    const hex = index === 0
+      ? character === '-' ? '#8c8c8c' : '#ae81ff'
+      : index > 9 ? '#8c8c8c'
+        : character === 'r' ? '#7fb4ff'
+          : character === 'w' ? '#ffb454'
+            : character === '-' ? '#8c8c8c' : '#ff5c57';
+    return rgbColor(hex, character);
+  }).join('');
+}
+
 export function colorizePlainLine(line: string): string {
   if (!line) return line;
   // Never drop clear/home controls: `clear` depends on them.
@@ -32,7 +44,7 @@ export function colorizePlainLine(line: string): string {
     const link = permissions.startsWith('l');
     const archive = /\.(?:tar|tar\.gz|tgz|zip|gz|bz2|xz|7z|dmg|pkg|iso)$/i.test(name);
     return indent
-      + color(link ? 96 : directory ? 94 : 91, permissions, 'permission') + ' ' + links + ' '
+      + colorizePermissionBits(permissions) + ' ' + links + ' '
       + color(92, owner, 'owner') + ' ' + color(92, group, 'group') + ' '
       + color(95, size, 'size') + ' ' + color(93, date, 'date') + ' '
       + color(link ? 96 : directory ? 94 : archive ? 91 : 97, name, 'fileName');

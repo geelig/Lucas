@@ -19,16 +19,16 @@ export const APPEARANCE_STORAGE_KEY = 'hamel.appearance';
 export const DEFAULT_APPEARANCE: Readonly<CustomAppearance> = Object.freeze({
   background: '#1c1c1c',
   foreground: '#f8f8f2',
-  permission: '#f92672',
+  permission: '#ff6188',
   owner: '#a6e22e',
-  group: '#66d9ef',
-  size: '#ae81ff',
-  date: '#e6db74',
-  fileName: '#819aff',
+  group: '#5fd7c0',
+  size: '#ffb454',
+  date: '#da70d6',
+  fileName: '#7fb4ff',
   promptUser: '#a6e22e',
-  promptHost: '#66d9ef',
+  promptHost: '#5fd7c0',
   promptPath: '#e6db74',
-  currentTimestamp: '#f92672',
+  currentTimestamp: '#ff6188',
   historyTimestamp: '#f8f8f2',
 });
 

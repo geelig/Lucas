@@ -34,7 +34,7 @@ describe('LineTimestamp', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     const control = bytes('\x1b[1m\x1b[7m%\x1b[27m\x1b[0m \r\x1b[Jprompt ');
     const result = decode(formatter.apply(control));
-    expect(result).toContain('\x1b[38;2;249;38;114m[12:34:56]');
+    expect(result).toContain('\x1b[38;2;255;97;136m[12:34:56]');
     expect(result).not.toContain('\x1b[7m%');
     expect(result).toContain('prompt');
   });
@@ -43,6 +43,6 @@ describe('LineTimestamp', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     expect(decode(formatter.apply(bytes('plain output')))).toContain('\x1b[38;2;248;248;242m');
     const promptFormatter = new LineTimestamp(() => true, () => time);
-    expect(decode(promptFormatter.apply(bytes('[renew@beifen ~]$ ')))).toContain('\x1b[38;2;249;38;114m');
+    expect(decode(promptFormatter.apply(bytes('[renew@beifen ~]$ ')))).toContain('\x1b[38;2;255;97;136m');
   });
 });
