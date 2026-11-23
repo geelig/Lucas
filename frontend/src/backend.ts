@@ -96,6 +96,7 @@ export const backend = {
   writeBinary: (id: string, data: string) => App.WriteBinary(id, data),
   saveBinaryFile: (name: string, data: string) => App.SaveBinaryFile(name, data),
   getOutput: (id: string) => App.GetOutput(id),
+  getOutputState: (id: string) => App.GetOutputState(id),
   saveTextFile: (name: string, content: string) => App.SaveTextFile(name, content),
   resize: (id: string, cols: number, rows: number) => App.Resize(id, cols, rows),
   closeSession: (id: string) => App.CloseSession(id),
@@ -122,6 +123,7 @@ export const backend = {
   clearCredentials: (id: string) => App.ClearCredentials(id),
   configDirectory: () => App.ConfigDirectory(),
   openConfigDirectory: () => App.OpenConfigDirectory(),
+  setConfigDirectory: (path: string) => App.SetConfigDirectory(path),
   pickFolder: (title: string) => App.PickFolder(title),
   revealInFinder: (path: string) => App.RevealInFinder(path),
   getSessionMetrics: (id: string) => App.GetSessionMetrics(id),
@@ -133,10 +135,10 @@ function eventData(args: unknown[]): RecordValue {
   return object(args[0]);
 }
 
-export function onTerminalData(callback: (id: string, base64: string) => void) {
+export function onTerminalData(callback: (id: string, base64: string, sequence: number) => void) {
   return EventsOn('hamel:data', (...args: unknown[]) => {
     const raw = eventData(args);
-    callback(text(raw.id || raw.sessionId), text(raw.data));
+    callback(text(raw.id || raw.sessionId), text(raw.data), number(raw.sequence));
   });
 }
 

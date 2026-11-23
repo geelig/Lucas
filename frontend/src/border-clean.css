@@ -1,0 +1,6 @@
+/* A visible drag grip instead of a dark spacer lane. */
+.sidebar-shell, .sidebar, .left-console { border-right: 0; }
+.resize-x { width: 8px; display: flex; align-items: center; justify-content: center; }
+.resize-x::after { content: ""; width: 3px; height: 42px; border-left: 1px solid var(--faint); border-right: 1px solid var(--faint); opacity: .65; }
+.resize-y::after { content: ""; display: block; width: 42px; height: 3px; margin: 2px auto; border-top: 1px solid var(--faint); border-bottom: 1px solid var(--faint); opacity: .65; }
+.resize-handle:hover::after, .resize-handle:focus-visible::after { border-color: #0a84ff; opacity: 1; }

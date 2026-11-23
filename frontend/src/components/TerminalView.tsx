@@ -111,7 +111,9 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const selectionDisposable = term.onSelectionChange(() => {
       if (preferencesRef.current.selectCopy && term.hasSelection()) void ClipboardSetText(term.getSelection()).catch(() => setZmodemNote('无法写入系统剪贴板'));
     });
-    let receivedOutput = false;
+    let lastSequence = 0;
+    let replayFinished = false;
+    const pendingPackets: { bytes: Uint8Array; sequence: number }[] = [];
     const writeBytes = (bytes: Uint8Array) => {
       if (preferencesRef.current.zmodemEnabled && zmodem.consume(bytes)) return;
       const colored = semantic.push(bytes);
@@ -124,16 +126,33 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
         }, 25);
       }
     };
-    const offData = onTerminalData((id, base64) => {
+    const flushPending = () => {
+      pendingPackets.sort((a, b) => a.sequence - b.sequence);
+      for (const packet of pendingPackets) {
+        if (!packet.sequence || packet.sequence > lastSequence) {
+          writeBytes(packet.bytes);
+          lastSequence = packet.sequence || lastSequence;
+        }
+      }
+      pendingPackets.length = 0;
+    };
+    const offData = onTerminalData((id, base64, sequence) => {
       if (id !== session.id) return;
       try {
-        receivedOutput = true;
-        writeBytes(decodeBase64(base64));
+        const bytes = decodeBase64(base64);
+        if (!replayFinished) { pendingPackets.push({ bytes, sequence }); return; }
+        if (sequence <= lastSequence) return;
+        writeBytes(bytes);
+        lastSequence = sequence;
       } catch { term.write('\r\n[终端数据无法解码]\r\n'); }
     });
-    void backend.getOutput(session.id).then((base64) => {
-      if (!receivedOutput && base64) writeBytes(decodeBase64(base64));
-    }).catch(() => undefined);
+    void backend.getOutputState(session.id).then((state) => {
+      const replaySequence = Number(state.sequence) || 0;
+      if (state.data && replaySequence > lastSequence) writeBytes(decodeBase64(state.data));
+      lastSequence = replaySequence;
+      replayFinished = true;
+      flushPending();
+    }).catch(() => { replayFinished = true; flushPending(); });
     const observer = new ResizeObserver(() => requestAnimationFrame(() => fit.fit()));
     observer.observe(host.current);
     return () => {

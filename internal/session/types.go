@@ -56,6 +56,12 @@ type Hooks struct {
 	Prompt   func(sessionID, prompt string, echo bool) (string, error) // optional interactive auth
 	HostKey  func(host, fingerprint string) (bool, error)              // optional first-contact confirmation
 	Cwd      func(sessionID, cwd string)
+	Sequence func(sessionID string, sequence uint64, data []byte)
+}
+
+type OutputState struct {
+	Data     []byte `json:"data"`
+	Sequence uint64 `json:"sequence"`
 }
 
 type ConnectOptions struct {

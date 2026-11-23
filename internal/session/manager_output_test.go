@@ -115,3 +115,37 @@ func TestManagerOutputRetainsLatestMiB(t *testing.T) {
 		t.Fatal("Output did not retain the latest 1 MiB")
 	}
 }
+
+func TestOutputSequenceTracksRawBytes(t *testing.T) {
+	conn := newFakeConnection()
+	m := NewManager()
+	_ = m.Register("local", func(store.Profile) Connector { return fakeConnector{conn: conn} })
+	var sequence uint64
+	info, err := m.Open(context.Background(), store.Profile{Protocol: "local"}, ConnectOptions{}, Hooks{
+		Sequence: func(_ string, value uint64, _ []byte) { sequence = value },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close(info.ID)
+	if _, err := conn.writes.Write([]byte("abc")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.writes.Write([]byte("de")); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for sequence < 5 && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	if sequence != 5 {
+		t.Fatalf("event sequence = %d", sequence)
+	}
+	state, err := m.OutputWithSequence(info.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.Sequence != 5 || string(state.Data) != "abcde" {
+		t.Fatalf("state = %+v", state)
+	}
+}

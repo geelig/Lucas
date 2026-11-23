@@ -1,5 +1,19 @@
 export namespace main {
 	
+	export class OutputView {
+	    data: string;
+	    sequence: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new OutputView(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.data = source["data"];
+	        this.sequence = source["sequence"];
+	    }
+	}
 	export class Snapshot {
 	    groups: store.Group[];
 	    profiles: store.Profile[];

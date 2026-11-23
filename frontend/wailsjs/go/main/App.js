@@ -58,6 +58,10 @@ export function GetOutput(arg1) {
   return window['go']['main']['App']['GetOutput'](arg1);
 }
 
+export function GetOutputState(arg1) {
+  return window['go']['main']['App']['GetOutputState'](arg1);
+}
+
 export function GetSessionMetrics(arg1) {
   return window['go']['main']['App']['GetSessionMetrics'](arg1);
 }
@@ -136,6 +140,10 @@ export function SaveProfile(arg1) {
 
 export function SaveTextFile(arg1, arg2) {
   return window['go']['main']['App']['SaveTextFile'](arg1, arg2);
+}
+
+export function SetConfigDirectory(arg1) {
+  return window['go']['main']['App']['SetConfigDirectory'](arg1);
 }
 
 export function SetGroupOrder(arg1) {

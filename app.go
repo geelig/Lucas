@@ -76,8 +76,8 @@ func (a *App) SetGroupOrder(ids []string) error  { return a.store.SetGroupOrder(
 
 func (a *App) hooks() session.Hooks {
 	return session.Hooks{
-		Data: func(id string, data []byte) {
-			wruntime.EventsEmit(a.ctx, "hamel:data", map[string]any{"id": id, "data": base64.StdEncoding.EncodeToString(data)})
+		Sequence: func(id string, sequence uint64, data []byte) {
+			wruntime.EventsEmit(a.ctx, "hamel:data", map[string]any{"id": id, "data": base64.StdEncoding.EncodeToString(data), "sequence": sequence})
 		},
 		State: func(id, state, message string) {
 			wruntime.EventsEmit(a.ctx, "hamel:state", map[string]any{"id": id, "state": state, "message": message})
@@ -166,6 +166,19 @@ func (a *App) GetOutput(id string) (string, error) {
 	return base64.StdEncoding.EncodeToString(data), nil
 }
 
+type OutputView struct {
+	Data     string `json:"data"`
+	Sequence uint64 `json:"sequence"`
+}
+
+func (a *App) GetOutputState(id string) (OutputView, error) {
+	state, err := a.sessions.OutputWithSequence(id)
+	if err != nil {
+		return OutputView{}, err
+	}
+	return OutputView{Data: base64.StdEncoding.EncodeToString(state.Data), Sequence: state.Sequence}, nil
+}
+
 func (a *App) ListFiles(id, path string) (session.Listing, error) {
 	fs, err := a.sessions.Files(id)
 	if err != nil {
@@ -227,11 +240,11 @@ func (a *App) SetRecording(id string, enabled bool) error {
 	if !enabled {
 		return a.sessions.SetRecording(id, "")
 	}
-	home, err := os.UserHomeDir()
+	dir, err := a.ConfigDirectory()
 	if err != nil {
 		return err
 	}
-	dir := filepath.Join(home, "Library", "Application Support", "HAMEL 2", "recordings")
+	dir = filepath.Join(dir, "recordings")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
@@ -297,11 +310,14 @@ func (a *App) PickSavePath(name string) (string, error) {
 }
 
 func (a *App) ConfigDirectory() (string, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
+	return a.store.Directory(), nil
+}
+
+func (a *App) SetConfigDirectory(path string) (string, error) {
+	if err := a.store.MigrateTo(path); err != nil {
 		return "", err
 	}
-	return filepath.Join(home, "Library", "Application Support", "HAMEL 2"), nil
+	return a.store.Directory(), nil
 }
 
 func (a *App) OpenConfigDirectory() error {

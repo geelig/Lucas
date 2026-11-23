@@ -50,11 +50,11 @@ type Store struct {
 
 // New opens the standard per-user HAMEL store.
 func New() (*Store, error) {
-	home, err := os.UserHomeDir()
+	dir, err := defaultStoreDirectory()
 	if err != nil {
 		return nil, fmt.Errorf("store: home directory: %w", err)
 	}
-	return NewAt(filepath.Join(home, "Library", "Application Support", "HAMEL 2"))
+	return NewAt(dir)
 }
 
 // NewAt opens a store at dir. An optional legacy path is intended for isolated

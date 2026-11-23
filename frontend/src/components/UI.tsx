@@ -16,11 +16,13 @@ interface ModalProps {
 
 export function Modal({ title, subtitle, children, footer, onClose, size = 'medium' }: ModalProps) {
   const panel = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const timer = window.setTimeout(() => panel.current?.querySelector<HTMLElement>('input, select, textarea, button')?.focus(), 30);
     const keydown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.stopPropagation(); onClose(); }
+      if (event.key === 'Escape') { event.stopPropagation(); onCloseRef.current(); }
       if (event.key === 'Tab' && panel.current) {
         const items = Array.from(panel.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]'));
         if (!items.length) return;
@@ -32,7 +34,7 @@ export function Modal({ title, subtitle, children, footer, onClose, size = 'medi
     };
     document.addEventListener('keydown', keydown, true);
     return () => { window.clearTimeout(timer); document.removeEventListener('keydown', keydown, true); previous?.focus(); };
-  }, [onClose]);
+  }, []);
   return (
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className={`modal modal-${size}`} role="dialog" aria-modal="true" aria-labelledby="modal-title" ref={panel}>

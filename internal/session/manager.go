@@ -44,16 +44,17 @@ type Manager struct {
 }
 
 type managedSession struct {
-	info     Info
-	conn     Connection
-	fs       FileSystem
-	hooks    Hooks
-	recorder *os.File
-	done     chan struct{}
-	home     string
-	tracker  cwdTracker
-	writeMu  sync.Mutex
-	output   []byte
+	info           Info
+	conn           Connection
+	fs             FileSystem
+	hooks          Hooks
+	recorder       *os.File
+	done           chan struct{}
+	home           string
+	tracker        cwdTracker
+	writeMu        sync.Mutex
+	output         []byte
+	outputSequence uint64
 }
 
 type managedTransfer struct {
@@ -160,7 +161,9 @@ func (m *Manager) readLoop(entry *managedSession) {
 			data := append([]byte(nil), buffer[:n]...)
 			m.appendOutput(entry, data)
 			m.record(entry, data)
-			if entry.hooks.Data != nil {
+			if entry.hooks.Sequence != nil {
+				entry.hooks.Sequence(entry.info.ID, entry.outputSequence, data)
+			} else if entry.hooks.Data != nil {
 				entry.hooks.Data(entry.info.ID, data)
 			}
 		}
@@ -179,6 +182,7 @@ func (m *Manager) readLoop(entry *managedSession) {
 func (m *Manager) appendOutput(entry *managedSession, data []byte) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	entry.outputSequence += uint64(len(data))
 	if len(data) >= maxSessionOutput {
 		entry.output = append(entry.output[:0], data[len(data)-maxSessionOutput:]...)
 		return
@@ -188,6 +192,17 @@ func (m *Manager) appendOutput(entry *managedSession, data []byte) {
 		entry.output = entry.output[:len(entry.output)-overflow]
 	}
 	entry.output = append(entry.output, data...)
+}
+
+// OutputWithSequence returns the retained output and its total byte position.
+func (m *Manager) OutputWithSequence(sessionID string) (OutputState, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	entry := m.sessions[sessionID]
+	if entry == nil {
+		return OutputState{}, ErrSessionNotFound
+	}
+	return OutputState{Data: append([]byte(nil), entry.output...), Sequence: entry.outputSequence}, nil
 }
 
 // Output returns a copy of the latest raw terminal output, including output
