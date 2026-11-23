@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"hamel/internal/store"
+	"lucas/internal/store"
 )
 
 const (

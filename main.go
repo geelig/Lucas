@@ -13,6 +13,7 @@ import (
 var assets embed.FS
 
 func main() {
+	migrateLegacyWebKitData()
 	app := NewApp()
 	err := wails.Run(&options.App{
 		Title: "", Width: 1440, Height: 920, MinWidth: 980, MinHeight: 640,
@@ -20,7 +21,7 @@ func main() {
 		AssetServer:      &assetserver.Options{Assets: assets},
 		OnStartup:        app.startup, OnShutdown: app.shutdown,
 		Bind: []interface{}{app},
-		Mac:  &mac.Options{TitleBar: mac.TitleBarHidden(), About: &mac.AboutInfo{Title: "HAMEL", Message: "Independent workspace for terminals and remote files", Icon: nil}},
+		Mac:  &mac.Options{TitleBar: mac.TitleBarHidden(), About: &mac.AboutInfo{Title: "Lucas", Message: "Independent workspace for terminals and remote files", Icon: nil}},
 	})
 	if err != nil {
 		panic(err)

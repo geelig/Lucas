@@ -49,8 +49,8 @@ export function ResourceHistory({ onSendCommand }: ResourceHistoryProps) {
 
   useEffect(() => {
     const update = () => setEntries(listHistory());
-    window.addEventListener('hamel:history-changed', update);
-    return () => window.removeEventListener('hamel:history-changed', update);
+    window.addEventListener('lucas:history-changed', update);
+    return () => window.removeEventListener('lucas:history-changed', update);
   }, []);
 
   const send = async (entry: HistoryEntry) => {

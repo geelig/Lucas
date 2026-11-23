@@ -2,15 +2,34 @@ package main
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
 
-	appkit "hamel/internal/app"
-	"hamel/internal/session"
-	"hamel/internal/store"
+	appkit "lucas/internal/app"
+	"lucas/internal/session"
+	"lucas/internal/store"
 )
+
+func TestMigrateWebKitDataAtPreservesLocalStorage(t *testing.T) {
+	home := t.TempDir()
+	source := filepath.Join(home, "Library", "WebKit", "com.lucas.independent", "WebsiteData", "Default", "one", "two", "LocalStorage")
+	if err := os.MkdirAll(source, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(source, "localstorage.sqlite3"), []byte("preferences"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrateWebKitDataAt(home); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(home, "Library", "WebKit", "com.lucas.terminal", "WebsiteData", "Default", "one", "two", "LocalStorage", "localstorage.sqlite3"))
+	if err != nil || string(data) != "preferences" {
+		t.Fatalf("migrated local storage = %q, %v", data, err)
+	}
+}
 
 func TestDetectProfileOperatingSystemPersistsAndCloses(t *testing.T) {
 	dir := t.TempDir()

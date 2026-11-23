@@ -1,3 +1,5 @@
+import { readStored, writeStored } from './storage';
+
 export interface CustomAppearance {
   background: string;
   foreground: string;
@@ -27,7 +29,7 @@ export interface CustomAppearance {
   historyTimestamp: string;
 }
 
-export const APPEARANCE_STORAGE_KEY = 'hamel.appearance';
+export const APPEARANCE_STORAGE_KEY = 'appearance';
 
 export const DEFAULT_APPEARANCE: Readonly<CustomAppearance> = Object.freeze({
   background: '#1c1c1c',
@@ -90,7 +92,7 @@ export function colorForRole(role: keyof CustomAppearance, value?: unknown): str
 
 export function load(): CustomAppearance {
   try {
-    const stored = globalThis.localStorage?.getItem(APPEARANCE_STORAGE_KEY);
+    const stored = readStored(APPEARANCE_STORAGE_KEY);
     return stored ? validate(JSON.parse(stored)) : { ...DEFAULT_APPEARANCE };
   } catch {
     return { ...DEFAULT_APPEARANCE };
@@ -100,7 +102,7 @@ export function load(): CustomAppearance {
 export function save(value: unknown): CustomAppearance {
   const appearance = validate(value);
   try {
-    globalThis.localStorage?.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(appearance));
+    writeStored(APPEARANCE_STORAGE_KEY, JSON.stringify(appearance));
   } catch {
     // The validated value remains usable when storage is unavailable.
   }

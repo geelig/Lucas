@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/creack/pty"
-	"hamel/internal/store"
+	"lucas/internal/store"
 )
 
 func NewLocalFactory() Factory {

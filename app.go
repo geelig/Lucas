@@ -12,9 +12,9 @@ import (
 	"github.com/google/uuid"
 	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 
-	appkit "hamel/internal/app"
-	"hamel/internal/session"
-	"hamel/internal/store"
+	appkit "lucas/internal/app"
+	"lucas/internal/session"
+	"lucas/internal/store"
 )
 
 type Snapshot struct {
@@ -35,7 +35,7 @@ func NewApp() *App {
 	a := &App{sessions: session.NewManager()}
 	a.prompts = appkit.NewPromptBroker(func(request appkit.PromptRequest) {
 		if a.ctx != nil {
-			wruntime.EventsEmit(a.ctx, "hamel:prompt", request)
+			wruntime.EventsEmit(a.ctx, "lucas:prompt", request)
 		}
 	})
 	a.registerConnectors()
@@ -46,7 +46,7 @@ func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	st, err := store.New()
 	if err != nil {
-		panic(fmt.Sprintf("无法初始化 HAMEL 配置: %v", err))
+		panic(fmt.Sprintf("无法初始化 Lucas 配置: %v", err))
 	}
 	a.store = st
 }
@@ -77,17 +77,17 @@ func (a *App) SetGroupOrder(ids []string) error  { return a.store.SetGroupOrder(
 func (a *App) hooks() session.Hooks {
 	return session.Hooks{
 		Sequence: func(id string, sequence uint64, data []byte) {
-			wruntime.EventsEmit(a.ctx, "hamel:data", map[string]any{"id": id, "data": base64.StdEncoding.EncodeToString(data), "sequence": sequence})
+			wruntime.EventsEmit(a.ctx, "lucas:data", map[string]any{"id": id, "data": base64.StdEncoding.EncodeToString(data), "sequence": sequence})
 		},
 		State: func(id, state, message string) {
-			wruntime.EventsEmit(a.ctx, "hamel:state", map[string]any{"id": id, "state": state, "message": message})
+			wruntime.EventsEmit(a.ctx, "lucas:state", map[string]any{"id": id, "state": state, "message": message})
 		},
-		Transfer: func(update session.Transfer) { wruntime.EventsEmit(a.ctx, "hamel:transfer", update) },
+		Transfer: func(update session.Transfer) { wruntime.EventsEmit(a.ctx, "lucas:transfer", update) },
 		Prompt:   a.prompts.Ask,
 		HostKey: func(host, fingerprint string) (bool, error) {
 			return a.prompts.Confirm(appkit.PromptRequest{Kind: "hostkey", Title: "验证主机身份", Message: "首次连接到 " + host + "。请核对指纹后再接受。", Fingerprint: fingerprint})
 		},
-		Cwd: func(id, cwd string) { wruntime.EventsEmit(a.ctx, "hamel:cwd", map[string]string{"id": id, "cwd": cwd}) },
+		Cwd: func(id, cwd string) { wruntime.EventsEmit(a.ctx, "lucas:cwd", map[string]string{"id": id, "cwd": cwd}) },
 	}
 }
 
@@ -229,7 +229,7 @@ func (a *App) Upload(id, local, remote string) error {
 		return err
 	}
 	transferID := uuid.NewString()
-	wruntime.EventsEmit(a.ctx, "hamel:transfer", session.Transfer{ID: transferID, SessionID: id, Name: filepath.Base(local), Direction: "upload"})
+	wruntime.EventsEmit(a.ctx, "lucas:transfer", session.Transfer{ID: transferID, SessionID: id, Name: filepath.Base(local), Direction: "upload"})
 	return fs.Upload(a.ctx, local, remote, transferID, nil)
 }
 
@@ -239,7 +239,7 @@ func (a *App) Download(id, remote, local string) error {
 		return err
 	}
 	transferID := uuid.NewString()
-	wruntime.EventsEmit(a.ctx, "hamel:transfer", session.Transfer{ID: transferID, SessionID: id, Name: filepath.Base(remote), Direction: "download"})
+	wruntime.EventsEmit(a.ctx, "lucas:transfer", session.Transfer{ID: transferID, SessionID: id, Name: filepath.Base(remote), Direction: "download"})
 	return fs.Download(a.ctx, remote, local, transferID, nil)
 }
 
@@ -298,10 +298,10 @@ func (a *App) ExportDataTo(path string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		path = filepath.Join(home, "Downloads", "HAMEL-"+time.Now().Format("2006-01-02")+".hamel")
+		path = filepath.Join(home, "Downloads", "Lucas-"+time.Now().Format("2006-01-02")+".lucas")
 	}
 	if filepath.Ext(path) == "" {
-		path += ".hamel"
+		path += ".lucas"
 	}
 	if err := os.WriteFile(path, data, 0o600); err != nil {
 		return "", err

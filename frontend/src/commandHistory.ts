@@ -1,3 +1,5 @@
+import { readStored, removeStored, writeStored } from './storage';
+
 export interface HistoryEntry {
   id: string;
   command: string;
@@ -5,9 +7,9 @@ export interface HistoryEntry {
   sessionName: string;
 }
 
-const STORAGE_KEY = 'hamel.history';
+const STORAGE_KEY = 'history';
 const HISTORY_LIMIT = 200;
-const HISTORY_EVENT = 'hamel:history-changed';
+const HISTORY_EVENT = 'lucas:history-changed';
 
 function notifyHistoryChanged() {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(HISTORY_EVENT));
@@ -25,7 +27,7 @@ function isHistoryEntry(value: unknown): value is HistoryEntry {
 
 export function listHistory(): HistoryEntry[] {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = readStored(STORAGE_KEY);
     if (!stored) return [];
     const parsed: unknown = JSON.parse(stored);
     return Array.isArray(parsed) ? parsed.filter(isHistoryEntry).slice(0, HISTORY_LIMIT) : [];
@@ -47,7 +49,7 @@ export function addHistory(command: string, sessionName: string): HistoryEntry[]
   };
   const next = [entry, ...current.filter((item) => item.command !== normalizedCommand)].slice(0, HISTORY_LIMIT);
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    writeStored(STORAGE_KEY, JSON.stringify(next));
   } catch {
     // History is best-effort; terminal input must continue when storage is unavailable.
   }
@@ -57,7 +59,7 @@ export function addHistory(command: string, sessionName: string): HistoryEntry[]
 
 export function clearHistory(): void {
   try {
-    localStorage.removeItem(STORAGE_KEY);
+    removeStored(STORAGE_KEY);
   } catch {
     // Treat unavailable storage as an empty history.
   }

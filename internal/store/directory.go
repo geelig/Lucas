@@ -15,11 +15,48 @@ func defaultStoreDirectory() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	base := filepath.Join(home, "Library", "Application Support", "HAMEL 2")
+	return defaultStoreDirectoryAt(home)
+}
+
+func defaultStoreDirectoryAt(home string) (string, error) {
+	base := filepath.Join(home, "Library", "Application Support", "Lucas")
 	if raw, err := os.ReadFile(filepath.Join(base, locationFileName)); err == nil {
 		if custom := strings.TrimSpace(string(raw)); filepath.IsAbs(custom) {
 			return custom, nil
 		}
+	}
+	if _, err := os.Stat(filepath.Join(base, profilesFileName)); err == nil {
+		return base, nil
+	}
+	legacy := filepath.Join(home, "Library", "Application Support", "Lucas 2")
+	if raw, err := os.ReadFile(filepath.Join(legacy, locationFileName)); err == nil {
+		if custom := strings.TrimSpace(string(raw)); filepath.IsAbs(custom) {
+			return custom, nil
+		}
+	}
+	if _, err := os.Stat(filepath.Join(legacy, profilesFileName)); err != nil {
+		if os.IsNotExist(err) {
+			return base, nil
+		}
+		return "", err
+	}
+	entries, err := os.ReadDir(base)
+	if err != nil && !os.IsNotExist(err) {
+		return "", err
+	}
+	if len(entries) > 0 {
+		return base, nil
+	}
+	if err := os.MkdirAll(base, 0o700); err != nil {
+		return "", err
+	}
+	for _, name := range []string{profilesFileName, credentialsFileName, keyFileName, "sender_commands.json", "command_history.json", "appearance.json"} {
+		if err := copyStoreFile(filepath.Join(legacy, name), filepath.Join(base, name)); err != nil {
+			return "", err
+		}
+	}
+	if err := copyStoreRecordings(filepath.Join(legacy, "recordings"), filepath.Join(base, "recordings")); err != nil {
+		return "", err
 	}
 	return base, nil
 }
@@ -49,7 +86,7 @@ func (s *Store) MigrateTo(target string) error {
 	if err := os.MkdirAll(parent, 0o700); err != nil {
 		return err
 	}
-	stage, err := os.MkdirTemp(parent, ".hamel-migrate-*")
+	stage, err := os.MkdirTemp(parent, ".lucas-migrate-*")
 	if err != nil {
 		return err
 	}

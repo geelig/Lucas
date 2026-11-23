@@ -5,7 +5,7 @@ import (
 	"io"
 	"time"
 
-	"hamel/internal/store"
+	"lucas/internal/store"
 )
 
 type Info struct {

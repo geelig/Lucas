@@ -16,7 +16,7 @@ import (
 
 	"github.com/jlaffaye/ftp"
 
-	"hamel/internal/store"
+	"lucas/internal/store"
 )
 
 var (
@@ -331,7 +331,7 @@ func (f *ftpFileSystem) Download(ctx context.Context, source, destination, trans
 	}
 	defer response.Close()
 
-	temp, err := os.CreateTemp(filepath.Dir(destination), ".hamel-download-*")
+	temp, err := os.CreateTemp(filepath.Dir(destination), ".lucas-download-*")
 	if err != nil {
 		return err
 	}

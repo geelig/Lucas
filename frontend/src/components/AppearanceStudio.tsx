@@ -127,7 +127,7 @@ export function AppearanceStudio({ preferences, onChange, onClose }: AppearanceS
     setMessage('');
     try {
       const content = JSON.stringify({ version: 1, appearance, preferences: draftPreferences }, null, 2);
-      const path = await backend.saveTextFile('hamel-appearance.json', content);
+      const path = await backend.saveTextFile('lucas-appearance.json', content);
       setMessage(typeof path === 'string' && path ? `已导出到 ${path}` : '外观配置已导出。');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));

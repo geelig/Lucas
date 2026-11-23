@@ -34,7 +34,7 @@ describe('custom appearance', () => {
     };
     expect(save(expected)).toEqual({ ...expected, permission: '#a1b2c3' });
     expect(load()).toEqual({ ...expected, permission: '#a1b2c3' });
-    expect(JSON.parse(localStorage.getItem(APPEARANCE_STORAGE_KEY) || '{}')).toEqual(load());
+    expect(JSON.parse(localStorage.getItem(`lucas.${APPEARANCE_STORAGE_KEY}`) || '{}')).toEqual(load());
   });
 
   it('falls back to defaults for malformed JSON and non-object values', () => {

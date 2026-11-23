@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, Command, LayoutGrid, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Rows3, Settings } from 'lucide-react';
+import { Rows3 } from 'lucide-react';
 import { backend, normalizeGroup, normalizeProfile, onCwd, onPrompt, onSessionState, onTransfer } from './backend';
 import type { Group, Preferences, Profile, PromptRequest, Protocol, SavedCommand, Session, Snapshot, Transfer, WorkTab } from './types';
 import { defaultPort, uid } from './utils';
@@ -10,7 +10,7 @@ import { ProfileDialog } from './components/ProfileDialog';
 import { SettingsDialog } from './components/SettingsDialog';
 import { CommandDialog } from './components/CommandDialog';
 import { CommandPalette, GroupDialog, ImportDialog, PromptDialog } from './components/MiscDialogs';
-import { ConfirmDialog, IconButton, Modal, Toasts, type ToastItem } from './components/UI';
+import { ConfirmDialog, Modal, Toasts, type ToastItem } from './components/UI';
 import { ResourcePanel, type ResourceMetrics } from './components/ResourcePanel';
 import { FinderFolder } from './components/FinderFolder';
 import { ResizeHandle } from './components/ResizeHandle';
@@ -21,7 +21,8 @@ import { TransfersDialog } from './components/TransfersDialog';
 import { AppearanceStudio } from './components/AppearanceStudio';
 import { apply as applyAppearance, load as loadAppearance } from './appearance';
 import { addHistory } from './commandHistory';
-import { HamelLogo } from './components/HamelLogo';
+import { LucasLogo } from './components/LucasLogo';
+import { readStored, writeStored } from './storage';
 
 const emptySnapshot: Snapshot = { profiles: [], groups: [], sessions: [] };
 const defaultPreferences: Preferences = {
@@ -67,13 +68,14 @@ const errorText = (reason: unknown) => reason instanceof Error ? reason.message 
 
 function readPreferences(): Preferences {
   try {
-    const saved = JSON.parse(localStorage.getItem('hamel.preferences') || '{}') as Partial<Preferences>;
+    const saved = JSON.parse(readStored('preferences') || '{}') as Partial<Preferences>;
     const merged = {
       ...defaultPreferences,
       ...saved,
       sidebarOpen: saved.sidebarOpen ?? window.innerWidth > 860,
     };
     if (saved.paletteVersion !== 2) { merged.terminalPalette = 'windterm'; merged.paletteVersion = 2; }
+    if (saved.paletteVersion === 2 && (saved.terminalPalette as string) === 'hamel') merged.terminalPalette = 'lucas';
     merged.resourceWidth = Math.max(300, merged.resourceWidth || 320);
     return merged;
   } catch {
@@ -83,7 +85,7 @@ function readPreferences(): Preferences {
 
 function readCommands(): SavedCommand[] {
   try {
-    const value = JSON.parse(localStorage.getItem('hamel.commands') || '[]');
+    const value = JSON.parse(readStored('commands') || '[]');
     return Array.isArray(value) ? value.filter((item) => item && item.id && item.command) : [];
   } catch {
     return [];
@@ -129,8 +131,8 @@ export default function App() {
   const [metricsReload, setMetricsReload] = useState(0);
   const [resizing, setResizing] = useState(false);
   const [promptQueue, setPromptQueue] = useState<PromptRequest[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const [, setLoading] = useState(true);
+  const [, setRefreshing] = useState(false);
   const tabsRef = useRef(tabs);
   const activeTabIdRef = useRef(activeTabId);
   tabsRef.current = tabs;
@@ -193,13 +195,13 @@ export default function App() {
   }), []);
 
   useEffect(() => {
-    try { localStorage.setItem('hamel.preferences', JSON.stringify(preferences)); } catch { /* Storage can be unavailable in previews. */ }
+    writeStored('preferences', JSON.stringify(preferences));
     document.documentElement.dataset.theme = preferences.theme;
     document.documentElement.style.colorScheme = preferences.theme === 'daylight' ? 'light' : 'dark';
   }, [preferences]);
 
   useEffect(() => {
-    try { localStorage.setItem('hamel.commands', JSON.stringify(savedCommands)); } catch { /* Keep commands in memory. */ }
+    writeStored('commands', JSON.stringify(savedCommands));
   }, [savedCommands]);
 
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
@@ -487,7 +489,7 @@ export default function App() {
 
   const exportData = async () => {
     try {
-      const name = `HAMEL-${new Date().toISOString().slice(0, 10)}.hamel`;
+      const name = `Lucas-${new Date().toISOString().slice(0, 10)}.lucas`;
       const picked = preferences.exportAskPath ? await backend.pickSavePath(name) : '';
       if (preferences.exportAskPath && !picked) return;
       const saved = await backend.exportDataTo(picked);
@@ -554,13 +556,13 @@ export default function App() {
     const trimmed = data.trim();
     if (!trimmed) throw new Error('导入内容为空');
     const detected = format === 'auto'
-      ? /^\s*Host\s+\S+/im.test(trimmed) ? 'ssh' : trimmed.startsWith('[') ? 'legacy' : 'hamel'
+      ? /^\s*Host\s+\S+/im.test(trimmed) ? 'ssh' : trimmed.startsWith('[') ? 'legacy' : 'lucas'
       : format;
     if (detected === 'ssh') { await importSSH(trimmed); return; }
     if (detected === 'legacy') { await importLegacy(trimmed); return; }
     await backend.importData(trimmed);
     await loadState();
-    notify('HAMEL 配置导入完成', 'success');
+    notify('Lucas 配置导入完成', 'success');
   };
 
   const cycleTheme = () => {
@@ -602,6 +604,7 @@ export default function App() {
     systemIcons={preferences.systemIcons}
     onDetectGroupOS={(group) => void detectGroupOperatingSystems(group)}
     detectingGroup={Boolean(osDetection)}
+    onOpenPanelMenu={() => setShowPanelMenu(true)}
   />;
   const fileContent = activeSession ? <FilePanel
     session={activeSession}
@@ -616,20 +619,6 @@ export default function App() {
   const leftWidth = combinedLeft ? preferences.fileWidth : preferences.sidebarWidth;
 
   return <div className={shellClass}>
-    <header className="brand-bar">
-      <div className="brand-center">
-        <span className={`sync-indicator ${refreshing ? 'busy' : ''}`}><i />{loading ? '正在读取本地配置' : `${snapshot.profiles.length} 个连接 · 本地就绪`}</span>
-      </div>
-      <div className="brand-actions">
-        <button className="quick-action-button" onClick={() => setShowPanelMenu(true)}><LayoutGrid size={14} /><span>窗格</span></button>
-        <button className="quick-action-button" onClick={() => setShowPalette(true)}><Command size={14} /><span>快捷操作</span><kbd>⌘ K</kbd></button>
-        <IconButton label="刷新连接库" onClick={() => { void loadState(true).catch(() => undefined); }} disabled={refreshing}><RefreshCw size={16} className={refreshing ? 'spin' : ''} /></IconButton>
-        <IconButton label={preferences.sidebarOpen ? '收起连接库' : '展开连接库'} onClick={() => setPreferences((value) => ({ ...value, sidebarOpen: !value.sidebarOpen }))}>{preferences.sidebarOpen ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}</IconButton>
-        <IconButton label="新建连接" onClick={() => setProfileEditor({})}><Plus size={18} /></IconButton>
-        <IconButton label="资源管理器" className={preferences.resourcePanelOpen ? 'selected' : ''} onClick={() => setPreferences((value) => ({ ...value, resourcePanelOpen: !value.resourcePanelOpen }))}><Activity size={17} /></IconButton>
-        <IconButton label="偏好设置" onClick={() => setShowSettings(true)}><Settings size={17} /></IconButton>
-      </div>
-    </header>
 
     <div className="app-body">
       {preferences.sidebarOpen && <>
@@ -702,7 +691,7 @@ export default function App() {
         </div>}
       </div>
     </div>
-    <footer className="workspace-status app-status-bar"><div><span className="status-brand-mark"><HamelLogo size={22} /></span><span className={`status-pill ${activeSession?.state || 'closed'}`}><i />{activeSession?.state || 'offline'}</span>{activeSession && <><span>{activeSession.protocol.toUpperCase()}</span><span>UTF-8</span></>}</div><div>{activeSession?.recording && <button className="status-recording" onClick={() => void toggleRecording()}><i />正在录制 · 点击停止</button>}<span>{activeStatusText}</span></div></footer>
+    <footer className="workspace-status app-status-bar"><div><span className="status-brand-mark"><LucasLogo size={22} /></span><span className={`status-pill ${activeSession?.state || 'closed'}`}><i />{activeSession?.state || 'offline'}</span>{activeSession && <><span>{activeSession.protocol.toUpperCase()}</span><span>UTF-8</span></>}</div><div>{activeSession?.recording && <button className="status-recording" onClick={() => void toggleRecording()}><i />正在录制 · 点击停止</button>}<span>{activeStatusText}</span></div></footer>
 
     {profileEditor && <ProfileDialog
       profile={profileEditor.profile}
@@ -737,7 +726,7 @@ export default function App() {
       onClose={() => setDeleteRequest(undefined)}
       onConfirm={() => void deleteConfirmed()}
     />}
-    {showSettings && <SettingsDialog preferences={preferences} onChange={setPreferences} onClose={() => setShowSettings(false)} onImport={() => { setShowSettings(false); setShowImport(true); }} onExport={() => { setShowSettings(false); void exportData(); }} onCustomize={() => { setShowSettings(false); setShowAppearance(true); }} />}
+    {showSettings && <SettingsDialog preferences={preferences} onChange={setPreferences} onClose={() => setShowSettings(false)} onImport={() => { setShowSettings(false); setShowImport(true); }} onExport={() => { setShowSettings(false); void exportData(); }} onCustomize={() => { setShowSettings(false); setShowAppearance(true); }} onOpenPalette={() => { setShowSettings(false); setShowPalette(true); }} onOpenHistory={() => { setShowSettings(false); setShowHistory(true); }} onOpenTransfers={() => { setShowSettings(false); setShowTransfers(true); }} onOpenShell={() => { setShowSettings(false); setProfileEditor({ protocol: 'local' }); }} onNewConnection={() => { setShowSettings(false); setProfileEditor({}); }} onRefreshProfiles={() => { void loadState(true); }} />}
     {showAppearance && <AppearanceStudio preferences={preferences} onChange={setPreferences} onClose={() => setShowAppearance(false)} />}
     {showImport && <ImportDialog onImport={importData} onClose={() => setShowImport(false)} />}
     {showCommand && <CommandDialog
@@ -774,10 +763,13 @@ export default function App() {
     }} />}
     {showPanelMenu && <PanelMenu
       resourceOpen={preferences.resourcePanelOpen} fileOpen={preferences.filePanelOpen} sidebarOpen={preferences.sidebarOpen}
+      historyOpen={preferences.historyPanelEnabled} commandOpen={preferences.commandPanelOpen}
       onToggleResource={() => setPreferences((value) => ({ ...value, resourcePanelOpen: !value.resourcePanelOpen }))}
       onToggleFile={() => { if (activeSession) toggleFilePanel(); else notify('请先打开一个终端会话', 'info'); }}
       onToggleSessions={() => setPreferences((value) => ({ ...value, sidebarOpen: !value.sidebarOpen }))}
-      onHistory={() => setShowHistory(true)} onSender={() => setShowCommand(true)}
+      onToggleHistory={() => setPreferences((value) => ({ ...value, historyPanelEnabled: !value.historyPanelEnabled }))}
+      onToggleCommands={() => setPreferences((value) => ({ ...value, commandPanelOpen: !value.commandPanelOpen }))}
+      onOpenSettings={() => setShowSettings(true)} onSender={() => setShowCommand(true)}
       onShell={() => setProfileEditor({ protocol: 'local' })} onTransfers={() => setShowTransfers(true)}
       onClose={() => setShowPanelMenu(false)}
     />}

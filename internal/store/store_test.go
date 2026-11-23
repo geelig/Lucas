@@ -39,7 +39,7 @@ func writeJSON(t *testing.T, path string, value any) []byte {
 
 func TestLegacyImportCompatibilityAndRedaction(t *testing.T) {
 	root := t.TempDir()
-	legacyPath := filepath.Join(root, ".hamel", "profiles.json")
+	legacyPath := filepath.Join(root, ".lucas", "profiles.json")
 	secret := "correct horse battery staple"
 	passphrase := "private key secret"
 	created := time.Date(2024, 2, 3, 4, 5, 6, 0, time.UTC)

@@ -5,5 +5,7 @@ build/bin/
 /hamel
 *.tsbuildinfo
 /HAMEL.app/
+/Lucas.app/
+/lucas
 __pycache__/
 *.pyc

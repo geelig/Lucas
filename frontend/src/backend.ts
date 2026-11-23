@@ -139,25 +139,25 @@ function eventData(args: unknown[]): RecordValue {
 }
 
 export function onTerminalData(callback: (id: string, base64: string, sequence: number) => void) {
-  return EventsOn('hamel:data', (...args: unknown[]) => {
+  return EventsOn('lucas:data', (...args: unknown[]) => {
     const raw = eventData(args);
     callback(text(raw.id || raw.sessionId), text(raw.data), number(raw.sequence));
   });
 }
 
 export function onSessionState(callback: (session: Session) => void) {
-  return EventsOn('hamel:state', (...args: unknown[]) => {
+  return EventsOn('lucas:state', (...args: unknown[]) => {
     const raw = args.length > 1 ? { id: args[0], state: args[1], message: args[2] } : args[0];
     callback(normalizeSession(raw));
   });
 }
 
 export function onTransfer(callback: (transfer: Transfer) => void) {
-  return EventsOn('hamel:transfer', (value: unknown) => callback(normalizeTransfer(value)));
+  return EventsOn('lucas:transfer', (value: unknown) => callback(normalizeTransfer(value)));
 }
 
 export function onPrompt(callback: (prompt: PromptRequest) => void) {
-  return EventsOn('hamel:prompt', (...args: unknown[]) => {
+  return EventsOn('lucas:prompt', (...args: unknown[]) => {
     const raw = args.length > 1 ? { id: args[0], message: args[1], kind: args[2] } : object(args[0]);
     callback({
       id: text(raw.id), sessionId: text(raw.sessionId), title: text(raw.title),
@@ -168,7 +168,7 @@ export function onPrompt(callback: (prompt: PromptRequest) => void) {
 }
 
 export function onCwd(callback: (id: string, cwd: string) => void) {
-  return EventsOn('hamel:cwd', (...args: unknown[]) => {
+  return EventsOn('lucas:cwd', (...args: unknown[]) => {
     const raw = args.length > 1 ? { id: args[0], cwd: args[1] } : object(args[0]);
     callback(text(raw.id), text(raw.cwd));
   });

@@ -13,7 +13,7 @@ import (
 
 	"github.com/jlaffaye/ftp"
 
-	"hamel/internal/store"
+	"lucas/internal/store"
 )
 
 func TestFTPFileSystemOperations(t *testing.T) {
@@ -137,7 +137,7 @@ func TestFTPFailedDownloadPreservesDestination(t *testing.T) {
 	if err != nil || string(data) != "original" {
 		t.Fatalf("destination=%q err=%v", data, err)
 	}
-	matches, err := filepath.Glob(filepath.Join(directory, ".hamel-download-*"))
+	matches, err := filepath.Glob(filepath.Join(directory, ".lucas-download-*"))
 	if err != nil || len(matches) != 0 {
 		t.Fatalf("temporary files=%v err=%v", matches, err)
 	}

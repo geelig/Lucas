@@ -16,11 +16,11 @@ type exchangeDocument struct {
 	GroupOrder []string  `json:"groupOrder"`
 }
 
-// ExportData returns a portable .hamel JSON document without credentials.
+// ExportData returns a portable .lucas JSON document without credentials.
 func (s *Store) ExportData() ([]byte, error) {
 	snapshot := s.Snapshot()
 	data, err := json.MarshalIndent(exchangeDocument{
-		App: "HAMEL", Format: exchangeFormat,
+		App: "Lucas", Format: exchangeFormat,
 		Groups: snapshot.Groups, Profiles: snapshot.Profiles, GroupOrder: snapshot.GroupOrder,
 	}, "", "  ")
 	if err != nil {
@@ -31,14 +31,14 @@ func (s *Store) ExportData() ([]byte, error) {
 
 func (s *Store) Export() ([]byte, error) { return s.ExportData() }
 
-// ImportData merges a .hamel document. Existing IDs are never overwritten, and
+// ImportData merges a .lucas document. Existing IDs are never overwritten, and
 // credential fields are deliberately discarded even if supplied by a caller.
 func (s *Store) ImportData(data []byte) error {
 	var exchange exchangeDocument
 	if err := json.Unmarshal(data, &exchange); err != nil {
 		return fmt.Errorf("store: decode import: %w", err)
 	}
-	if exchange.App != "" && !strings.EqualFold(exchange.App, "HAMEL") {
+	if exchange.App != "" && !strings.EqualFold(exchange.App, "Lucas") {
 		return fmt.Errorf("%w: unsupported export application %q", ErrInvalid, exchange.App)
 	}
 	if exchange.Format != 0 && exchange.Format != exchangeFormat {

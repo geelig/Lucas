@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"hamel/internal/store"
+	"lucas/internal/store"
 )
 
 func TestLocalConnectorShellAndResize(t *testing.T) {
@@ -22,7 +22,7 @@ func TestLocalConnectorShellAndResize(t *testing.T) {
 	if err := conn.Resize(100, 35); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := conn.Write([]byte("printf 'hamel-local-ok\\n'; exit\n")); err != nil {
+	if _, err := conn.Write([]byte("printf 'lucas-local-ok\\n'; exit\n")); err != nil {
 		t.Fatal(err)
 	}
 	output := make(chan []byte, 1)
@@ -31,7 +31,7 @@ func TestLocalConnectorShellAndResize(t *testing.T) {
 		buf := make([]byte, 256)
 		// PTY input echo contains the marker as part of the printf command.
 		// Wait for the marker on its own output line before expecting exit.
-		for !bytes.Contains(data, []byte("\nhamel-local-ok\r\n")) {
+		for !bytes.Contains(data, []byte("\nlucas-local-ok\r\n")) {
 			n, err := conn.Read(buf)
 			data = append(data, buf[:n]...)
 			if err != nil {
@@ -42,7 +42,7 @@ func TestLocalConnectorShellAndResize(t *testing.T) {
 	}()
 	select {
 	case data := <-output:
-		if !bytes.Contains(data, []byte("hamel-local-ok")) {
+		if !bytes.Contains(data, []byte("lucas-local-ok")) {
 			t.Fatalf("output = %q", data)
 		}
 	case <-time.After(5 * time.Second):

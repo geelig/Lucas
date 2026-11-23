@@ -9,7 +9,7 @@ import (
 
 	"go.bug.st/serial"
 
-	"hamel/internal/store"
+	"lucas/internal/store"
 )
 
 type serialOpenFunc func(string, *serial.Mode) (serial.Port, error)

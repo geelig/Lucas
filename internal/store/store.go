@@ -48,7 +48,7 @@ type Store struct {
 	key     []byte
 }
 
-// New opens the standard per-user HAMEL store.
+// New opens the standard per-user Lucas store.
 func New() (*Store, error) {
 	dir, err := defaultStoreDirectory()
 	if err != nil {
@@ -58,7 +58,7 @@ func New() (*Store, error) {
 }
 
 // NewAt opens a store at dir. An optional legacy path is intended for isolated
-// tests and migration tooling; the default is ~/.hamel/profiles.json.
+// tests and migration tooling; the default is ~/.lucas/profiles.json.
 func NewAt(dir string, legacyPath ...string) (*Store, error) {
 	if dir == "" {
 		return nil, fmt.Errorf("%w: empty directory", ErrInvalid)
@@ -139,7 +139,7 @@ func (s *Store) loadInitial(legacyPath []string) error {
 		if err != nil {
 			return fmt.Errorf("store: home directory: %w", err)
 		}
-		path = filepath.Join(home, ".hamel", "profiles.json")
+		path = filepath.Join(home, ".lucas", "profiles.json")
 	}
 	data, err := os.ReadFile(path)
 	if os.IsNotExist(err) {

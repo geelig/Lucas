@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"golang.org/x/crypto/ssh"
-	"hamel/internal/store"
+	"lucas/internal/store"
 )
 
 type testAddr string

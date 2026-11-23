@@ -52,11 +52,11 @@ describe('LineTimestamp', () => {
   it('timestamps the exact initial zsh packet sequence', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     const first = '\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m                                                                                                                       \r \r';
-    const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jhamel@bogon ~ % \x1b[K\x1b[?2004h';
+    const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jlucas@bogon ~ % \x1b[K\x1b[?2004h';
     expect(formatter.apply(bytes(first))).toEqual(new Uint8Array());
     const output = decode(formatter.apply(bytes(second)));
     expect(output).toContain('\x1b[38;2;249;38;114m[12:34:56]');
-    expect(output.match(/hamel@bogon ~ %/g)).toHaveLength(1);
+    expect(output.match(/lucas@bogon ~ %/g)).toHaveLength(1);
   });
 
   it('uses white for output and red for the active prompt', () => {

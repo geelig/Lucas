@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate HAMEL's original, minimal macOS-style application icon."""
+"""Generate Lucas's original abstract connection icon, without lettering."""
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -17,18 +17,21 @@ ImageDraw.Draw(mask).rounded_rectangle((24, 24, 1000, 1000), radius=224, fill=25
 img.paste(tile, (0, 0), mask)
 ImageDraw.Draw(img).rounded_rectangle((25, 25, 999, 999), radius=223, outline=(255, 255, 255, 32), width=2)
 
-# A single mint-to-blue gradient forms a crisp geometric H.
 gradient = Image.new("RGBA", img.size)
 gp = gradient.load()
 for x in range(SIZE):
     t = x / SIZE
     for y in range(SIZE):
         gp[x, y] = (int(94 + (96-94)*t), int(234 + (165-234)*t), int(212 + (250-212)*t), 255)
+
+# Three connected nodes represent sessions, not a brand initial.
+nodes = [(332, 326), (724, 268), (510, 742)]
 strokes = Image.new("L", img.size)
 draw = ImageDraw.Draw(strokes)
-draw.rounded_rectangle((270, 240, 354, 784), radius=42, fill=255)
-draw.rounded_rectangle((670, 240, 754, 784), radius=42, fill=255)
-draw.rounded_rectangle((312, 470, 712, 554), radius=42, fill=255)
+draw.line([nodes[0], nodes[1], nodes[2], nodes[0]], fill=255, width=66, joint="curve")
+for x, y in nodes:
+    radius = 82
+    draw.ellipse((x-radius, y-radius, x+radius, y+radius), fill=255)
 img.paste(gradient, (0, 0), strokes)
 
 out = ROOT / "build" / "appicon.png"

@@ -11,7 +11,7 @@ import (
 
 	"go.bug.st/serial"
 
-	"hamel/internal/store"
+	"lucas/internal/store"
 )
 
 func TestMakeSerialModeDefaults(t *testing.T) {

@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"hamel/internal/session"
-	"hamel/internal/store"
+	"lucas/internal/session"
+	"lucas/internal/store"
 )
 
 func (a *App) registerConnectors() {

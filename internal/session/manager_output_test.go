@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"hamel/internal/store"
+	"lucas/internal/store"
 )
 
 func TestManagerOutputAvailableBeforeDataCallbackAndAfterClose(t *testing.T) {

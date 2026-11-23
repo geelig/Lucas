@@ -1,4 +1,4 @@
-module hamel
+module lucas
 
 go 1.26.0
 

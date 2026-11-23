@@ -9,7 +9,7 @@ import (
 func TestMigrateToCopiesEncryptedStoreAndPreservesSource(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	source := filepath.Join(home, "Library", "Application Support", "HAMEL 2")
+	source := filepath.Join(home, "Library", "Application Support", "Lucas 2")
 	s, err := NewAt(source, filepath.Join(home, "missing.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -77,5 +77,31 @@ func TestMigrateToCopiesEncryptedStoreAndPreservesSource(t *testing.T) {
 	}
 	if string(content) != "keep" {
 		t.Fatal("destination was overwritten")
+	}
+}
+
+func TestDefaultStoreDirectoryAtMigratesLegacy(t *testing.T) {
+	home := t.TempDir()
+	legacy := filepath.Join(home, "Library", "Application Support", "Lucas 2")
+	if err := os.MkdirAll(legacy, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(legacy, "profiles.json"), []byte(`{"groups":[],"profiles":[],"groupOrder":[]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(legacy, "credentials.key"), []byte("legacy-key"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := defaultStoreDirectoryAt(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(home, "Library", "Application Support", "Lucas")
+	if got != want {
+		t.Fatalf("directory = %q, want %q", got, want)
+	}
+	data, err := os.ReadFile(filepath.Join(want, "credentials.key"))
+	if err != nil || string(data) != "legacy-key" {
+		t.Fatalf("legacy key was not preserved: %q, %v", data, err)
 	}
 }

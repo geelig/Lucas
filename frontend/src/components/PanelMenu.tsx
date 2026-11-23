@@ -1,18 +1,22 @@
 import { useEffect, useRef, type ComponentType } from 'react';
-import { Activity, ArrowLeftRight, Check, FolderOpen, History, PanelLeft, Send, SquareTerminal } from 'lucide-react';
+import { Activity, ArrowLeftRight, Check, Command, FolderOpen, History, PanelLeft, Send, Settings, SquareTerminal } from 'lucide-react';
 
 interface PanelMenuProps {
   resourceOpen: boolean;
   fileOpen: boolean;
   sidebarOpen: boolean;
+  historyOpen: boolean;
+  commandOpen: boolean;
   onToggleResource: () => void;
   onToggleFile: () => void;
   onToggleSessions: () => void;
-  onHistory: () => void;
+  onToggleHistory: () => void;
+  onToggleCommands: () => void;
   onSender: () => void;
   onShell: () => void;
   onTransfers: () => void;
   onClose: () => void;
+  onOpenSettings: () => void;
 }
 
 interface PanelMenuItemProps {
@@ -76,11 +80,14 @@ export function PanelMenu(props: PanelMenuProps) {
       <PanelMenuItem label="资源管理器" icon={Activity} checked={props.resourceOpen} onSelect={() => run(props.onToggleResource)} />
       <PanelMenuItem label="文件管理器" icon={FolderOpen} checked={props.fileOpen} onSelect={() => run(props.onToggleFile)} />
       <PanelMenuItem label="会话" icon={PanelLeft} checked={props.sidebarOpen} onSelect={() => run(props.onToggleSessions)} />
+      <PanelMenuItem label="历史命令" icon={History} checked={props.historyOpen} onSelect={() => run(props.onToggleHistory)} />
+      <PanelMenuItem label="常用命令" icon={Command} checked={props.commandOpen} onSelect={() => run(props.onToggleCommands)} />
       <div className="panel-menu-separator" role="separator" />
-      <PanelMenuItem label="历史命令" icon={History} onSelect={() => run(props.onHistory)} />
       <PanelMenuItem label="批量发送" icon={Send} onSelect={() => run(props.onSender)} />
       <PanelMenuItem label="本地 Shell" icon={SquareTerminal} onSelect={() => run(props.onShell)} />
       <PanelMenuItem label="传输记录" icon={ArrowLeftRight} onSelect={() => run(props.onTransfers)} />
+      <div className="panel-menu-separator" role="separator" />
+      <PanelMenuItem label="全部设置" icon={Settings} onSelect={() => run(props.onOpenSettings)} />
     </div>
   </div>;
 }

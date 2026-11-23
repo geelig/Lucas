@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { Box, ChevronDown, ChevronRight, CirclePlus, Copy, Edit3, FolderPlus, Plus, ScanSearch, Search, Trash2, X } from 'lucide-react';
+import { Box, ChevronDown, ChevronRight, CirclePlus, Copy, Edit3, FolderPlus, Plus, ScanSearch, Search, Settings, Trash2, X } from 'lucide-react';
 import type { Group, Profile, Protocol, Session } from '../types';
 import { protocolInfo } from '../utils';
 import { FinderFolder } from './FinderFolder';
 import { SystemIcon } from './SystemIcon';
 import { HorizontalScrollbar } from './HorizontalScrollbar';
+import { readStored, removeStored, writeStored } from '../storage';
 
 interface Props {
   profiles: Profile[];
@@ -25,18 +26,19 @@ interface Props {
   systemIcons: boolean;
   onDetectGroupOS: (group: Group) => void;
   detectingGroup: boolean;
+  onOpenPanelMenu: () => void;
 }
 
 type Menu = { x: number; y: number; kind: 'profile' | 'group'; id: string };
 
-const COLLAPSED_KEY = 'hamel.collapsedGroups';
-const COLLAPSE_INITIALIZED = 'hamel.collapseInitialized';
+const COLLAPSED_KEY = 'collapsedGroups';
+const COLLAPSE_INITIALIZED = 'collapseInitialized';
 const readCollapsed = () => {
-  try { return new Set<string>(JSON.parse(localStorage.getItem(COLLAPSED_KEY) || '[]')); }
+  try { return new Set<string>(JSON.parse(readStored(COLLAPSED_KEY) || '[]')); }
   catch { return new Set<string>(); }
 };
 const saveCollapsed = (value: Set<string>) => {
-  try { localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...value])); } catch { /* Keep the in-memory state. */ }
+  writeStored(COLLAPSED_KEY, JSON.stringify([...value]));
 };
 
 export function Sidebar(props: Props) {
@@ -47,14 +49,14 @@ export function Sidebar(props: Props) {
   useEffect(() => {
     if (!props.collapseGroups) {
       setCollapsed(new Set());
-      localStorage.removeItem(COLLAPSE_INITIALIZED);
+      removeStored(COLLAPSE_INITIALIZED);
       return;
     }
-    if (localStorage.getItem(COLLAPSE_INITIALIZED) === 'yes' || !groups.length) return;
+    if (readStored(COLLAPSE_INITIALIZED) === 'yes' || !groups.length) return;
     const initial = new Set(groups.map((group) => group.id));
     setCollapsed(initial);
     saveCollapsed(initial);
-    localStorage.setItem(COLLAPSE_INITIALIZED, 'yes');
+    writeStored(COLLAPSE_INITIALIZED, 'yes');
   }, [props.collapseGroups, groups.length]);
   const [menu, setMenu] = useState<Menu | undefined>(undefined);
   const [dragOver, setDragOver] = useState('');
@@ -73,7 +75,7 @@ export function Sidebar(props: Props) {
     setMenu({ x: Math.min(event.clientX, window.innerWidth - 205), y: Math.min(event.clientY, window.innerHeight - 230), kind, id });
   };
   const dropProfile = (event: DragEvent, groupId: string) => {
-    const id = event.dataTransfer.getData('application/x-hamel-profile');
+    const id = event.dataTransfer.getData('application/x-lucas-profile');
     if (id) { event.preventDefault(); props.onMoveProfile(id, groupId); }
     setDragOver('');
   };
@@ -83,7 +85,7 @@ export function Sidebar(props: Props) {
     className={`profile-row ${activeProfileId === profile.id ? 'current' : ''}`}
     style={{ paddingLeft: `${8 + depth * 16}px` }}
     draggable
-    onDragStart={(event) => { event.dataTransfer.setData('application/x-hamel-profile', profile.id); event.dataTransfer.effectAllowed = 'move'; }}
+    onDragStart={(event) => { event.dataTransfer.setData('application/x-lucas-profile', profile.id); event.dataTransfer.effectAllowed = 'move'; }}
     onContextMenu={(event) => showMenu(event, 'profile', profile.id)}
   >
     <button className="profile-open" onClick={() => props.onOpen(profile)} title={`连接到 ${profile.name}；右键编辑`}>
@@ -116,14 +118,14 @@ export function Sidebar(props: Props) {
         onDragOver={(event) => { event.preventDefault(); setDragOver(group.id); }}
         onDragLeave={() => setDragOver('')}
         onDrop={(event) => {
-          const sourceGroup = event.dataTransfer.getData('application/x-hamel-group');
+          const sourceGroup = event.dataTransfer.getData('application/x-lucas-group');
           if (sourceGroup && sourceGroup !== group.id) { event.preventDefault(); props.onGroupMove(sourceGroup, group.id); }
           else dropProfile(event, group.id);
           setDragOver('');
         }}
       >
         <button className="group-toggle" onClick={() => toggle(group.id)} aria-label={`${isCollapsed ? '展开' : '折叠'}${group.name}`}>{isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}</button>
-        <button className="group-name" title={`${group.name}；右键编辑`} onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-hamel-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><FinderFolder size={17} /><span className="group-copy"><strong>{group.name}</strong><small>{groupCount(group.id)} 项</small></span></button>
+        <button className="group-name" title={`${group.name}；右键编辑`} onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-lucas-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><FinderFolder size={17} /><span className="group-copy"><strong>{group.name}</strong><small>{groupCount(group.id)} 项</small></span></button>
       </div>
       {!isCollapsed && <div className="group-content">{children.map((child) => renderGroup(child, depth + 1))}{members.map((profile) => profileRow(profile, depth + 1))}</div>}
     </div>;
@@ -134,7 +136,7 @@ export function Sidebar(props: Props) {
   const menuGroup = menu?.kind === 'group' ? groups.find((item) => item.id === menu.id) : undefined;
 
   return <aside className="sidebar">
-    <div className="search-box"><Search size={14} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="筛选" aria-label="筛选连接" />{query && <button onClick={() => setQuery('')} aria-label="清除搜索"><X size={13} /></button>}</div>
+    <div className="search-box"><Search size={14} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="筛选" aria-label="筛选连接" />{query && <button onClick={() => setQuery('')} aria-label="清除搜索"><X size={13} /></button>}<button className="sidebar-settings-button" aria-label="面板与设置" title="面板与设置" onClick={props.onOpenPanelMenu}><Settings size={14} /></button></div>
     <div id="session-connection-tree" ref={connectionTree} className={`connection-tree ${dragOver === 'root' ? 'drag-over' : ''}`} onDragOver={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); setDragOver('root'); } }} onDrop={(event) => dropProfile(event, '')}>
       {!profiles.length && !query && <div className="library-empty"><Box size={28} /><strong>所有连接，井井有条</strong><p>新建第一个连接，或导入已有配置。</p><button onClick={() => props.onNew()}><CirclePlus size={15} />新建连接</button></div>}
       {groups.filter((group) => !group.parentId || !groups.some((parent) => parent.id === group.parentId)).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)).map((group) => renderGroup(group))}

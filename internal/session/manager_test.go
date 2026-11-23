@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"hamel/internal/store"
+	"lucas/internal/store"
 )
 
 type fakeConnection struct {

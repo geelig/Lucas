@@ -96,7 +96,7 @@ export interface Preferences {
   filePanelOpen: boolean;
   sidebarOpen: boolean;
   showTimestamps: boolean;
-  terminalPalette: 'hamel' | 'windterm';
+  terminalPalette: 'lucas' | 'windterm';
   resourcePanelOpen: boolean;
   collapseGroups: boolean;
   followCwd: boolean;

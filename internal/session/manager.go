@@ -16,7 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"hamel/internal/store"
+	"lucas/internal/store"
 )
 
 const (

@@ -41,3 +41,6 @@
 .status-brand-mark svg { display: block; }
 .brand-bar .brand-center { grid-column: 2; }
 .brand-bar .brand-actions { grid-column: 3; }
+.sidebar-settings-button { display: grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 5px; color: var(--muted); background: transparent; }
+.sidebar-settings-button:hover { color: var(--text); background: var(--surface-2); }
+.panel-menu { left: 12px; right: auto; top: 16px; }
