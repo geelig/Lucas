@@ -30,6 +30,7 @@ interface SettingsDialogProps {
   preferences: Preferences;
   onChange: (value: Preferences) => void;
   onClose: () => void;
+  initialCategory?: Category;
   onImport: () => void;
   onExport: () => void;
   onCustomize: () => void;
@@ -46,6 +47,22 @@ function PreferenceToggle({ label, detail, value, onChange }: { label: string; d
   return <div className="preference-row"><span><strong>{label}</strong><small>{detail}</small></span><button type="button" role="switch" aria-checked={value} aria-label={label} className={`toggle ${value ? 'on' : ''}`} onClick={() => onChange(!value)}><i /></button></div>;
 }
 
+function PanelDockPicker<T extends 'left' | 'right' | 'bottom'>({ label, value, onChange, includeBottom = false }: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  includeBottom?: boolean;
+}) {
+  return <div className="field">
+    <span>{label}位置</span>
+    <div className="segmented setting-segment" role="group" aria-label={`${label}位置`}>
+      <button type="button" className={value === 'left' ? 'selected' : ''} aria-pressed={value === 'left'} onClick={() => onChange('left' as T)}><PanelLeft size={15} />左侧</button>
+      <button type="button" className={value === 'right' ? 'selected' : ''} aria-pressed={value === 'right'} onClick={() => onChange('right' as T)}><PanelRight size={15} />右侧</button>
+      {includeBottom && <button type="button" className={value === 'bottom' ? 'selected' : ''} aria-pressed={value === 'bottom'} onClick={() => onChange('bottom' as T)}><PanelBottom size={15} />底部</button>}
+    </div>
+  </div>;
+}
+
 function SettingsSection({ icon: Icon, title, detail, children }: { icon: typeof Moon; title: string; detail: string; children: ReactNode }) {
   return <section className="settings-section lucas-settings-section">
     <div className="settings-title"><Icon size={17} /><div><h3>{title}</h3><p>{detail}</p></div></div>
@@ -56,10 +73,10 @@ function SettingsSection({ icon: Icon, title, detail, children }: { icon: typeof
 export function SettingsDialog({
   preferences, onChange, onClose, onImport, onExport, onCustomize,
   onOpenPalette, onOpenHistory, onOpenTransfers, onOpenShell,
-  onNewConnection, onRefreshProfiles, onOpenSettings,
+  onNewConnection, onRefreshProfiles, onOpenSettings, initialCategory = 'appearance',
 }: SettingsDialogProps) {
   const set = <K extends keyof Preferences>(key: K, value: Preferences[K]) => onChange({ ...preferences, [key]: value });
-  const [category, setCategory] = useState<Category>('appearance');
+  const [category, setCategory] = useState<Category>(initialCategory);
   const [configDir, setConfigDir] = useState('');
   const [configMessage, setConfigMessage] = useState('');
   useEffect(() => { void backend.configDirectory().then(setConfigDir); }, []);
@@ -125,14 +142,29 @@ export function SettingsDialog({
         </SettingsSection>}
 
         {category === 'panels' && <>
-          <SettingsSection icon={PanelRight} title="文件面板位置" detail="选择更符合你工作习惯的布局。">
-            <div className="segmented setting-segment"><button className={preferences.filePanelDock === 'left' ? 'selected' : ''} onClick={() => set('filePanelDock', 'left')}><PanelLeft size={15} />左侧</button><button className={preferences.filePanelDock === 'right' ? 'selected' : ''} onClick={() => set('filePanelDock', 'right')}><PanelRight size={15} />右侧</button><button className={preferences.filePanelDock === 'bottom' ? 'selected' : ''} onClick={() => set('filePanelDock', 'bottom')}><PanelBottom size={15} />底部</button></div>
+          <SettingsSection icon={PanelLeft} title="模块显示与位置" detail="同侧模块合并为页签，每侧可整体拖动调整宽度。">
+            <div className="preference-list">
+              <div>
+                <PreferenceToggle label="会话" detail="显示连接、分组和系统图标。" value={preferences.sidebarOpen} onChange={(value) => set('sidebarOpen', value)} />
+                <PanelDockPicker label="会话" value={preferences.sessionDock} onChange={(value) => set('sessionDock', value)} />
+              </div>
+              <div>
+                <PreferenceToggle label="文件管理器" detail="显示远程文件列表与目录导航。" value={preferences.filePanelOpen} onChange={(value) => set('filePanelOpen', value)} />
+                <PanelDockPicker label="文件管理器" value={preferences.filePanelDock} onChange={(value) => set('filePanelDock', value)} includeBottom />
+              </div>
+              <div>
+                <PreferenceToggle label="资源管理器" detail="显示已连接终端、状态和运行时间。" value={preferences.resourcePanelOpen} onChange={(value) => set('resourcePanelOpen', value)} />
+                <PanelDockPicker label="资源管理器" value={preferences.resourceDock} onChange={(value) => set('resourceDock', value)} />
+              </div>
+              <div>
+                <PreferenceToggle label="历史命令" detail="显示可筛选、可重新发送的历史命令。" value={preferences.historyPanelEnabled} onChange={(value) => set('historyPanelEnabled', value)} />
+                <PanelDockPicker label="历史命令" value={preferences.historyDock} onChange={(value) => set('historyDock', value)} />
+              </div>
+            </div>
           </SettingsSection>
-          <SettingsSection icon={Monitor} title="工作区与文件" detail="管理布局、目录跟随和资源信息。">
+          <SettingsSection icon={Monitor} title="工作区与文件" detail="管理命令面板、目录跟随和资源信息。">
             <div className="preference-list">
               <PreferenceToggle label="终端底部命令面板" detail="在终端底部显示常用命令、发送和保存。" value={preferences.commandPanelOpen} onChange={(value) => set('commandPanelOpen', value)} />
-              <PreferenceToggle label="历史命令面板" detail="在资源管理器分栏中显示历史命令。" value={preferences.historyPanelEnabled} onChange={(value) => set('historyPanelEnabled', value)} />
-              <PreferenceToggle label="右侧资源管理器" detail="显示已连接终端、状态和运行时间。" value={preferences.resourcePanelOpen} onChange={(value) => set('resourcePanelOpen', value)} />
               <PreferenceToggle label="实时资源指标" detail="仅采集当前会话的 CPU、内存、带宽和进程。" value={preferences.resourceMetrics} onChange={(value) => set('resourceMetrics', value)} />
               <label className="field"><span>资源采样间隔</span><select disabled={!preferences.resourceMetrics} value={preferences.metricsInterval} onChange={(event) => set('metricsInterval', Number(event.target.value))}><option value={3}>3 秒</option><option value={5}>5 秒</option><option value={10}>10 秒</option></select></label>
               <PreferenceToggle label="默认折叠分组" detail="启动时收起全部分组，展开状态仍可手动调整。" value={preferences.collapseGroups} onChange={(value) => set('collapseGroups', value)} />

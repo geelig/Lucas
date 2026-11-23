@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Activity, ArrowDown, ArrowUp, Clock3, Disc3, Folder, Link2, MonitorUp, Radio, RefreshCw, X } from 'lucide-react';
+import { Activity, ArrowDown, ArrowUp, Clock3, Disc3, Folder, Link2, Radio, RefreshCw, X } from 'lucide-react';
 import type { Protocol, Session, SessionState } from '../types';
 import { SystemIcon } from './SystemIcon';
 import { HorizontalScrollbar } from './HorizontalScrollbar';
@@ -30,12 +30,11 @@ export interface ResourcePanelProps {
   activeId?: string;
   onFocus: (id: string) => void;
   onCloseSession: (id: string) => void;
-  onClose: () => void;
   metrics?: ResourceMetrics;
   onRefreshMetrics?: () => void;
   onTerminateProcess?: (pid: number) => void;
-  showHistory?: boolean;
   onSendCommand?: (command: string) => Promise<boolean>;
+  view?: 'resources' | 'history';
 }
 
 // These fields are supplied by newer backends without changing the current Session contract.
@@ -229,9 +228,8 @@ const styles = `
 @media (prefers-reduced-motion: reduce) { .resource-card { transition: none; } }
 `;
 
-export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onClose, metrics, onRefreshMetrics, onTerminateProcess, showHistory = false, onSendCommand = async () => false }: ResourcePanelProps) {
+export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, metrics, onRefreshMetrics, onTerminateProcess, onSendCommand = async () => false, view = 'resources' }: ResourcePanelProps) {
   const resourceList = useRef<HTMLDivElement>(null);
-  const [historyWidth, setHistoryWidth] = useState(220);
   const [now, setNow] = useState(() => Date.now());
   const [query, setQuery] = useState('');
   const [processSort, setProcessSort] = useState<'cpu' | 'memory'>('cpu');
@@ -245,7 +243,6 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onC
   }, []);
 
   useEffect(() => setConfirmingPid(null), [activeId]);
-
   const stats = [
     { label: '连接数', value: sessions.length, Icon: Link2, className: '' },
     { label: '在线数', value: online, Icon: Activity, className: 'resource-stat-online' },
@@ -260,15 +257,10 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onC
   });
 
   return (
-    <aside className="resource-panel" aria-label="会话资源管理器">
+    <aside className="resource-panel" aria-label="资源与历史面板">
       <style>{styles}</style>
       <div className="resource-main">
-      <header className="resource-header">
-        <div className="resource-heading-icon"><MonitorUp size={18} strokeWidth={1.8} /></div>
-        <div className="resource-heading"><span>LIVE RESOURCES</span><h2>资源管理器</h2></div>
-        <button type="button" className="resource-close" onClick={onClose} aria-label="关闭资源管理器" title="关闭资源管理器"><X size={17} /></button>
-      </header>
-
+      {view === 'resources' ? <>
       <div className="resource-stats">
         {stats.map(({ label, value, Icon, className }) => (
           <div className={`resource-stat ${className}`} key={label}>
@@ -382,8 +374,8 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onC
         </div>
       )}
       <HorizontalScrollbar target={resourceList} targetId="resource-session-list" label="横向查看资源内容" refreshKey={sessions.length} />
+      </> : <ResourceHistory onSendCommand={onSendCommand} />}
       </div>
-      {showHistory && <ResourceHistory width={historyWidth} onResizeWidth={setHistoryWidth} onSendCommand={onSendCommand} />}
     </aside>
   );
 }

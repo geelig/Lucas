@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Rows3 } from 'lucide-react';
+import { Activity, History, Rows3 } from 'lucide-react';
 import { backend, normalizeGroup, normalizeProfile, onCwd, onPrompt, onSessionState, onTransfer } from './backend';
 import type { Group, Preferences, Profile, PromptRequest, Protocol, SavedCommand, Session, Snapshot, Transfer, WorkTab } from './types';
 import { defaultPort, uid } from './utils';
+import { dockModules, readPreferences, type PanelModule, type PanelSide } from './preferences';
 import { Sidebar } from './components/Sidebar';
 import { Workspace } from './components/Workspace';
 import { FilePanel } from './components/FilePanel';
@@ -14,8 +15,9 @@ import { ConfirmDialog, Modal, Toasts, type ToastItem } from './components/UI';
 import { ResourcePanel, type ResourceMetrics } from './components/ResourcePanel';
 import { FinderFolder } from './components/FinderFolder';
 import { ResizeHandle } from './components/ResizeHandle';
-import { DEFAULT_HIGH_RISK_RULES, findHighRiskCommand } from './terminalInputGuard';
+import { findHighRiskCommand } from './terminalInputGuard';
 import { PanelMenu } from './components/PanelMenu';
+import { PanelDock, type DockModule } from './components/PanelDock';
 import { HistoryDialog } from './components/HistoryDialog';
 import { TransfersDialog } from './components/TransfersDialog';
 import { AppearanceStudio } from './components/AppearanceStudio';
@@ -25,63 +27,7 @@ import { LucasLogo } from './components/LucasLogo';
 import { readStored, writeStored } from './storage';
 
 const emptySnapshot: Snapshot = { profiles: [], groups: [], sessions: [] };
-const defaultPreferences: Preferences = {
-  theme: 'midnight',
-  fontFamily: 'SFMono-Regular, Menlo, monospace',
-  fontSize: 13,
-  filePanelDock: 'left',
-  filePanelOpen: false,
-  sidebarOpen: true,
-  showTimestamps: true,
-  terminalPalette: 'windterm',
-  resourcePanelOpen: true,
-  collapseGroups: true,
-  followCwd: true,
-  systemIcons: true,
-  rememberPasswords: true,
-  zmodemEnabled: true,
-  selectCopy: true,
-  rightClickPaste: true,
-  exportAskPath: true,
-  highContrastFiles: true,
-  pasteWarning: true,
-  commandGuard: true,
-  commandRules: DEFAULT_HIGH_RISK_RULES,
-  commandPanelOpen: true,
-  commandPanelTab: 'saved',
-  historyPanelEnabled: true,
-  defaultShell: '/bin/zsh',
-  defaultDirectory: '~',
-  defaultSSHPort: 22,
-  defaultUsername: '',
-  paletteVersion: 2,
-  sidebarWidth: 280,
-  fileWidth: 340,
-  resourceWidth: 320,
-  fileBottomHeight: 260,
-  resourceMetrics: true,
-  metricsInterval: 5,
-  semanticColors: true,
-};
-
 const errorText = (reason: unknown) => reason instanceof Error ? reason.message : String(reason);
-
-function readPreferences(): Preferences {
-  try {
-    const saved = JSON.parse(readStored('preferences') || '{}') as Partial<Preferences>;
-    const merged = {
-      ...defaultPreferences,
-      ...saved,
-      sidebarOpen: saved.sidebarOpen ?? window.innerWidth > 860,
-    };
-    if (saved.paletteVersion !== 2) { merged.terminalPalette = 'windterm'; merged.paletteVersion = 2; }
-    if (saved.paletteVersion === 2 && (saved.terminalPalette as string) === 'hamel') merged.terminalPalette = 'lucas';
-    merged.resourceWidth = Math.max(300, merged.resourceWidth || 320);
-    return merged;
-  } catch {
-    return { ...defaultPreferences, sidebarOpen: window.innerWidth > 860 };
-  }
-}
 
 function readCommands(): SavedCommand[] {
   try {
@@ -120,8 +66,9 @@ export default function App() {
   const [showImport, setShowImport] = useState(false);
   const [showCommand, setShowCommand] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
-  const [leftPanel, setLeftPanel] = useState<'sessions' | 'files'>('sessions');
-  const [showPanelMenu, setShowPanelMenu] = useState(false);
+  const [leftPanel, setLeftPanel] = useState<PanelModule>('sessions');
+  const [rightPanel, setRightPanel] = useState<PanelModule>('resources');
+  const [panelMenuSide, setPanelMenuSide] = useState<PanelSide | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [showTransfers, setShowTransfers] = useState(false);
   const [osDetection, setOSDetection] = useState<OSDetectionState>();
@@ -132,6 +79,9 @@ export default function App() {
   const [resizing, setResizing] = useState(false);
   const [promptQueue, setPromptQueue] = useState<PromptRequest[]>([]);
   const [, setLoading] = useState(true);
+  const revealModule = useCallback((module: PanelModule, side: PanelSide) => {
+    if (side === 'left') setLeftPanel(module); else setRightPanel(module);
+  }, []);
   const [, setRefreshing] = useState(false);
   const tabsRef = useRef(tabs);
   const activeTabIdRef = useRef(activeTabId);
@@ -272,8 +222,11 @@ export default function App() {
     }));
     setTabs((current) => [...current, tab]);
     setActiveTabId(tab.id);
-    if (session.protocol === 'ftp') { setPreferences((current) => ({ ...current, filePanelOpen: true })); setLeftPanel('files'); }
-  }, []);
+    if (session.protocol === 'ftp') {
+      setPreferences((current) => ({ ...current, filePanelOpen: true }));
+      if (preferences.filePanelDock !== 'bottom') revealModule('files', preferences.filePanelDock);
+    }
+  }, [preferences.filePanelDock, revealModule]);
 
   const openProfile = useCallback(async (profile: Profile) => {
     if (openingProfiles.current.has(profile.id)) return;
@@ -412,8 +365,7 @@ export default function App() {
   const toggleFilePanel = () => {
     const opening = !preferences.filePanelOpen;
     setPreferences((value) => ({ ...value, filePanelOpen: opening }));
-    if (opening && preferences.filePanelDock === 'left') setLeftPanel('files');
-    if (!opening) setLeftPanel('sessions');
+    if (opening && preferences.filePanelDock !== 'bottom') revealModule('files', preferences.filePanelDock);
   };
 
   useEffect(() => {
@@ -433,7 +385,12 @@ export default function App() {
       const key = event.key.toLowerCase();
       if (key === 'k') { event.preventDefault(); setShowPalette(true); }
       else if (key === 'n') { event.preventDefault(); setProfileEditor({}); }
-      else if (key === 'b') { event.preventDefault(); setPreferences((value) => ({ ...value, sidebarOpen: !value.sidebarOpen })); }
+      else if (key === 'b') {
+        event.preventDefault();
+        const opening = !preferences.sidebarOpen;
+        setPreferences((value) => ({ ...value, sidebarOpen: opening }));
+        if (opening) revealModule('sessions', preferences.sessionDock);
+      }
       else if (key === 'j' && activeSession) { event.preventDefault(); toggleFilePanel(); }
       else if (key === 'w' && activeTabId) { event.preventDefault(); closeTab(activeTabId); }
       else if (key === 'f' && activeSession) { event.preventDefault(); document.querySelector<HTMLButtonElement>('[aria-label^="在终端中查找"]')?.click(); }
@@ -444,7 +401,7 @@ export default function App() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [activeSession, activeTabId, closeTab, fullscreen, split, tabs, toggleRecording, preferences.filePanelDock, preferences.filePanelOpen]);
+  }, [activeSession, activeTabId, closeTab, fullscreen, split, tabs, toggleRecording, preferences.filePanelDock, preferences.filePanelOpen, preferences.sidebarOpen, preferences.sessionDock, revealModule]);
 
   const moveProfile = async (id: string, groupId: string) => {
     const profile = snapshot.profiles.find((item) => item.id === id);
@@ -604,7 +561,6 @@ export default function App() {
     systemIcons={preferences.systemIcons}
     onDetectGroupOS={(group) => void detectGroupOperatingSystems(group)}
     detectingGroup={Boolean(osDetection)}
-    onOpenPanelMenu={() => setShowPanelMenu(true)}
   />;
   const fileContent = activeSession ? <FilePanel
     session={activeSession}
@@ -612,31 +568,87 @@ export default function App() {
     dock={preferences.filePanelDock}
     followCwd={preferences.followCwd}
     onToggleFollowCwd={() => setPreferences((value) => ({ ...value, followCwd: !value.followCwd }))}
-    onClose={() => { setPreferences((value) => ({ ...value, filePanelOpen: false })); setLeftPanel('sessions'); }}
+    onClose={() => setPreferences((value) => ({ ...value, filePanelOpen: false }))}
     notify={notify}
   /> : null;
-  const combinedLeft = preferences.filePanelDock === 'left' && preferences.filePanelOpen && activeSession;
-  const leftWidth = combinedLeft ? preferences.fileWidth : preferences.sidebarWidth;
+  const moduleDetails: DockModule[] = [
+    { id: 'sessions', label: '会话', icon: <Rows3 size={14} /> },
+    { id: 'files', label: '文件管理器', icon: <FinderFolder size={15} /> },
+    { id: 'resources', label: '资源管理器', icon: <Activity size={14} /> },
+    { id: 'history', label: '历史命令', icon: <History size={14} /> },
+  ];
+  const leftModuleIds = dockModules(preferences, 'left', Boolean(activeSession));
+  const rightModuleIds = dockModules(preferences, 'right', Boolean(activeSession));
+  const leftModules = moduleDetails.filter((module) => leftModuleIds.includes(module.id));
+  const rightModules = moduleDetails.filter((module) => rightModuleIds.includes(module.id));
+  const leftModuleKey = leftModuleIds.join(',');
+  const rightModuleKey = rightModuleIds.join(',');
+  useEffect(() => {
+    if (!leftModuleIds.includes(leftPanel)) setLeftPanel(leftModuleIds[0] || 'sessions');
+  }, [leftPanel, leftModuleKey]);
+  useEffect(() => {
+    if (!rightModuleIds.includes(rightPanel)) setRightPanel(rightModuleIds[0] || 'resources');
+  }, [rightPanel, rightModuleKey]);
+
+  const resourceContent = (view: 'resources' | 'history') => <ResourcePanel
+    sessions={snapshot.sessions.filter((session) => session.state !== 'closed')}
+    activeId={activeSession?.id}
+    view={view}
+    onFocus={(id) => {
+      const tab = tabs.find((item) => item.sessionIds.includes(id));
+      if (!tab) return;
+      setActiveTabId(tab.id);
+      setTabs((current) => current.map((item) => item.id === tab.id ? { ...item, activeSessionId: id } : item));
+    }}
+    onCloseSession={closeSession}
+    metrics={resourceMetrics}
+    onRefreshMetrics={() => setMetricsReload((value) => value + 1)}
+    onTerminateProcess={(pid) => {
+      if (!activeSession) return;
+      void backend.terminateProcess(activeSession.id, pid)
+        .then(() => { notify(`已向进程 ${pid} 发送终止信号`, 'success'); setMetricsReload((value) => value + 1); })
+        .catch((reason) => notify(`进程操作失败：${errorText(reason)}`, 'error'));
+    }}
+    onSendCommand={sendActiveCommand}
+  />;
+
+  const dockContent = (module: PanelModule) => module === 'sessions' ? sidebarContent
+    : module === 'files' ? fileContent
+      : resourceContent(module === 'history' ? 'history' : 'resources');
+
+  const toggleModule = (module: PanelModule, side: PanelSide) => {
+    const visible = dockModules(preferences, side, Boolean(activeSession)).includes(module);
+    if (visible) {
+      setPreferences((value) => module === 'sessions' ? { ...value, sidebarOpen: false }
+        : module === 'files' ? { ...value, filePanelOpen: false }
+          : module === 'resources' ? { ...value, resourcePanelOpen: false }
+            : { ...value, historyPanelEnabled: false });
+      return;
+    }
+    if (module === 'files' && !activeSession) { notify('请先打开一个终端会话', 'info'); return; }
+    setPreferences((value) => {
+      if (module === 'sessions') return { ...value, sidebarOpen: true, sessionDock: side };
+      if (module === 'files') return { ...value, filePanelOpen: true, filePanelDock: side };
+      if (module === 'resources') return { ...value, resourcePanelOpen: true, resourceDock: side };
+      return { ...value, historyPanelEnabled: true, historyDock: side };
+    });
+    revealModule(module, side);
+  };
 
   return <div className={shellClass}>
 
     <div className="app-body">
-      {preferences.sidebarOpen && <>
-        <button className="sidebar-scrim" aria-label="关闭连接库" onClick={() => setPreferences((value) => ({ ...value, sidebarOpen: false }))} />
-        <div className="sidebar-shell" style={{ width: leftWidth }}>
-          {combinedLeft ? <div className="left-console">
-            <div className="left-panel-tabs" role="tablist" aria-label="连接与文件">
-              <button role="tab" aria-selected={leftPanel === 'sessions'} className={leftPanel === 'sessions' ? 'active' : ''} onClick={() => setLeftPanel('sessions')}><Rows3 size={15} />会话</button>
-              <button role="tab" aria-selected={leftPanel === 'files'} className={leftPanel === 'files' ? 'active' : ''} onClick={() => setLeftPanel('files')}><FinderFolder size={16} />文件管理器</button>
-            </div>
-            <div className="left-panel-content">{leftPanel === 'sessions' ? sidebarContent : fileContent}</div>
-          </div> : sidebarContent}
-          <ResizeHandle onDragging={setResizing} axis="x" value={leftWidth} min={220} max={520} label="调整左侧面板宽度" onChange={(width) => setPreferences((value) => combinedLeft ? { ...value, fileWidth: width } : { ...value, sidebarWidth: width })} />
+      {leftModules.length > 0 && <>
+        <button className="sidebar-scrim" aria-label="关闭左侧面板" onClick={() => toggleModule(leftPanel, 'left')} />
+        <div className="sidebar-shell" style={{ width: preferences.sidebarWidth }}>
+          <PanelDock side="left" modules={leftModules} active={leftPanel} onChange={setLeftPanel} onOpenSettings={() => setPanelMenuSide('left')}>{dockContent(leftPanel)}</PanelDock>
+          <ResizeHandle onDragging={setResizing} axis="x" value={preferences.sidebarWidth} min={220} max={520} label="调整左侧面板宽度" onChange={(width) => setPreferences((value) => ({ ...value, sidebarWidth: width }))} />
         </div>
       </>}
 
       <div className="work-area">
-        <Workspace
+        <div className="workspace-column">
+          <Workspace
           tabs={tabs}
           activeTabId={activeTabId}
           sessions={snapshot.sessions}
@@ -659,34 +671,14 @@ export default function App() {
           onSavedChange={setSavedCommands}
           onSendCommand={sendActiveCommand}
           onPreferencesChange={setPreferences}
-        />
-        {preferences.filePanelOpen && activeSession && preferences.filePanelDock !== 'left' && <div className={`file-shell dock-${preferences.filePanelDock}`} style={preferences.filePanelDock === 'bottom' ? { height: preferences.fileBottomHeight } : { width: preferences.fileWidth }}>
+          />
+        {preferences.filePanelOpen && activeSession && preferences.filePanelDock === 'bottom' && <div className="file-shell dock-bottom" style={{ height: preferences.fileBottomHeight }}>
           {fileContent}
-          <ResizeHandle onDragging={setResizing} reverse axis={preferences.filePanelDock === 'bottom' ? 'y' : 'x'} value={preferences.filePanelDock === 'bottom' ? preferences.fileBottomHeight : preferences.fileWidth} min={180} max={560} label="调整文件面板" onChange={(size) => setPreferences((value) => preferences.filePanelDock === 'bottom' ? { ...value, fileBottomHeight: size } : { ...value, fileWidth: size })} />
+          <ResizeHandle onDragging={setResizing} reverse axis="y" value={preferences.fileBottomHeight} min={180} max={560} label="调整文件面板" onChange={(size) => setPreferences((value) => ({ ...value, fileBottomHeight: size }))} />
         </div>}
-        {preferences.resourcePanelOpen && <div className="resource-shell" style={{ width: preferences.resourceWidth + (preferences.historyPanelEnabled ? 220 : 0) }}>
-                  <ResourcePanel
-          sessions={snapshot.sessions.filter((session) => session.state !== 'closed')}
-          activeId={activeSession?.id}
-          onFocus={(id) => {
-            const tab = tabs.find((item) => item.sessionIds.includes(id));
-            if (!tab) return;
-            setActiveTabId(tab.id);
-            setTabs((current) => current.map((item) => item.id === tab.id ? { ...item, activeSessionId: id } : item));
-          }}
-          onCloseSession={closeSession}
-          metrics={resourceMetrics}
-          showHistory={preferences.historyPanelEnabled}
-          onSendCommand={sendActiveCommand}
-          onRefreshMetrics={() => setMetricsReload((value) => value + 1)}
-          onTerminateProcess={(pid) => {
-            if (!activeSession) return;
-            void backend.terminateProcess(activeSession.id, pid)
-              .then(() => { notify(`已向进程 ${pid} 发送终止信号`, 'success'); setMetricsReload((value) => value + 1); })
-              .catch((reason) => notify(`进程操作失败：${errorText(reason)}`, 'error'));
-          }}
-          onClose={() => setPreferences((value) => ({ ...value, resourcePanelOpen: false }))}
-        />
+        </div>
+        {rightModules.length > 0 && <div className="resource-shell" style={{ width: preferences.resourceWidth }}>
+          <PanelDock side="right" modules={rightModules} active={rightPanel} onChange={setRightPanel} onOpenSettings={() => setPanelMenuSide('right')}>{dockContent(rightPanel)}</PanelDock>
           <ResizeHandle onDragging={setResizing} reverse axis="x" value={preferences.resourceWidth} min={300} max={520} label="调整资源管理器宽度" onChange={(width) => setPreferences((value) => ({ ...value, resourceWidth: width }))} />
         </div>}
       </div>
@@ -761,18 +753,19 @@ export default function App() {
         setPromptQueue((current) => current.filter((item) => item.id !== id));
       } catch (reason) { notify(`回应失败：${errorText(reason)}`, 'error'); }
     }} />}
-    {showPanelMenu && <PanelMenu
-      resourceOpen={preferences.resourcePanelOpen} fileOpen={preferences.filePanelOpen} sidebarOpen={preferences.sidebarOpen}
-      historyOpen={preferences.historyPanelEnabled} commandOpen={preferences.commandPanelOpen}
-      onToggleResource={() => setPreferences((value) => ({ ...value, resourcePanelOpen: !value.resourcePanelOpen }))}
-      onToggleFile={() => { if (activeSession) toggleFilePanel(); else notify('请先打开一个终端会话', 'info'); }}
-      onToggleSessions={() => setPreferences((value) => ({ ...value, sidebarOpen: !value.sidebarOpen }))}
-      onToggleHistory={() => setPreferences((value) => ({ ...value, historyPanelEnabled: !value.historyPanelEnabled }))}
-      onToggleCommands={() => setPreferences((value) => ({ ...value, commandPanelOpen: !value.commandPanelOpen }))}
+    {panelMenuSide && <PanelMenu
+      side={panelMenuSide}
+      modules={{
+        sessions: dockModules(preferences, panelMenuSide, Boolean(activeSession)).includes('sessions'),
+        files: dockModules(preferences, panelMenuSide, Boolean(activeSession)).includes('files'),
+        resources: dockModules(preferences, panelMenuSide, Boolean(activeSession)).includes('resources'),
+        history: dockModules(preferences, panelMenuSide, Boolean(activeSession)).includes('history'),
+      }}
+      onToggleModule={(module) => toggleModule(module, panelMenuSide)}
       onOpenSettings={() => setShowSettings(true)} onSender={() => setShowCommand(true)}
       onNewConnection={() => setProfileEditor({})}
       onShell={() => setProfileEditor({ protocol: 'local' })} onTransfers={() => setShowTransfers(true)}
-      onClose={() => setShowPanelMenu(false)}
+      onClose={() => setPanelMenuSide(null)}
     />}
     {showHistory && <HistoryDialog onClose={() => setShowHistory(false)} onSend={(command) => { void sendActiveCommand(command); }} />}
     {showTransfers && <TransfersDialog transfers={transfers} onCancel={(id) => void backend.cancelTransfer(id)} onClose={() => setShowTransfers(false)} />}

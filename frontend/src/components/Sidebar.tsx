@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { Box, ChevronDown, ChevronRight, CirclePlus, Copy, Edit3, FolderPlus, Plus, ScanSearch, Search, Settings, Trash2, X } from 'lucide-react';
+import { Box, ChevronDown, ChevronRight, CirclePlus, Copy, Edit3, FolderPlus, Plus, ScanSearch, Search, Trash2, X } from 'lucide-react';
 import type { Group, Profile, Protocol, Session } from '../types';
 import { displayAddress, protocolInfo } from '../utils';
 import { FinderFolder } from './FinderFolder';
@@ -26,7 +26,6 @@ interface Props {
   systemIcons: boolean;
   onDetectGroupOS: (group: Group) => void;
   detectingGroup: boolean;
-  onOpenPanelMenu: () => void;
 }
 
 type Menu = { x: number; y: number; kind: 'profile' | 'group'; id: string };
@@ -136,7 +135,7 @@ export function Sidebar(props: Props) {
   const menuGroup = menu?.kind === 'group' ? groups.find((item) => item.id === menu.id) : undefined;
 
   return <aside className="sidebar">
-    <div className="search-box"><Search size={14} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="筛选" aria-label="筛选连接" />{query && <button onClick={() => setQuery('')} aria-label="清除搜索"><X size={13} /></button>}<button className="sidebar-settings-button" aria-label="面板与设置" title="面板与设置" onClick={props.onOpenPanelMenu}><Settings size={14} /></button></div>
+    <div className="search-box"><Search size={14} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="筛选" aria-label="筛选连接" />{query && <button onClick={() => setQuery('')} aria-label="清除搜索"><X size={13} /></button>}</div>
     <div id="session-connection-tree" ref={connectionTree} className={`connection-tree ${dragOver === 'root' ? 'drag-over' : ''}`} onDragOver={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); setDragOver('root'); } }} onDrop={(event) => dropProfile(event, '')}>
       {!profiles.length && !query && <div className="library-empty"><Box size={28} /><strong>所有连接，井井有条</strong><p>新建第一个连接，或导入已有配置。</p><button onClick={() => props.onNew()}><CirclePlus size={15} />新建连接</button></div>}
       {groups.filter((group) => !group.parentId || !groups.some((parent) => parent.id === group.parentId)).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)).map((group) => renderGroup(group))}

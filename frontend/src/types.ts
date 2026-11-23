@@ -93,6 +93,7 @@ export interface Preferences {
   fontFamily: string;
   fontSize: number;
   filePanelDock: 'left' | 'right' | 'bottom';
+  sessionDock: 'left' | 'right';
   filePanelOpen: boolean;
   sidebarOpen: boolean;
   showTimestamps: boolean;
@@ -113,11 +114,14 @@ export interface Preferences {
   commandPanelOpen: boolean;
   commandPanelTab: 'saved' | 'history';
   historyPanelEnabled: boolean;
+  resourceDock: 'left' | 'right';
+  historyDock: 'left' | 'right';
   defaultShell: string;
   defaultDirectory: string;
   defaultSSHPort: number;
   defaultUsername: string;
   paletteVersion: number;
+  panelLayoutVersion: number;
   sidebarWidth: number;
   fileWidth: number;
   resourceWidth: number;

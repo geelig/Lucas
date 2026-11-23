@@ -11,6 +11,7 @@ import './drag-fix.css';
 import './metadata-lower.css';
 import './layout-hardfix.css';
 import './border-clean.css';
+import './panel-dock.css';
 import App from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

@@ -1,17 +1,11 @@
 import { useEffect, useRef, type ComponentType } from 'react';
-import { Activity, ArrowLeftRight, Check, Command, FolderOpen, History, PanelLeft, Plus, Send, Settings, SquareTerminal } from 'lucide-react';
+import { Activity, ArrowLeftRight, Check, FolderOpen, History, PanelLeft, Plus, Send, Settings, SquareTerminal } from 'lucide-react';
+import type { PanelModule, PanelSide } from '../preferences';
 
 interface PanelMenuProps {
-  resourceOpen: boolean;
-  fileOpen: boolean;
-  sidebarOpen: boolean;
-  historyOpen: boolean;
-  commandOpen: boolean;
-  onToggleResource: () => void;
-  onToggleFile: () => void;
-  onToggleSessions: () => void;
-  onToggleHistory: () => void;
-  onToggleCommands: () => void;
+  side: PanelSide;
+  modules: Record<PanelModule, boolean>;
+  onToggleModule: (module: PanelModule) => void;
   onSender: () => void;
   onShell: () => void;
   onTransfers: () => void;
@@ -45,6 +39,8 @@ function PanelMenuItem({ label, icon: Icon, onSelect, checked }: PanelMenuItemPr
 export function PanelMenu(props: PanelMenuProps) {
   const menu = useRef<HTMLDivElement>(null);
   const { onClose } = props;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
     const items = () => Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('.panel-menu-item') ?? []);
     items()[0]?.focus();
@@ -52,7 +48,7 @@ export function PanelMenu(props: PanelMenuProps) {
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
@@ -68,7 +64,7 @@ export function PanelMenu(props: PanelMenuProps) {
     };
     document.addEventListener('keydown', keydown, true);
     return () => document.removeEventListener('keydown', keydown, true);
-  }, [onClose]);
+  }, []);
 
   const run = (action: () => void, close = true) => {
     action();
@@ -76,13 +72,12 @@ export function PanelMenu(props: PanelMenuProps) {
   };
 
   return <div className="panel-menu-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <div className="panel-menu" role="menu" aria-label="窗口面板" ref={menu}>
-      <div className="panel-menu-heading">窗格</div>
-      <PanelMenuItem label="资源管理器" icon={Activity} checked={props.resourceOpen} onSelect={() => run(props.onToggleResource, false)} />
-      <PanelMenuItem label="文件管理器" icon={FolderOpen} checked={props.fileOpen} onSelect={() => run(props.onToggleFile, false)} />
-      <PanelMenuItem label="会话" icon={PanelLeft} checked={props.sidebarOpen} onSelect={() => run(props.onToggleSessions, false)} />
-      <PanelMenuItem label="历史命令" icon={History} checked={props.historyOpen} onSelect={() => run(props.onToggleHistory, false)} />
-      <PanelMenuItem label="常用命令" icon={Command} checked={props.commandOpen} onSelect={() => run(props.onToggleCommands, false)} />
+    <div className={`panel-menu panel-menu-${props.side}`} role="menu" aria-label="窗口面板" ref={menu}>
+      <div className="panel-menu-heading">{props.side === 'left' ? '左侧' : '右侧'}窗格 · 点击显示或移到这里</div>
+      <PanelMenuItem label="会话" icon={PanelLeft} checked={props.modules.sessions} onSelect={() => run(() => props.onToggleModule('sessions'), false)} />
+      <PanelMenuItem label="文件管理器" icon={FolderOpen} checked={props.modules.files} onSelect={() => run(() => props.onToggleModule('files'), false)} />
+      <PanelMenuItem label="资源管理器" icon={Activity} checked={props.modules.resources} onSelect={() => run(() => props.onToggleModule('resources'), false)} />
+      <PanelMenuItem label="历史命令" icon={History} checked={props.modules.history} onSelect={() => run(() => props.onToggleModule('history'), false)} />
       <div className="panel-menu-separator" role="separator" />
       <PanelMenuItem label="新建连接" icon={Plus} onSelect={() => run(props.onNewConnection)} />
       <PanelMenuItem label="批量发送" icon={Send} onSelect={() => run(props.onSender)} />

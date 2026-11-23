@@ -174,9 +174,9 @@ export function AppearanceStudio({ preferences, onChange, onClose }: AppearanceS
           <label className="appearance-theme"><span>界面主题</span><select aria-label="界面主题" value={draftPreferences.theme} onChange={(event) => setPreference('theme', event.target.value as ThemeName)}>{themes.map((theme) => <option key={theme.value} value={theme.value}>{theme.label}</option>)}</select></label>
           <div className="appearance-sliders">
             {([
-              ['sidebarWidth', '会话栏宽度', 220, 520, 'px'],
-              ['fileWidth', '文件栏宽度', 240, 560, 'px'],
-              ['resourceWidth', '资源栏宽度', 300, 560, 'px'],
+              ['sidebarWidth', '左侧面板宽度', 220, 520, 'px'],
+              ['resourceWidth', '右侧面板宽度', 300, 520, 'px'],
+              ['fileBottomHeight', '底部文件栏高度', 180, 560, 'px'],
               ['fontSize', '终端字号', 10, 24, 'px'],
             ] as const).map(([key, label, min, max, unit]) => <label className="appearance-slider" key={key}><span>{label}</span><output>{draftPreferences[key]}{unit}</output><input aria-label={label} type="range" min={min} max={max} step={1} value={draftPreferences[key]} onChange={(event) => setPreference(key, Number(event.target.value))} /></label>)}
           </div>
