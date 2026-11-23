@@ -59,7 +59,7 @@ export function Workspace(props: Props) {
         })}
       </div>)}
     </div>
-    {preferences.commandPanelOpen && activeSession && <CommandDock preferences={preferences} onPreferencesChange={props.onPreferencesChange} savedCommands={props.savedCommands} onSavedChange={props.onSavedChange} onSend={props.onSendCommand} />}
+    {activeSession && <CommandDock collapsed={!preferences.commandPanelOpen} preferences={preferences} onPreferencesChange={props.onPreferencesChange} savedCommands={props.savedCommands} onSavedChange={props.onSavedChange} onSend={props.onSendCommand} />}
     <footer className="workspace-status"><div><span className={`status-pill ${activeSession?.state || 'closed'}`}><i />{activeSession?.state || 'offline'}</span>{activeSession && <><span>{activeSession.protocol.toUpperCase()}</span><span>UTF-8</span></>}</div><div>{activeSession?.recording && <button className="status-recording" onClick={props.onRecording}><i />正在录制 · 点击停止</button>}<span>终端就绪</span><IconButton label="全屏 (F11)" onClick={props.onFullscreen}><Maximize2 size={13} /></IconButton></div></footer>
     {tabMenu && <><button className="menu-dismiss" onClick={() => setTabMenu(undefined)} aria-label="关闭标签菜单" /><div className="context-menu" style={{ left: Math.min(tabMenu.x, window.innerWidth - 220), top: Math.min(tabMenu.y, window.innerHeight - 200) }}><button onClick={() => { props.onCloseTab(tabMenu.id); setTabMenu(undefined); }}><Square size={14} />关闭标签页</button><button onClick={() => { props.onCloseOthers(tabMenu.id); setTabMenu(undefined); }}><Columns2 size={14} />关闭其他标签页</button><button onClick={() => { props.onCloseAll(); setTabMenu(undefined); }}><X size={14} />关闭全部标签页</button></div></>}
   </main>;

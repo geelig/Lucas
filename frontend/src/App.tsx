@@ -10,7 +10,7 @@ import { ProfileDialog } from './components/ProfileDialog';
 import { SettingsDialog } from './components/SettingsDialog';
 import { CommandDialog } from './components/CommandDialog';
 import { CommandPalette, GroupDialog, ImportDialog, PromptDialog } from './components/MiscDialogs';
-import { ConfirmDialog, IconButton, Toasts, type ToastItem } from './components/UI';
+import { ConfirmDialog, IconButton, Modal, Toasts, type ToastItem } from './components/UI';
 import { ResourcePanel, type ResourceMetrics } from './components/ResourcePanel';
 import { FinderFolder } from './components/FinderFolder';
 import { ResizeHandle } from './components/ResizeHandle';
@@ -100,6 +100,7 @@ function sortedSnapshot(snapshot: Snapshot): Snapshot {
 type ProfileEditor = { profile?: Profile; protocol?: Protocol; groupId?: string };
 type GroupEditor = { group?: Group; parentId?: string };
 type DeleteRequest = { kind: 'profile' | 'group'; id: string; name: string };
+type OSDetectionState = { groupId: string; groupName: string; current: string; done: number; failed: number; total: number; cancelling: boolean };
 
 export default function App() {
   const [snapshot, setSnapshot] = useState<Snapshot>(emptySnapshot);
@@ -120,6 +121,8 @@ export default function App() {
   const [showPanelMenu, setShowPanelMenu] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showTransfers, setShowTransfers] = useState(false);
+  const [osDetection, setOSDetection] = useState<OSDetectionState>();
+  const osDetectionCancel = useRef(false);
   const [showAppearance, setShowAppearance] = useState(false);
   const [resourceMetrics, setResourceMetrics] = useState<ResourceMetrics>();
   const [metricsReload, setMetricsReload] = useState(0);
@@ -213,6 +216,36 @@ export default function App() {
       return false;
     }
   }, [activeSession, preferences.commandGuard, preferences.commandRules, notify]);
+
+  const detectGroupOperatingSystems = useCallback(async (group: Group) => {
+    if (osDetection) return;
+    const groupIds = new Set([group.id]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      snapshot.groups.forEach((item) => {
+        if (item.parentId && groupIds.has(item.parentId) && !groupIds.has(item.id)) { groupIds.add(item.id); changed = true; }
+      });
+    }
+    const targets = snapshot.profiles.filter((profile) => profile.groupId && groupIds.has(profile.groupId));
+    if (!targets.length) { notify('此分组没有可检测的连接', 'info'); return; }
+    osDetectionCancel.current = false;
+    let done = 0;
+    let failed = 0;
+    setOSDetection({ groupId: group.id, groupName: group.name, current: '准备检测', done, failed, total: targets.length, cancelling: false });
+    for (const profile of targets) {
+      if (osDetectionCancel.current) break;
+      setOSDetection((current) => current ? { ...current, current: profile.name } : current);
+      try { await backend.detectProfileOperatingSystem(profile); done += 1; }
+      catch { failed += 1; }
+      setOSDetection((current) => current ? { ...current, done, failed } : current);
+    }
+    await loadState();
+    const cancelled = osDetectionCancel.current;
+    setOSDetection(undefined);
+    osDetectionCancel.current = false;
+    notify(`检测${cancelled ? '已取消' : '完成'}：成功 ${done} 台，失败 ${failed} 台，未检测 ${targets.length - done - failed} 台`, failed ? 'info' : 'success');
+  }, [osDetection, snapshot.groups, snapshot.profiles, loadState, notify]);
   useEffect(() => {
     setResourceMetrics(undefined);
     if (!preferences.resourceMetrics || !activeSession || activeSession.state !== 'connected') return;
@@ -565,6 +598,8 @@ export default function App() {
     onGroupMove={(source, target) => void moveGroup(source, target)}
     collapseGroups={preferences.collapseGroups}
     systemIcons={preferences.systemIcons}
+    onDetectGroupOS={(group) => void detectGroupOperatingSystems(group)}
+    detectingGroup={Boolean(osDetection)}
   />;
   const fileContent = activeSession ? <FilePanel
     session={activeSession}
@@ -749,6 +784,7 @@ export default function App() {
     />}
     {showHistory && <HistoryDialog onClose={() => setShowHistory(false)} onSend={(command) => { void sendActiveCommand(command); }} />}
     {showTransfers && <TransfersDialog transfers={transfers} onCancel={(id) => void backend.cancelTransfer(id)} onClose={() => setShowTransfers(false)} />}
+    {osDetection && <Modal title="检测所有操作系统" subtitle={`${osDetection.groupName} · 逐台检测，每台最多 8 秒`} onClose={() => { osDetectionCancel.current = true; setOSDetection((current) => current ? { ...current, cancelling: true } : current); }} footer={<button className="button secondary" disabled={osDetection.cancelling} onClick={() => { osDetectionCancel.current = true; setOSDetection((current) => current ? { ...current, cancelling: true } : current); }}>取消检测</button>}><div aria-live="polite"><p>正在检测：{osDetection.current}</p><p>成功 {osDetection.done} 台 · 失败 {osDetection.failed} 台 · 共 {osDetection.total} 台</p>{osDetection.cancelling && <p>正在取消，当前连接结束后停止…</p>}</div></Modal>}
     <Toasts items={toasts} dismiss={(id) => setToasts((items) => items.filter((item) => item.id !== id))} />
   </div>;
 }

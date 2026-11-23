@@ -53,6 +53,11 @@ const windowsIcon: BrandIcon = {
   path: 'M0 3.449 9.75 2.1v9.451H0V3.449Zm10.949-1.55L24 0v11.551H10.949V1.9ZM0 12.6h9.75v9.451L0 20.699V12.6Zm10.949 0H24V24l-13.051-1.801V12.6Z',
 };
 
+const accessibleColors: Record<string, string> = {
+  // The stock CentOS blue is almost invisible on a dark terminal background.
+  CentOS: '#8fa8ff',
+};
+
 const operatingSystems: OperatingSystemIcon[] = [
   { pattern: /windows|\bwin(?:32|64)?\b/, icon: windowsIcon, label: 'Windows' },
   { pattern: /mac[\s._-]*os|macintosh|os[\s._-]*x|darwin|apple/, icon: siApple, label: 'macOS', color: 'currentColor' },
@@ -95,7 +100,7 @@ const fallbackIcons = {
 export function SystemIcon({ os, protocol, size = 20 }: SystemIconProps) {
   const normalizedOS = os?.trim().toLowerCase() || '';
   const match = operatingSystems.find(({ pattern }) => pattern.test(normalizedOS));
-  const color = match?.color || (match ? `#${match.icon.hex}` : 'currentColor');
+  const color = match?.color || (match ? accessibleColors[match.label] || `#${match.icon.hex}` : 'currentColor');
   const style = { '--system-icon-color': color } as CSSProperties;
 
   if (!match) {

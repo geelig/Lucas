@@ -30,3 +30,9 @@
 .resource-list .resource-metrics { grid-template-columns: repeat(2, max-content); }
 .file-follow-button { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; white-space: nowrap; }
 .file-follow-button.selected { color: var(--mint); background: color-mix(in srgb, var(--mint) 12%, transparent); }
+/* Keep subtle working dividers without restoring heavy black lanes. */
+.sidebar-shell { border-right: 1px solid var(--line) !important; }
+.resource-shell { border-left: 1px solid var(--line) !important; }
+.file-shell.dock-left { border-right: 1px solid var(--line) !important; }
+.file-shell.dock-right { border-left: 1px solid var(--line) !important; }
+.file-shell.dock-bottom { border-top: 1px solid var(--line) !important; }

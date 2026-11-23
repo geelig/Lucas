@@ -121,6 +121,36 @@ func (a *App) OpenAdHoc(p store.Profile, save bool, cols, rows int) (session.Inf
 	return info, err
 }
 
+// DetectProfileOperatingSystem performs one bounded probe without emitting a
+// terminal tab. The temporary session is always closed before returning.
+func (a *App) DetectProfileOperatingSystem(profileID string) (info session.Info, err error) {
+	p, ok := a.store.Profile(profileID)
+	if !ok {
+		return info, fmt.Errorf("连接配置不存在或已删除")
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 8*time.Second)
+	defer cancel()
+	info, err = a.sessions.Open(ctx, p, session.ConnectOptions{Cols: 80, Rows: 24}, session.Hooks{})
+	if info.ID != "" {
+		defer func() {
+			if closeErr := a.sessions.Close(info.ID); err == nil {
+				err = closeErr
+			}
+		}()
+	}
+	if err != nil {
+		return info, err
+	}
+	if info.OS == "" {
+		return info, fmt.Errorf("无法识别操作系统")
+	}
+	p.OS = info.OS
+	if err = a.store.SaveProfile(p); err != nil {
+		return info, err
+	}
+	return info, nil
+}
+
 func (a *App) Write(id, text string) error { return a.sessions.Write(id, []byte(text)) }
 func (a *App) WriteBinary(id, data string) error {
 	raw, err := base64.StdEncoding.DecodeString(data)

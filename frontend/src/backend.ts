@@ -92,6 +92,9 @@ export const backend = {
   async openAdHoc(profile: Profile, save: boolean, cols = 100, rows = 30) {
     return normalizeSession(await App.OpenAdHoc(profile as any, save, cols, rows), profile);
   },
+  async detectProfileOperatingSystem(profile: Profile) {
+    return normalizeSession(await App.DetectProfileOperatingSystem(profile.id), profile);
+  },
   write: (id: string, data: string) => App.Write(id, data),
   writeBinary: (id: string, data: string) => App.WriteBinary(id, data),
   saveBinaryFile: (name: string, data: string) => App.SaveBinaryFile(name, data),

@@ -38,6 +38,10 @@ export function DeleteProfile(arg1) {
   return window['go']['main']['App']['DeleteProfile'](arg1);
 }
 
+export function DetectProfileOperatingSystem(arg1) {
+  return window['go']['main']['App']['DetectProfileOperatingSystem'](arg1);
+}
+
 export function Download(arg1, arg2, arg3) {
   return window['go']['main']['App']['Download'](arg1, arg2, arg3);
 }

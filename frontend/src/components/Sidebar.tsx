@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { Box, ChevronDown, ChevronRight, CirclePlus, Copy, Edit3, FolderPlus, Plus, Search, Trash2, X } from 'lucide-react';
+import { Box, ChevronDown, ChevronRight, CirclePlus, Copy, Edit3, FolderPlus, Plus, ScanSearch, Search, Trash2, X } from 'lucide-react';
 import type { Group, Profile, Protocol, Session } from '../types';
 import { protocolInfo } from '../utils';
 import { FinderFolder } from './FinderFolder';
@@ -23,6 +23,8 @@ interface Props {
   onGroupMove: (sourceId: string, targetId: string) => void;
   collapseGroups: boolean;
   systemIcons: boolean;
+  onDetectGroupOS: (group: Group) => void;
+  detectingGroup: boolean;
 }
 
 type Menu = { x: number; y: number; kind: 'profile' | 'group'; id: string };
@@ -142,7 +144,7 @@ export function Sidebar(props: Props) {
     <HorizontalScrollbar target={connectionTree} targetId="session-connection-tree" label="横向查看会话内容" />
     {menu && <><button className="menu-dismiss" aria-label="关闭菜单" onClick={() => setMenu(undefined)} onContextMenu={(event) => { event.preventDefault(); setMenu(undefined); }} /><div className="context-menu" style={{ left: menu.x, top: menu.y }}>
       {menuProfile && <><button onClick={() => { props.onOpen(menuProfile); setMenu(undefined); }}><CirclePlus size={15} />打开会话</button><button onClick={() => { props.onEdit(menuProfile); setMenu(undefined); }}><Edit3 size={15} />编辑连接</button><button onClick={() => { props.onDuplicate(menuProfile); setMenu(undefined); }}><Copy size={15} />创建副本</button><div className="menu-separator" /><button className="danger-text" onClick={() => { props.onDelete(menuProfile); setMenu(undefined); }}><Trash2 size={15} />删除连接</button></>}
-      {menuGroup && <><button onClick={() => { props.onNew('ssh', menuGroup.id); setMenu(undefined); }}><Plus size={15} />在此新建连接</button><button onClick={() => { props.onGroupNew(menuGroup.id); setMenu(undefined); }}><FolderPlus size={15} />新建子分组</button><button onClick={() => { props.onGroupEdit(menuGroup); setMenu(undefined); }}><Edit3 size={15} />重命名分组</button><div className="menu-separator" /><button className="danger-text" onClick={() => { props.onGroupDelete(menuGroup); setMenu(undefined); }}><Trash2 size={15} />删除分组</button></>}
+      {menuGroup && <><button disabled={props.detectingGroup} onClick={() => { props.onDetectGroupOS(menuGroup); setMenu(undefined); }}><ScanSearch size={15} />检测所有操作系统</button><button onClick={() => { props.onNew('ssh', menuGroup.id); setMenu(undefined); }}><Plus size={15} />在此新建连接</button><button onClick={() => { props.onGroupNew(menuGroup.id); setMenu(undefined); }}><FolderPlus size={15} />新建子分组</button><button onClick={() => { props.onGroupEdit(menuGroup); setMenu(undefined); }}><Edit3 size={15} />重命名分组</button><div className="menu-separator" /><button className="danger-text" onClick={() => { props.onGroupDelete(menuGroup); setMenu(undefined); }}><Trash2 size={15} />删除分组</button></>}
     </div></>}
   </aside>;
 }
