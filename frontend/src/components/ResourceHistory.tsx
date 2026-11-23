@@ -7,9 +7,9 @@ interface ResourceHistoryProps {
 }
 
 const styles = `
-.resource-history { flex: 0 0 160px; min-height: 0; max-height: 38%; display: flex; flex-direction: column; border-top: 1px solid var(--line, rgba(255,255,255,.07)); background: color-mix(in srgb, var(--surface-2, #2c2c2e) 28%, transparent); }
-.resource-history.collapsed { flex-basis: 34px; max-height: none; }
-.resource-history-heading { flex: none; display: flex; align-items: center; width: 100%; height: 34px; padding: 0 12px; border: 0; color: var(--muted, #9898a0); background: transparent; font-size: 10px; font-weight: 600; text-align: left; cursor: pointer; }
+.resource-history { flex: 0 0 220px; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line, rgba(255,255,255,.07)); background: color-mix(in srgb, var(--surface-2, #2c2c2e) 28%, transparent); }
+.resource-history.collapsed { flex-basis: 34px; }
+.resource-history-heading { flex: none; display: flex; align-items: center; width: 100%; height: 34px; padding: 0 7px; border: 0; color: var(--muted, #9898a0); background: transparent; font-size: 10px; font-weight: 600; text-align: left; cursor: pointer; }
 .resource-history-heading:hover { color: var(--text, #f5f5f7); background: color-mix(in srgb, var(--surface-3, #3a3a3c) 32%, transparent); }
 .resource-history-heading > svg:first-child { margin-right: 7px; color: var(--resource-accent); }
 .resource-history-heading > svg:last-child { margin-left: 8px; }

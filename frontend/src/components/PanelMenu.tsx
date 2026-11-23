@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ComponentType } from 'react';
-import { Activity, ArrowLeftRight, Check, Command, FolderOpen, History, PanelLeft, Send, Settings, SquareTerminal } from 'lucide-react';
+import { Activity, ArrowLeftRight, Check, Command, FolderOpen, History, PanelLeft, Plus, Send, Settings, SquareTerminal } from 'lucide-react';
 
 interface PanelMenuProps {
   resourceOpen: boolean;
@@ -17,6 +17,7 @@ interface PanelMenuProps {
   onTransfers: () => void;
   onClose: () => void;
   onOpenSettings: () => void;
+  onNewConnection: () => void;
 }
 
 interface PanelMenuItemProps {
@@ -69,20 +70,21 @@ export function PanelMenu(props: PanelMenuProps) {
     return () => document.removeEventListener('keydown', keydown, true);
   }, [onClose]);
 
-  const run = (action: () => void) => {
+  const run = (action: () => void, close = true) => {
     action();
-    onClose();
+    if (close) onClose();
   };
 
   return <div className="panel-menu-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <div className="panel-menu" role="menu" aria-label="窗口面板" ref={menu}>
       <div className="panel-menu-heading">窗格</div>
-      <PanelMenuItem label="资源管理器" icon={Activity} checked={props.resourceOpen} onSelect={() => run(props.onToggleResource)} />
-      <PanelMenuItem label="文件管理器" icon={FolderOpen} checked={props.fileOpen} onSelect={() => run(props.onToggleFile)} />
-      <PanelMenuItem label="会话" icon={PanelLeft} checked={props.sidebarOpen} onSelect={() => run(props.onToggleSessions)} />
-      <PanelMenuItem label="历史命令" icon={History} checked={props.historyOpen} onSelect={() => run(props.onToggleHistory)} />
-      <PanelMenuItem label="常用命令" icon={Command} checked={props.commandOpen} onSelect={() => run(props.onToggleCommands)} />
+      <PanelMenuItem label="资源管理器" icon={Activity} checked={props.resourceOpen} onSelect={() => run(props.onToggleResource, false)} />
+      <PanelMenuItem label="文件管理器" icon={FolderOpen} checked={props.fileOpen} onSelect={() => run(props.onToggleFile, false)} />
+      <PanelMenuItem label="会话" icon={PanelLeft} checked={props.sidebarOpen} onSelect={() => run(props.onToggleSessions, false)} />
+      <PanelMenuItem label="历史命令" icon={History} checked={props.historyOpen} onSelect={() => run(props.onToggleHistory, false)} />
+      <PanelMenuItem label="常用命令" icon={Command} checked={props.commandOpen} onSelect={() => run(props.onToggleCommands, false)} />
       <div className="panel-menu-separator" role="separator" />
+      <PanelMenuItem label="新建连接" icon={Plus} onSelect={() => run(props.onNewConnection)} />
       <PanelMenuItem label="批量发送" icon={Send} onSelect={() => run(props.onSender)} />
       <PanelMenuItem label="本地 Shell" icon={SquareTerminal} onSelect={() => run(props.onShell)} />
       <PanelMenuItem label="传输记录" icon={ArrowLeftRight} onSelect={() => run(props.onTransfers)} />

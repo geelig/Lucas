@@ -125,12 +125,13 @@ function formatBytes(value: number) {
 const styles = `
 .resource-panel {
   --resource-accent: var(--mint, #0a84ff);
-  width: 304px;
-  flex: 0 0 304px;
+  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   margin: 6px 10px 10px 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   overflow: hidden;
   color: var(--text, #f5f5f7);
   background: color-mix(in srgb, var(--surface, #1c1c1e) 94%, transparent);
@@ -139,6 +140,7 @@ const styles = `
   box-shadow: 0 12px 36px rgba(0,0,0,.12);
 }
 .resource-panel *, .resource-panel *::before { box-sizing: border-box; }
+.resource-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .resource-header { display: flex; align-items: center; gap: 10px; padding: 14px 14px 11px; }
 .resource-heading-icon { width: 30px; height: 30px; display: grid; place-items: center; flex: none; color: var(--resource-accent); border: 1px solid color-mix(in srgb, var(--resource-accent) 16%, transparent); border-radius: 9px; background: color-mix(in srgb, var(--resource-accent) 8%, transparent); }
 .resource-heading { flex: 1; min-width: 0; }
@@ -223,7 +225,7 @@ const styles = `
 .resource-empty strong { font-size: 13px; }
 .resource-empty p { max-width: 205px; margin: 8px 0 0; color: var(--muted, #9898a0); font-size: 10px; line-height: 1.65; }
 .resource-panel button:focus-visible { outline: 2px solid var(--resource-accent); outline-offset: 2px; }
-@media (max-width: 1100px) { .resource-panel { width: 280px; flex-basis: 280px; } }
+@media (max-width: 1100px) { .resource-panel { width: 100%; flex-basis: auto; } }
 @media (prefers-reduced-motion: reduce) { .resource-card { transition: none; } }
 `;
 
@@ -259,6 +261,7 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onC
   return (
     <aside className="resource-panel" aria-label="会话资源管理器">
       <style>{styles}</style>
+      <div className="resource-main">
       <header className="resource-header">
         <div className="resource-heading-icon"><MonitorUp size={18} strokeWidth={1.8} /></div>
         <div className="resource-heading"><span>LIVE RESOURCES</span><h2>资源管理器</h2></div>
@@ -378,6 +381,7 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onC
         </div>
       )}
       <HorizontalScrollbar target={resourceList} targetId="resource-session-list" label="横向查看资源内容" refreshKey={sessions.length} />
+      </div>
       {showHistory && <ResourceHistory onSendCommand={onSendCommand} />}
     </aside>
   );

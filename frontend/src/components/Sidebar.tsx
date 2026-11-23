@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Box, ChevronDown, ChevronRight, CirclePlus, Copy, Edit3, FolderPlus, Plus, ScanSearch, Search, Settings, Trash2, X } from 'lucide-react';
 import type { Group, Profile, Protocol, Session } from '../types';
-import { protocolInfo } from '../utils';
+import { displayAddress, protocolInfo } from '../utils';
 import { FinderFolder } from './FinderFolder';
 import { SystemIcon } from './SystemIcon';
 import { HorizontalScrollbar } from './HorizontalScrollbar';
@@ -90,7 +90,7 @@ export function Sidebar(props: Props) {
   >
     <button className="profile-open" onClick={() => props.onOpen(profile)} title={`连接到 ${profile.name}；右键编辑`}>
       <span className="protocol-gem" style={{ '--profile-color': profile.color || protocolInfo[profile.protocol].color } as React.CSSProperties}><SystemIcon os={props.systemIcons ? profile.os || sessions.find((item) => item.profileId === profile.id && item.os)?.os : ''} protocol={profile.protocol} size={15} /></span>
-      <span className="profile-copy"><strong>{profile.name}</strong></span>
+      <span className="profile-copy"><strong>{profile.name}</strong><small>{displayAddress(profile)}</small></span>
       {hasActive(profile.id) && <span className="live-dot" title="会话已连接" />}
     </button>
   </div>;

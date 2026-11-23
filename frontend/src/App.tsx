@@ -664,7 +664,7 @@ export default function App() {
           {fileContent}
           <ResizeHandle onDragging={setResizing} reverse axis={preferences.filePanelDock === 'bottom' ? 'y' : 'x'} value={preferences.filePanelDock === 'bottom' ? preferences.fileBottomHeight : preferences.fileWidth} min={180} max={560} label="调整文件面板" onChange={(size) => setPreferences((value) => preferences.filePanelDock === 'bottom' ? { ...value, fileBottomHeight: size } : { ...value, fileWidth: size })} />
         </div>}
-        {preferences.resourcePanelOpen && <div className="resource-shell" style={{ width: preferences.resourceWidth }}>
+        {preferences.resourcePanelOpen && <div className="resource-shell" style={{ width: preferences.resourceWidth + (preferences.historyPanelEnabled ? 220 : 0) }}>
                   <ResourcePanel
           sessions={snapshot.sessions.filter((session) => session.state !== 'closed')}
           activeId={activeSession?.id}
@@ -770,6 +770,7 @@ export default function App() {
       onToggleHistory={() => setPreferences((value) => ({ ...value, historyPanelEnabled: !value.historyPanelEnabled }))}
       onToggleCommands={() => setPreferences((value) => ({ ...value, commandPanelOpen: !value.commandPanelOpen }))}
       onOpenSettings={() => setShowSettings(true)} onSender={() => setShowCommand(true)}
+      onNewConnection={() => setProfileEditor({})}
       onShell={() => setProfileEditor({ protocol: 'local' })} onTransfers={() => setShowTransfers(true)}
       onClose={() => setShowPanelMenu(false)}
     />}
