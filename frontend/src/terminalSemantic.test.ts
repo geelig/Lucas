@@ -61,6 +61,18 @@ describe('semantic terminal colors', () => {
     expect(colorizePlainLine(clear)).toBe(clear);
   });
 
+  it('preserves carriage-return and erase controls during prompt redraws', () => {
+    const input = '\r\x1b[K[renew@beifen ~]$ clear';
+    expect(colorizePlainLine(input)).toBe(input);
+  });
+
+  it('colors CRLF listings without dropping their line endings', () => {
+    const result = colorizePlainLine('-rw-rw-r-- 1 tomcat tomcat 107 Aug 5 2021 token\r');
+    expect(result).toContain('\x1b[38;2;99;160;238mr');
+    expect(result).toContain('\x1b[38;2;192;136;255mtomcat');
+    expect(result.endsWith('\r')).toBe(true);
+  });
+
   it('handles lines split across packets', () => {
     const stream = new SemanticTerminalStream(() => true);
     expect(stream.push(bytes('drwxrwxr-x 7 renew'))).toEqual(new Uint8Array());

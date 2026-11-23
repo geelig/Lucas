@@ -79,12 +79,12 @@ describe('LineTimestamp', () => {
     expect(plain(formatter.apply(bytes('\x1b[?2004h[renew@beifen ~]$ ')))).toContain('[12:34:56] [renew@beifen ~]$ ');
   });
 
-  it('timestamps a prompt that redraws after clearing the current line', () => {
+  it('timestamps a redrawn prompt without removing its editing controls', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     formatter.apply(bytes('[renew@beifen ~]$ '));
     const output = decode(formatter.apply(bytes('\r\x1b[K[renew@beifen ~]$ ')));
+    expect(output).toMatch(/^\r\x1b\[K\x1b\[38;2;249;38;114m\[12:34:56\]/);
     expect(output.match(/\[12:34:56\]/g)).toHaveLength(1);
-    expect(output).toContain('\x1b[38;2;249;38;114m[12:34:56]');
   });
 
   it('timestamps the first prompt after a clear-screen sequence', () => {

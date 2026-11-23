@@ -14,7 +14,7 @@ import { ConfirmDialog, IconButton, Toasts, type ToastItem } from './components/
 import { ResourcePanel, type ResourceMetrics } from './components/ResourcePanel';
 import { FinderFolder } from './components/FinderFolder';
 import { ResizeHandle } from './components/ResizeHandle';
-import { findHighRiskCommand } from './terminalInputGuard';
+import { DEFAULT_HIGH_RISK_RULES, findHighRiskCommand } from './terminalInputGuard';
 import { PanelMenu } from './components/PanelMenu';
 import { HistoryDialog } from './components/HistoryDialog';
 import { TransfersDialog } from './components/TransfersDialog';
@@ -44,6 +44,7 @@ const defaultPreferences: Preferences = {
   highContrastFiles: true,
   pasteWarning: true,
   commandGuard: true,
+  commandRules: DEFAULT_HIGH_RISK_RULES,
   defaultShell: '/bin/zsh',
   defaultDirectory: '~',
   defaultSSHPort: 22,
@@ -692,7 +693,7 @@ export default function App() {
       onSavedChange={setSavedCommands}
       onClose={() => setShowCommand(false)}
       onSend={async (command, ids) => {
-        if (preferences.commandGuard && findHighRiskCommand(command)) {
+        if (preferences.commandGuard && findHighRiskCommand(command, preferences.commandRules)) {
           notify('高风险命令已拦截，未发送到任何会话', 'error');
           return;
         }
@@ -728,7 +729,7 @@ export default function App() {
     />}
     {showHistory && <HistoryDialog onClose={() => setShowHistory(false)} onSend={(command) => {
       if (!activeSession) { notify('请先打开一个终端会话', 'info'); return; }
-      if (preferences.commandGuard && findHighRiskCommand(command)) { notify('高风险命令已拦截', 'error'); return; }
+      if (preferences.commandGuard && findHighRiskCommand(command, preferences.commandRules)) { notify('高风险命令已拦截', 'error'); return; }
       void backend.write(activeSession.id, `${command}\r`);
     }} />}
     {showTransfers && <TransfersDialog transfers={transfers} onCancel={(id) => void backend.cancelTransfer(id)} onClose={() => setShowTransfers(false)} />}

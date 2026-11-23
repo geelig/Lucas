@@ -37,10 +37,18 @@ export function colorizePlainLine(line: string): string {
   if (!line) return line;
   // Never drop clear/home controls: `clear` depends on them.
   if (/\x1b\[(?:[23]?J|H|f)/.test(line)) return line;
-  const plain = stripControls(line);
+  const original = line;
+  const suffix = line.endsWith('\r') ? '\r' : '';
+  const core = suffix ? line.slice(0, -1) : line;
+  const prefix = core.match(/^(?:\r|\x1b\[[0-9;?]*[ -\/]*[@-~])*/)?.[0] ?? '';
+  const content = core.slice(prefix.length);
+  // Cursor controls embedded in a redraw must never be discarded. Prefix
+  // controls are retained and the visible content is colored independently.
+  if (/\r|\x1b/.test(content.replace(/\x1b\[[0-9;]*m/g, ''))) return original;
+  const plain = stripControls(content);
   // A coloured filename must not leave the rest of an ls row white. Other
   // kinds of coloured output keep the server's original styling.
-  if (/\x1b\[[0-9;]*m/.test(line) && !listingPattern.test(plain)) return line;
+  if (/\x1b\[[0-9;]*m/.test(core) && !listingPattern.test(plain)) return original;
   line = plain;
 
   const listing = line.match(listingPattern);
@@ -49,25 +57,25 @@ export function colorizePlainLine(line: string): string {
     const directory = permissions.startsWith('d');
     const link = permissions.startsWith('l');
     const archive = /\.(?:tar|tar\.gz|tgz|zip|gz|bz2|xz|7z|dmg|pkg|iso)$/i.test(name);
-    return indent
+    return prefix + indent
       + colorizePermissionBits(permissions) + ' ' + links + ' '
       + color(92, owner, 'owner') + ' ' + color(92, group, 'group') + ' '
       + color(95, size, 'size') + ' ' + color(93, month, 'date') + ' '
       + color(94, day, 'dateDay') + ' ' + color(95, year, 'dateYear') + ' '
-      + color(link ? 96 : directory ? 94 : archive ? 91 : 97, name, 'fileName');
+      + color(link ? 96 : directory ? 94 : archive ? 91 : 97, name, 'fileName') + suffix;
   }
 
   const prompt = line.match(/^(\s*)(?:\[)?([\w.-]+)@([\w.-]+)([^$#]*)([$#])(\]?)(\s*)$/);
   if (prompt) {
     const [, indent, user, host, directory, symbol, bracket, trailing] = prompt;
-    return indent + color(92, user, 'promptUser') + '@' + color(96, host, 'promptHost') + color(93, directory, 'promptPath') + color(93, symbol + bracket, 'promptPath') + trailing;
+    return prefix + indent + color(92, user, 'promptUser') + '@' + color(96, host, 'promptHost') + color(93, directory, 'promptPath') + color(93, symbol + bracket, 'promptPath') + trailing + suffix;
   }
 
   let output = line.replace(/\b(?:Last\s+)?login:/i, (value) => color(94, value));
   output = output.replace(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\d{4}\b/, (value) => color(95, value));
   output = output.replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, (value) => color(92, value));
   output = output.replace(/\bhttps?:\/\/[^\s]+/g, (value) => color(96, value));
-  return output;
+  return prefix + output + suffix;
 }
 
 /** Streaming semantic colors for servers that emit plain, uncoloured text. */

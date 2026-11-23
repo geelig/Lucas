@@ -3,6 +3,7 @@ import { Terminal } from '@xterm/xterm';
 import { colorizePlainLine } from './terminalSemantic';
 import { LineTimestamp } from './terminalStream';
 import { remainingPacketBytes } from './terminalReplay';
+import { SemanticTerminalStream } from './terminalSemantic';
 
 const waitWrite = (terminal: Terminal, value: string) => new Promise<void>((resolve) => terminal.write(value, resolve));
 
@@ -67,6 +68,31 @@ describe('xterm color buffer', () => {
     expect(output.match(/renew@beifen/g)).toHaveLength(1);
     expect(output).toContain('[12:34:56] [renew@beifen ~]$');
     expect(output).not.toContain('beifen ~]$ beifen');
+    terminal.dispose();
+  });
+
+  it('keeps clear input intact and timestamps only the new prompt after clear', async () => {
+    const terminal = new Terminal({ cols: 80, rows: 4 });
+    const formatter = new LineTimestamp(() => true, () => new Date('2026-11-20T12:34:56'));
+    const semantic = new SemanticTerminalStream(() => true);
+    const bytes = (value: string) => new TextEncoder().encode(value);
+    const write = async (value: string) => {
+      const colored = semantic.push(bytes(value));
+      if (colored.length) await waitWrite(terminal, new TextDecoder().decode(formatter.apply(colored)));
+      if (semantic.hasPending) {
+        const flushed = semantic.flush();
+        if (flushed.length) await waitWrite(terminal, new TextDecoder().decode(formatter.apply(flushed)));
+      }
+    };
+    await write('[renew@beifen ~]$ ');
+    for (const frame of ['c', 'cl', 'cle', 'clea', 'clear']) {
+      await write(`\r\x1b[K[renew@beifen ~]$ ${frame}`);
+      terminal.resize(frame.length % 2 ? 45 : 100, 4);
+    }
+    expect(terminal.buffer.active.getLine(0)?.translateToString(true).trimEnd()).toBe('[12:34:56] [renew@beifen ~]$ clear');
+    await write('\r\n\x1b[H\x1b[2J\x1b[3J[renew@beifen ~]$ ');
+    expect(terminal.buffer.active.getLine(0)?.translateToString(true).trimEnd()).toBe('[12:34:56] [renew@beifen ~]$');
+    expect(terminal.buffer.active.getLine(0)?.getCell(0)?.getFgColor()).toBe(0xf92672);
     terminal.dispose();
   });
 });

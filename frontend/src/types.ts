@@ -109,6 +109,7 @@ export interface Preferences {
   highContrastFiles: boolean;
   pasteWarning: boolean;
   commandGuard: boolean;
+  commandRules: string;
   defaultShell: string;
   defaultDirectory: string;
   defaultSSHPort: number;

@@ -56,7 +56,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     if (preferencesRef.current.commandGuard) {
       const end = data.search(/[\r\n]/);
       const candidate = end >= 0 ? inputBuffer.current + data.slice(0, end) : data;
-      const dangerous = findHighRiskCommand(data) || findHighRiskCommand(candidate);
+      const dangerous = findHighRiskCommand(data, preferencesRef.current.commandRules) || findHighRiskCommand(candidate, preferencesRef.current.commandRules);
       if (dangerous) {
         inputBuffer.current = '';
         setGuardWarning(dangerous);
@@ -209,7 +209,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     event.preventDefault(); event.stopPropagation(); inputHandlerRef.current(value);
   }}>
     {pendingPaste && <Modal title="确认多行粘贴" subtitle={`${pendingPaste.split(/\r\n|\r|\n/).length} 行内容将发送到当前终端。`} onClose={() => setPendingPaste('')} size="medium" footer={<><button className="button secondary" onClick={() => setPendingPaste('')}>取消</button><button className="button primary" onClick={() => { const value = pendingPaste; setPendingPaste(''); value.split(/\r\n|\r|\n/).filter((line) => line.trim()).forEach((line) => addHistory(line, session.name)); void backend.write(session.id, value); }}>确认粘贴</button></>}><pre className="paste-preview">{pendingPaste.slice(0, 2000)}</pre></Modal>}
-    {guardWarning && <Modal title="高风险命令已拦截" subtitle="该命令没有发送到终端。请确认影响后再使用其他安全方式。" onClose={() => setGuardWarning('')} size="small" footer={<button className="button primary" onClick={() => setGuardWarning('')}>知道了</button>}><div className="blocked-command"><code>{guardWarning}</code><p>rm、mv、dd、关机及其他高风险操作默认禁止执行。可在偏好设置中调整命令保护。</p></div></Modal>}
+    {guardWarning && <Modal title="高风险命令已拦截" subtitle="该命令没有发送到终端。请确认影响后再使用其他安全方式。" onClose={() => setGuardWarning('')} size="small" footer={<button className="button primary" onClick={() => setGuardWarning('')}>知道了</button>}><div className="blocked-command"><code>{guardWarning}</code><p>命令命中了当前高风险规则，可在偏好设置中修改规则。</p></div></Modal>}
     <div className="terminal-host" ref={host} />
     {zmodemNote && <div className="zmodem-status"><span>{zmodemNote}</span>{zmodemPath && <button className="zmodem-reveal" onClick={() => void backend.revealInFinder(zmodemPath)}>在 Finder 中显示</button>}<button aria-label="关闭传输提示" onClick={() => { setZmodemNote(''); setZmodemPath(''); }}><X size={13} /></button></div>}
     {searchOpen && <div className="terminal-search" onMouseDown={(event) => event.stopPropagation()}>
