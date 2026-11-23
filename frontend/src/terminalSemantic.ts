@@ -1,10 +1,15 @@
 const encoder = new TextEncoder();
+import { colorForRole } from './appearance';
 
 const palette: Record<number, string> = { 91: '#f92672', 92: '#a6e22e', 93: '#e6db74', 94: '#819aff', 95: '#ae81ff', 96: '#66d9ef', 97: '#f8f8f2' };
-const color = (code: number, value: string) => {
-  const hex = palette[code] || '#f8f8f2';
+const rgbColor = (hex: string, value: string) => {
   const rgb = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
   return `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m${value}\x1b[0m`;
+};
+const color = (code: number, value: string, role?: Parameters<typeof colorForRole>[0]) => {
+  if (role) return rgbColor(colorForRole(role), value);
+  const hex = palette[code] || '#f8f8f2';
+  return rgbColor(hex, value);
 };
 const stripControls = (value: string) => value
   .replace(/\x1b\][^\x07]*(?:\x07|\x1b\\)/g, '')
@@ -27,16 +32,16 @@ export function colorizePlainLine(line: string): string {
     const link = permissions.startsWith('l');
     const archive = /\.(?:tar|tar\.gz|tgz|zip|gz|bz2|xz|7z|dmg|pkg|iso)$/i.test(name);
     return indent
-      + color(link ? 96 : directory ? 94 : 91, permissions) + ' ' + links + ' '
-      + color(92, owner) + ' ' + color(92, group) + ' '
-      + color(95, size) + ' ' + color(93, date) + ' '
-      + color(link ? 96 : directory ? 94 : archive ? 91 : 97, name);
+      + color(link ? 96 : directory ? 94 : 91, permissions, 'permission') + ' ' + links + ' '
+      + color(92, owner, 'owner') + ' ' + color(92, group, 'group') + ' '
+      + color(95, size, 'size') + ' ' + color(93, date, 'date') + ' '
+      + color(link ? 96 : directory ? 94 : archive ? 91 : 97, name, 'fileName');
   }
 
   const prompt = line.match(/^(\s*)(?:\[)?([\w.-]+)@([\w.-]+)([^$#]*)([$#])(\]?)(\s*)$/);
   if (prompt) {
     const [, indent, user, host, directory, symbol, bracket, trailing] = prompt;
-    return indent + color(92, user) + '@' + color(96, host) + color(93, directory) + color(93, symbol + bracket) + trailing;
+    return indent + color(92, user, 'promptUser') + '@' + color(96, host, 'promptHost') + color(93, directory, 'promptPath') + color(93, symbol + bracket, 'promptPath') + trailing;
   }
 
   let output = line.replace(/\b(?:Last\s+)?login:/i, (value) => color(94, value));

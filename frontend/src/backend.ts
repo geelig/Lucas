@@ -96,6 +96,7 @@ export const backend = {
   writeBinary: (id: string, data: string) => App.WriteBinary(id, data),
   saveBinaryFile: (name: string, data: string) => App.SaveBinaryFile(name, data),
   getOutput: (id: string) => App.GetOutput(id),
+  saveTextFile: (name: string, content: string) => App.SaveTextFile(name, content),
   resize: (id: string, cols: number, rows: number) => App.Resize(id, cols, rows),
   closeSession: (id: string) => App.CloseSession(id),
   async listFiles(id: string, path: string) {

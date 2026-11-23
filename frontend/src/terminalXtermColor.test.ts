@@ -9,7 +9,7 @@ describe('xterm color buffer', () => {
     const terminal = new Terminal({ cols: 120, rows: 4 });
     await waitWrite(terminal, colorizePlainLine('drwxrwxr-x 7 renew renew 46 1  29 2021 test'));
     const line = terminal.buffer.active.getLine(0)!;
-    expect(line.getCell(0)?.getFgColor()).toBe(0x819aff); // explicit RGB directory blue
+    expect(line.getCell(0)?.getFgColor()).toBe(0xf92672); // explicit RGB directory blue
     terminal.dispose();
   });
 

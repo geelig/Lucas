@@ -1,5 +1,11 @@
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+import { colorForRole } from './appearance';
+
+function colorText(hex: string, value: string): string {
+  const rgb = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
+  return `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m${value}\x1b[39m`;
+}
 
 function hasVisibleText(data: Uint8Array): boolean {
   for (let index = 0; index < data.length; index += 1) {
@@ -53,7 +59,7 @@ export class LineTimestamp {
         if (marker) {
           if (marker.start > index) chunks.push(data.subarray(index, marker.start));
           index = marker.end;
-          chunks.push(encoder.encode(`\x1b[91m[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]\x1b[39m `));
+          chunks.push(encoder.encode(colorText(colorForRole('currentTimestamp'), `[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]`) + ' '));
           this.lineStart = false;
           continue;
         }
@@ -61,8 +67,8 @@ export class LineTimestamp {
           chunks.push(data.subarray(index));
           break;
         }
-        const color = isPromptAt(data, index) ? 91 : 37;
-        chunks.push(encoder.encode(`\x1b[${color}m[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]\x1b[39m `));
+        const role = isPromptAt(data, index) ? 'currentTimestamp' : 'historyTimestamp';
+        chunks.push(encoder.encode(colorText(colorForRole(role), `[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]`) + ' '));
         this.lineStart = false;
       }
       const byte = data[index];

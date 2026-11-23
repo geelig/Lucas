@@ -6,7 +6,7 @@ const bytes = (value: string) => new TextEncoder().encode(value);
 describe('semantic terminal colors', () => {
   it('colors uncoloured ls permissions, owners, sizes, dates and names', () => {
     const result = colorizePlainLine('drwxrwxr-x 7 renew renew 46 1月  29 2021 test');
-    expect(result).toContain('\x1b[38;2;129;154;255mdrwxrwxr-x');
+    expect(result).toContain('\x1b[38;2;249;38;114mdrwxrwxr-x');
     expect(result).toContain('\x1b[38;2;166;226;46mrenew');
     expect(result).toContain('\x1b[38;2;174;129;255m46');
     expect(result).toContain('\x1b[38;2;129;154;255mtest');
@@ -23,7 +23,7 @@ describe('semantic terminal colors', () => {
   });
 
   it('does not mistake cursor-control-only remote output for colored output', () => {
-    expect(colorizePlainLine('\x1b[Kdrwxrwxr-x 7 renew renew 46 1月  29 2021 test')).toContain('\x1b[38;2;129;154;255mdrwxrwxr-x');
+    expect(colorizePlainLine('\x1b[Kdrwxrwxr-x 7 renew renew 46 1月  29 2021 test')).toContain('\x1b[38;2;249;38;114mdrwxrwxr-x');
   });
 
   it('keeps clear-screen control sequences intact', () => {

@@ -10,6 +10,7 @@ import { IconButton } from './UI';
 import { Modal } from './UI';
 import { LineTimestamp } from '../terminalStream';
 import { createZmodemHandler } from '../zmodem';
+import { colorForRole } from '../appearance';
 import { ClipboardGetText, ClipboardSetText } from '../../wailsjs/runtime/runtime';
 import { findHighRiskCommand, isMultiLinePaste } from '../terminalInputGuard';
 import { addHistory } from '../commandHistory';
@@ -28,7 +29,7 @@ const windtermTheme = {
   black: '#333333', red: '#c4265e', green: '#86b42b', yellow: '#d0a500', blue: '#3465a4', magenta: '#8c6bc8', cyan: '#56adbc', white: '#e3e3dd',
   brightBlack: '#666666', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#9e862f', brightBlue: '#819aff', brightMagenta: '#ae81ff', brightCyan: '#66d9ef', brightWhite: '#f8f8f2',
 };
-const paletteFor = (preferences: Preferences) => preferences.terminalPalette === 'windterm' ? windtermTheme : terminalThemes[preferences.theme];
+const paletteFor = (preferences: Preferences) => ({ ...(preferences.terminalPalette === 'windterm' ? windtermTheme : terminalThemes[preferences.theme]), background: colorForRole('background'), foreground: colorForRole('foreground') });
 
 interface Props { session: Session; preferences: Preferences; active: boolean; onActivate: () => void; onReconnect: () => void }
 

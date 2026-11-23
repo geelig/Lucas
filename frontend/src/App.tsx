@@ -18,6 +18,8 @@ import { findHighRiskCommand } from './terminalInputGuard';
 import { PanelMenu } from './components/PanelMenu';
 import { HistoryDialog } from './components/HistoryDialog';
 import { TransfersDialog } from './components/TransfersDialog';
+import { AppearanceStudio } from './components/AppearanceStudio';
+import { apply as applyAppearance, load as loadAppearance } from './appearance';
 import { addHistory } from './commandHistory';
 
 const emptySnapshot: Snapshot = { profiles: [], groups: [], sessions: [] };
@@ -114,6 +116,7 @@ export default function App() {
   const [showPanelMenu, setShowPanelMenu] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showTransfers, setShowTransfers] = useState(false);
+  const [showAppearance, setShowAppearance] = useState(false);
   const [resourceMetrics, setResourceMetrics] = useState<ResourceMetrics>();
   const [metricsReload, setMetricsReload] = useState(0);
   const [resizing, setResizing] = useState(false);
@@ -147,6 +150,7 @@ export default function App() {
   }, [notify]);
 
   useEffect(() => { void loadState(); }, [loadState]);
+  useEffect(() => { applyAppearance(loadAppearance()); }, []);
 
   useEffect(() => onSessionState((incoming) => {
     if (!incoming.id) return;
@@ -678,7 +682,8 @@ export default function App() {
       onClose={() => setDeleteRequest(undefined)}
       onConfirm={() => void deleteConfirmed()}
     />}
-    {showSettings && <SettingsDialog preferences={preferences} onChange={setPreferences} onClose={() => setShowSettings(false)} onImport={() => { setShowSettings(false); setShowImport(true); }} onExport={() => { setShowSettings(false); void exportData(); }} />}
+    {showSettings && <SettingsDialog preferences={preferences} onChange={setPreferences} onClose={() => setShowSettings(false)} onImport={() => { setShowSettings(false); setShowImport(true); }} onExport={() => { setShowSettings(false); void exportData(); }} onCustomize={() => { setShowSettings(false); setShowAppearance(true); }} />}
+    {showAppearance && <AppearanceStudio preferences={preferences} onChange={setPreferences} onClose={() => setShowAppearance(false)} />}
     {showImport && <ImportDialog onImport={importData} onClose={() => setShowImport(false)} />}
     {showCommand && <CommandDialog
       sessions={snapshot.sessions}

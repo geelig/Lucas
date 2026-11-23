@@ -143,6 +143,17 @@ func (a *App) SaveBinaryFile(name, data string) (string, error) {
 	}
 	return path, nil
 }
+
+func (a *App) SaveTextFile(name, content string) (string, error) {
+	path, err := a.PickSavePath(name)
+	if err != nil || path == "" {
+		return "", err
+	}
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		return "", err
+	}
+	return path, nil
+}
 func (a *App) Resize(id string, cols, rows int) error { return a.sessions.Resize(id, cols, rows) }
 func (a *App) CloseSession(id string) error           { return a.sessions.Close(id) }
 func (a *App) AnswerPrompt(id, answer string) error   { return a.prompts.Answer(id, answer) }

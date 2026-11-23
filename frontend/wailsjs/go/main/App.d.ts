@@ -70,6 +70,8 @@ export function SaveGroup(arg1:store.Group):Promise<void>;
 
 export function SaveProfile(arg1:store.Profile):Promise<void>;
 
+export function SaveTextFile(arg1:string,arg2:string):Promise<string>;
+
 export function SetGroupOrder(arg1:Array<string>):Promise<void>;
 
 export function SetRecording(arg1:string,arg2:boolean):Promise<void>;
