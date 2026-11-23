@@ -36,3 +36,8 @@
 .file-shell.dock-left { border-right: 1px solid var(--line) !important; }
 .file-shell.dock-right { border-left: 1px solid var(--line) !important; }
 .file-shell.dock-bottom { border-top: 1px solid var(--line) !important; }
+.app-status-bar { width: 100%; flex: none; }
+.status-brand-mark { display: inline-flex; width: 22px; height: 22px; flex: none; background: none; box-shadow: none; border-radius: 0; }
+.status-brand-mark svg { display: block; }
+.brand-bar .brand-center { grid-column: 2; }
+.brand-bar .brand-actions { grid-column: 3; }

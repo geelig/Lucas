@@ -21,6 +21,7 @@ import { TransfersDialog } from './components/TransfersDialog';
 import { AppearanceStudio } from './components/AppearanceStudio';
 import { apply as applyAppearance, load as loadAppearance } from './appearance';
 import { addHistory } from './commandHistory';
+import { HamelLogo } from './components/HamelLogo';
 
 const emptySnapshot: Snapshot = { profiles: [], groups: [], sessions: [] };
 const defaultPreferences: Preferences = {
@@ -204,6 +205,7 @@ export default function App() {
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
   const activeSession = snapshot.sessions.find((session) => session.id === activeTab?.activeSessionId);
   const activeProfile = snapshot.profiles.find((profile) => profile.id === activeSession?.profileId);
+  const activeStatusText = !activeSession ? '未连接' : ({ connected: '终端就绪', connecting: '正在连接', disconnected: '已断开', error: '连接异常', closed: '已关闭' } as const)[activeSession.state];
   const sendActiveCommand = useCallback(async (command: string): Promise<boolean> => {
     if (!activeSession) { notify('请先打开一个终端会话', 'info'); return false; }
     if (preferences.commandGuard && findHighRiskCommand(command, preferences.commandRules)) { notify('高风险命令已拦截', 'error'); return false; }
@@ -615,10 +617,6 @@ export default function App() {
 
   return <div className={shellClass}>
     <header className="brand-bar">
-      <div className="brand">
-        <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
-        <strong>HAMEL</strong><span className="brand-divider" /><span className="brand-product">连接工作站</span>
-      </div>
       <div className="brand-center">
         <span className={`sync-indicator ${refreshing ? 'busy' : ''}`}><i />{loading ? '正在读取本地配置' : `${snapshot.profiles.length} 个连接 · 本地就绪`}</span>
       </div>
@@ -668,8 +666,6 @@ export default function App() {
           onCloseSession={closeSession}
           onCommand={() => setShowCommand(true)}
           onToggleFiles={toggleFilePanel}
-          onRecording={() => void toggleRecording()}
-          onFullscreen={fullscreen}
           savedCommands={savedCommands}
           onSavedChange={setSavedCommands}
           onSendCommand={sendActiveCommand}
@@ -691,6 +687,8 @@ export default function App() {
           }}
           onCloseSession={closeSession}
           metrics={resourceMetrics}
+          showHistory={preferences.historyPanelEnabled}
+          onSendCommand={sendActiveCommand}
           onRefreshMetrics={() => setMetricsReload((value) => value + 1)}
           onTerminateProcess={(pid) => {
             if (!activeSession) return;
@@ -704,6 +702,7 @@ export default function App() {
         </div>}
       </div>
     </div>
+    <footer className="workspace-status app-status-bar"><div><span className="status-brand-mark"><HamelLogo size={22} /></span><span className={`status-pill ${activeSession?.state || 'closed'}`}><i />{activeSession?.state || 'offline'}</span>{activeSession && <><span>{activeSession.protocol.toUpperCase()}</span><span>UTF-8</span></>}</div><div>{activeSession?.recording && <button className="status-recording" onClick={() => void toggleRecording()}><i />正在录制 · 点击停止</button>}<span>{activeStatusText}</span></div></footer>
 
     {profileEditor && <ProfileDialog
       profile={profileEditor.profile}

@@ -3,6 +3,7 @@ import { Activity, ArrowDown, ArrowUp, Clock3, Disc3, Folder, Link2, MonitorUp, 
 import type { Protocol, Session, SessionState } from '../types';
 import { SystemIcon } from './SystemIcon';
 import { HorizontalScrollbar } from './HorizontalScrollbar';
+import { ResourceHistory } from './ResourceHistory';
 
 export interface ProcessInfo {
   pid: number;
@@ -33,6 +34,8 @@ export interface ResourcePanelProps {
   metrics?: ResourceMetrics;
   onRefreshMetrics?: () => void;
   onTerminateProcess?: (pid: number) => void;
+  showHistory?: boolean;
+  onSendCommand?: (command: string) => Promise<boolean>;
 }
 
 // These fields are supplied by newer backends without changing the current Session contract.
@@ -224,7 +227,7 @@ const styles = `
 @media (prefers-reduced-motion: reduce) { .resource-card { transition: none; } }
 `;
 
-export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onClose, metrics, onRefreshMetrics, onTerminateProcess }: ResourcePanelProps) {
+export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onClose, metrics, onRefreshMetrics, onTerminateProcess, showHistory = false, onSendCommand = async () => false }: ResourcePanelProps) {
   const resourceList = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => Date.now());
   const [query, setQuery] = useState('');
@@ -375,6 +378,7 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onC
         </div>
       )}
       <HorizontalScrollbar target={resourceList} targetId="resource-session-list" label="横向查看资源内容" refreshKey={sessions.length} />
+      {showHistory && <ResourceHistory onSendCommand={onSendCommand} />}
     </aside>
   );
 }

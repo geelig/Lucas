@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Columns2, Command, Files, Maximize2, MoreHorizontal, PanelBottom, Plus, Rows2, Search, Square, X } from 'lucide-react';
+import { Columns2, Command, Files, MoreHorizontal, PanelBottom, Plus, Rows2, Search, Square, X } from 'lucide-react';
 import type { Preferences, Profile, SavedCommand, Session, WorkTab } from '../types';
 import { protocolInfo } from '../utils';
 import { TerminalView, type TerminalHandle } from './TerminalView';
@@ -12,8 +12,7 @@ interface Props {
   onTab: (id: string) => void; onCloseTab: (id: string) => void; onCloseOthers: (id: string) => void; onCloseAll: () => void;
   onNew: () => void; onOpen: (profile: Profile) => void; onNewProtocol: (protocol: Profile['protocol']) => void;
   onSplit: (direction: WorkTab['split']) => void; onActiveSession: (tabId: string, sessionId: string) => void;
-  onCloseSession: (sessionId: string) => void; onCommand: () => void; onToggleFiles: () => void; onRecording: () => void;
-  onFullscreen: () => void;
+  onCloseSession: (sessionId: string) => void; onCommand: () => void; onToggleFiles: () => void;
   savedCommands: SavedCommand[]; onSavedChange: (commands: SavedCommand[]) => void;
   onSendCommand: (command: string) => Promise<boolean>; onPreferencesChange: (preferences: Preferences) => void;
 }
@@ -60,7 +59,6 @@ export function Workspace(props: Props) {
       </div>)}
     </div>
     {activeSession && <CommandDock collapsed={!preferences.commandPanelOpen} preferences={preferences} onPreferencesChange={props.onPreferencesChange} savedCommands={props.savedCommands} onSavedChange={props.onSavedChange} onSend={props.onSendCommand} />}
-    <footer className="workspace-status"><div><span className={`status-pill ${activeSession?.state || 'closed'}`}><i />{activeSession?.state || 'offline'}</span>{activeSession && <><span>{activeSession.protocol.toUpperCase()}</span><span>UTF-8</span></>}</div><div>{activeSession?.recording && <button className="status-recording" onClick={props.onRecording}><i />正在录制 · 点击停止</button>}<span>终端就绪</span><IconButton label="全屏 (F11)" onClick={props.onFullscreen}><Maximize2 size={13} /></IconButton></div></footer>
     {tabMenu && <><button className="menu-dismiss" onClick={() => setTabMenu(undefined)} aria-label="关闭标签菜单" /><div className="context-menu" style={{ left: Math.min(tabMenu.x, window.innerWidth - 220), top: Math.min(tabMenu.y, window.innerHeight - 200) }}><button onClick={() => { props.onCloseTab(tabMenu.id); setTabMenu(undefined); }}><Square size={14} />关闭标签页</button><button onClick={() => { props.onCloseOthers(tabMenu.id); setTabMenu(undefined); }}><Columns2 size={14} />关闭其他标签页</button><button onClick={() => { props.onCloseAll(); setTabMenu(undefined); }}><X size={14} />关闭全部标签页</button></div></>}
   </main>;
 }

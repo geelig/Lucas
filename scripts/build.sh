@@ -8,6 +8,7 @@ cd frontend
 npm test
 npm run build
 cd "$ROOT"
+python3 scripts/generate_icon.py
 python3 scripts/collect_notices.py
 "$HOME/go/bin/wails" build -platform darwin/arm64
 

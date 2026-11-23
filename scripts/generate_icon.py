@@ -1,37 +1,35 @@
 #!/usr/bin/env python3
-"""Generate HAMEL's original icon; no external artwork is used."""
+"""Generate HAMEL's original, minimal macOS-style application icon."""
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = 1024
 img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-
-# Deep indigo glass tile.
 tile = Image.new("RGBA", img.size)
 pixels = tile.load()
 for y in range(SIZE):
+    t = y / SIZE
     for x in range(SIZE):
-        t = (x + y) / (2 * SIZE)
-        pixels[x, y] = (int(18 + 16*t), int(25 + 10*t), int(49 + 34*t), 255)
+        pixels[x, y] = (int(28 + 8*t), int(31 + 8*t), int(36 + 8*t), 255)
 mask = Image.new("L", img.size)
-ImageDraw.Draw(mask).rounded_rectangle((32, 32, 992, 992), radius=226, fill=255)
+ImageDraw.Draw(mask).rounded_rectangle((24, 24, 1000, 1000), radius=224, fill=255)
 img.paste(tile, (0, 0), mask)
+ImageDraw.Draw(img).rounded_rectangle((25, 25, 999, 999), radius=223, outline=(255, 255, 255, 32), width=2)
 
-# Soft aurora lighting, deliberately abstract rather than a terminal screenshot.
-glow = Image.new("RGBA", img.size)
-gd = ImageDraw.Draw(glow)
-gd.ellipse((60, 80, 620, 690), fill=(45, 226, 195, 112))
-gd.ellipse((490, 280, 990, 950), fill=(141, 111, 255, 130))
-glow = glow.filter(ImageFilter.GaussianBlur(120))
-img.alpha_composite(Image.composite(glow, Image.new("RGBA", img.size), mask))
-
-# Geometric H and a bright command cursor.
-draw = ImageDraw.Draw(img)
-draw.rounded_rectangle((238, 238, 340, 748), radius=48, fill=(244, 250, 255, 255))
-draw.rounded_rectangle((684, 238, 786, 748), radius=48, fill=(244, 250, 255, 255))
-draw.rounded_rectangle((302, 434, 722, 544), radius=48, fill=(244, 250, 255, 255))
-draw.rounded_rectangle((778, 748, 898, 788), radius=20, fill=(90, 242, 207, 255))
+# A single mint-to-blue gradient forms a crisp geometric H.
+gradient = Image.new("RGBA", img.size)
+gp = gradient.load()
+for x in range(SIZE):
+    t = x / SIZE
+    for y in range(SIZE):
+        gp[x, y] = (int(94 + (96-94)*t), int(234 + (165-234)*t), int(212 + (250-212)*t), 255)
+strokes = Image.new("L", img.size)
+draw = ImageDraw.Draw(strokes)
+draw.rounded_rectangle((270, 240, 354, 784), radius=42, fill=255)
+draw.rounded_rectangle((670, 240, 754, 784), radius=42, fill=255)
+draw.rounded_rectangle((312, 470, 712, 554), radius=42, fill=255)
+img.paste(gradient, (0, 0), strokes)
 
 out = ROOT / "build" / "appicon.png"
 out.parent.mkdir(parents=True, exist_ok=True)
