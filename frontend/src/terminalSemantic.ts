@@ -15,7 +15,8 @@ const stripControls = (value: string) => value
   .replace(/\x1b\][^\x07]*(?:\x07|\x1b\\)/g, '')
   .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '')
   .replace(/\x1b[()][0-2]/g, '');
-const listingPattern = /^(\s*)([bcdlps-][rwxstST-]{9})\s+(\d+)\s+(\S+)\s+(\S+)\s+(\d+)\s+((?:\d{1,2}月|\d{1,2}|[A-Za-z]{3}))\s+(\d{1,2})\s+(\d{4}|\d{1,2}:\d{2})\s+(.+)$/;
+// GNU ls may append SELinux '.', ACL '+', or extended-attribute '@'.
+const listingPattern = /^(\s*)([bcdlps-][rwxstST-]{9}[.@+]?)\s+(\d+)\s+(\S+)\s+(\S+)\s+(\d+)\s+((?:\d{1,2}月|\d{1,2}|[A-Za-z]{3}))\s+(\d{1,2})\s+(\d{4}|\d{1,2}:\d{2})\s+(.+)$/;
 
 function colorizePermissionBits(value: string): string {
   return [...value].map((character, index) => {

@@ -31,6 +31,16 @@ describe('semantic terminal colors', () => {
     expect(result).not.toContain('\x1b[01;34m');
   });
 
+  it('colors the actual SELinux permission suffix emitted by the server', () => {
+    const result = colorizePlainLine('drwx------. 12 renew renew 4096 6月  26 11:13 \x1b[0m\x1b[38;5;27m.\x1b[0m');
+    expect(result).toContain('\x1b[38;2;199;108;238md');
+    expect(result.match(/\x1b\[38;2;192;136;255mrenew/g)).toHaveLength(2);
+    expect(result).toContain('\x1b[38;2;192;136;255m4096');
+    expect(result).toContain('\x1b[38;2;158;233;0m6月');
+    expect(result).toContain('\x1b[38;2;99;160;238m26');
+    expect(result).toContain('\x1b[38;2;192;136;255m11:13');
+  });
+
   it('accepts numeric months from non-Chinese locales', () => {
     expect(colorizePlainLine('-rw-r--r-- 1 root root 394 11  10 2021 l.pub')).toContain('\x1b[38;2;158;233;0m-');
   });
