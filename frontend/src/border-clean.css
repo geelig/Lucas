@@ -28,3 +28,5 @@
 .resource-list .resource-process-columns, .resource-list .resource-process-row { width: max-content; min-width: 100%; grid-template-columns: minmax(max-content, 1fr) 38px 38px 34px; }
 .resource-list .resource-peer { grid-template-columns: max-content max-content; }
 .resource-list .resource-metrics { grid-template-columns: repeat(2, max-content); }
+.file-follow-button { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; white-space: nowrap; }
+.file-follow-button.selected { color: var(--mint); background: color-mix(in srgb, var(--mint) 12%, transparent); }

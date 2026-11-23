@@ -7,6 +7,11 @@ export interface HistoryEntry {
 
 const STORAGE_KEY = 'hamel.history';
 const HISTORY_LIMIT = 200;
+const HISTORY_EVENT = 'hamel:history-changed';
+
+function notifyHistoryChanged() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(HISTORY_EVENT));
+}
 
 function isHistoryEntry(value: unknown): value is HistoryEntry {
   if (!value || typeof value !== 'object') return false;
@@ -46,6 +51,7 @@ export function addHistory(command: string, sessionName: string): HistoryEntry[]
   } catch {
     // History is best-effort; terminal input must continue when storage is unavailable.
   }
+  notifyHistoryChanged();
   return next;
 }
 
@@ -55,4 +61,5 @@ export function clearHistory(): void {
   } catch {
     // Treat unavailable storage as an empty history.
   }
+  notifyHistoryChanged();
 }

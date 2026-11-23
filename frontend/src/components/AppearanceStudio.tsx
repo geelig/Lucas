@@ -3,6 +3,7 @@ import { Check, Download, Palette, RotateCcw, SlidersHorizontal } from 'lucide-r
 import type { Preferences, ThemeName } from '../types';
 import { backend } from '../backend';
 import { DEFAULT_APPEARANCE, apply, colorForRole, load, save, type CustomAppearance } from '../appearance';
+import { fileColorRole } from '../terminalSemantic';
 import { Modal } from './UI';
 
 interface AppearanceStudioProps {
@@ -25,7 +26,14 @@ const colorFields: { key: keyof CustomAppearance; label: string }[] = [
   { key: 'date', label: '月份' },
   { key: 'dateDay', label: '日号' },
   { key: 'dateYear', label: '年份' },
-  { key: 'fileName', label: '文件与目录' },
+  { key: 'fileName', label: '普通文件' },
+  { key: 'fileDirectory', label: '目录' },
+  { key: 'fileArchive', label: '压缩包' },
+  { key: 'fileExecutable', label: '可执行文件' },
+  { key: 'fileSymlink', label: '符号链接' },
+  { key: 'fileDocument', label: '文档文件' },
+  { key: 'fileSource', label: '源码文件' },
+  { key: 'fileMedia', label: '媒体文件' },
   { key: 'promptUser', label: '提示符用户' },
   { key: 'promptHost', label: '提示符主机' },
   { key: 'promptPath', label: '提示符路径' },
@@ -143,6 +151,9 @@ export function AppearanceStudio({ preferences, onChange, onClose }: AppearanceS
             : 'permissionDash';
     return <span key={index} style={color(role)}>{character}</span>;
   });
+  const filePreview = (permissions: string, name: string) => <span className="appearance-line">
+    <span style={color('historyTimestamp')}>[16:09:46]</span> {permissionPreview(permissions)} 1 <span style={color('owner')}>renew</span> <span style={color('group')}>renew</span> <span style={color('size')}>4096</span> <span style={color('date')}>1月</span> <span style={color('dateDay')}>29</span> <span style={color('dateYear')}>2021</span> <span style={color(fileColorRole(permissions, name))}>{name}</span>
+  </span>;
 
   return <Modal title="可视化外观编辑器" subtitle="先预览每一项调整，再保存为你的终端外观。" onClose={onClose} size="large" footer={<div className="appearance-actions"><button className="button secondary" onClick={restoreDefaults}><RotateCcw size={14} />恢复默认</button><button className="button secondary" disabled={busy} onClick={() => void exportAppearance()}><Download size={14} />{busy ? '正在导出…' : '导出配置'}</button><button className="button primary appearance-save" onClick={saveAndApply}><Check size={14} />保存应用</button></div>}>
     <style>{studioStyles}</style>
@@ -178,12 +189,18 @@ export function AppearanceStudio({ preferences, onChange, onClose }: AppearanceS
           <div className="appearance-terminal-bar"><i /><i /><i /><span>外观预览</span></div>
           <div className="appearance-terminal-body" style={previewStyle}>
             <span className="appearance-line"><span style={color('historyTimestamp')}>[16:09:45]</span> 总用量 127732</span>
-            <span className="appearance-line"><span style={color('historyTimestamp')}>[16:09:46]</span> {permissionPreview('drwxrwxr-x')} 7 <span style={color('owner')}>renew</span> <span style={color('group')}>renew</span> <span style={color('size')}>4096</span> <span style={color('date')}>1月</span> <span style={color('dateDay')}>29</span> <span style={color('dateYear')}>2021</span> <span style={color('fileName')}>projects</span></span>
-            <span className="appearance-line"><span style={color('historyTimestamp')}>[16:09:46]</span> {permissionPreview('-rw-r--r--')} 1 <span style={color('owner')}>renew</span> <span style={color('group')}>renew</span> <span style={color('size')}>17 MB</span> <span style={color('date')}>7月</span> <span style={color('dateDay')}>24</span> <span style={color('dateYear')}>2023</span> <span style={color('fileName')}>release.tar.gz</span></span>
+            {filePreview('drwxrwxr-x', 'projects')}
+            {filePreview('-rw-r--r--', 'README.md')}
+            {filePreview('-rw-r--r--', 'main.ts')}
+            {filePreview('-rw-r--r--', 'photo.png')}
+            {filePreview('-rw-r--r--', 'release.tar.gz')}
+            {filePreview('-rwxr-xr-x', 'server')}
+            {filePreview('lrwxrwxrwx', 'current')}
+            {filePreview('-rw-r--r--', 'notes')}
             <span className="appearance-line"><span style={color('currentTimestamp')}>[16:09:47]</span> [<span style={color('promptUser')}>renew</span>@<span style={color('promptHost')}>server</span> <span style={color('promptPath')}>~</span>]$ <span style={{ opacity: .8 }}>▋</span></span>
           </div>
         </div>
-        <p className="appearance-preview-note">示例中的权限、用户、大小、日期、目录、压缩包及提示行均使用上方颜色。</p>
+        <p className="appearance-preview-note">示例中的权限、用户、大小、日期、各类文件及提示行均使用上方颜色。</p>
       </aside>
     </div>
   </Modal>;

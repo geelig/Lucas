@@ -18,6 +18,28 @@ const stripControls = (value: string) => value
 // GNU ls may append SELinux '.', ACL '+', or extended-attribute '@'.
 export const listingPattern = /^(\s*)([bcdlps-][rwxstST-]{9}[.@+]?)\s+(\d+)\s+(\S+)\s+(\S+)\s+(\d+)\s+((?:\d{1,2}月|\d{1,2}|[A-Za-z]{3}))\s+(\d{1,2})\s+(\d{4}|\d{1,2}:\d{2})\s+(.+)$/;
 
+export type FileColorRole = 'fileName' | 'fileDirectory' | 'fileArchive' | 'fileExecutable' | 'fileSymlink' | 'fileDocument' | 'fileSource' | 'fileMedia';
+
+const archivePattern = /\.(?:tar(?:\.(?:gz|bz2|xz|zst))?|tgz|zip|rar|7z|gz|bz2|xz|zst|dmg|pkg|iso)$/i;
+const documentExtensions = new Set(['txt', 'md', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'json', 'yaml', 'yml', 'xml', 'conf', 'log']);
+const sourceExtensions = new Set(['sh', 'bash', 'zsh', 'py', 'go', 'js', 'ts', 'tsx', 'jsx', 'java', 'c', 'h', 'cpp', 'rs', 'sql']);
+const mediaExtensions = new Set(['png', 'jpg', 'jpeg', 'gif', 'svg', 'mp4', 'mov', 'mp3', 'wav']);
+
+/** Classify every listing filename with the same priority in both renderers. */
+export function fileColorRole(permissions: string, name: string): FileColorRole {
+  if (permissions.startsWith('l')) return 'fileSymlink';
+  if (permissions.startsWith('d')) return 'fileDirectory';
+  const cleanName = name.trimEnd();
+  if (archivePattern.test(cleanName)) return 'fileArchive';
+  // Lowercase s/t also carry execute permission; uppercase S/T do not.
+  if (/[xst]/.test(permissions.slice(1, 10))) return 'fileExecutable';
+  const extension = cleanName.match(/\.([^.]+)$/)?.[1].toLowerCase();
+  if (extension && documentExtensions.has(extension)) return 'fileDocument';
+  if (extension && sourceExtensions.has(extension)) return 'fileSource';
+  if (extension && mediaExtensions.has(extension)) return 'fileMedia';
+  return 'fileName';
+}
+
 export function permissionRole(character: string, index: number): Parameters<typeof colorForRole>[0] {
   if (index === 0) return character === '-' ? 'permissionDash' : 'permission';
   if (index > 9 || character === '-') return 'permissionDash';
@@ -54,15 +76,12 @@ export function colorizePlainLine(line: string): string {
   const listing = line.match(listingPattern);
   if (listing) {
     const [, indent, permissions, links, owner, group, size, month, day, year, name] = listing;
-    const directory = permissions.startsWith('d');
-    const link = permissions.startsWith('l');
-    const archive = /\.(?:tar|tar\.gz|tgz|zip|gz|bz2|xz|7z|dmg|pkg|iso)$/i.test(name);
     return prefix + indent
       + colorizePermissionBits(permissions) + ' ' + links + ' '
       + color(92, owner, 'owner') + ' ' + color(92, group, 'group') + ' '
       + color(95, size, 'size') + ' ' + color(93, month, 'date') + ' '
       + color(94, day, 'dateDay') + ' ' + color(95, year, 'dateYear') + ' '
-      + color(link ? 96 : directory ? 94 : archive ? 91 : 97, name, 'fileName') + suffix;
+      + color(97, name, fileColorRole(permissions, name)) + suffix;
   }
 
   const prompt = line.match(/^(\s*)(?:\[)?([\w.-]+)@([\w.-]+)([^$#]*)([$#])(\]?)(\s*)$/);

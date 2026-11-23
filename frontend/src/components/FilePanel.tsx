@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { ArrowLeft, ArrowUp, ChevronRight, CircleX, Download, Edit3, Eye, EyeOff, File, FileUp, Folder, FolderPlus, Home, LoaderCircle, MoreHorizontal, RefreshCw, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ChevronRight, CircleX, Download, Edit3, Eye, EyeOff, File, FileUp, Folder, FolderPlus, FolderSync, Home, LoaderCircle, MoreHorizontal, RefreshCw, Trash2, Upload, X } from 'lucide-react';
 import type { FileEntry, Session, Transfer } from '../types';
 import { backend } from '../backend';
 import { formatBytes, joinPath, parentPath, sortFiles } from '../utils';
 import { ConfirmDialog, EmptyState, IconButton, Modal } from './UI';
 import { FinderFolder } from './FinderFolder';
 import { HorizontalScrollbar } from './HorizontalScrollbar';
+import { shouldFollowDirectory } from '../fileFollow';
 
 type Operation = { type: 'mkdir' | 'rename' | 'upload' | 'download'; entry?: FileEntry };
 type SortKey = 'name' | 'size' | 'modified';
 
-export function FilePanel({ session, transfers, dock, followCwd, onClose, notify }: {
+export function FilePanel({ session, transfers, dock, followCwd, onToggleFollowCwd, onClose, notify }: {
   session: Session; transfers: Transfer[]; dock: 'left' | 'right' | 'bottom'; onClose: () => void;
-  followCwd: boolean;
+  followCwd: boolean; onToggleFollowCwd: () => void;
   notify: (message: string, tone?: 'success' | 'error' | 'info') => void;
 }) {
   const [entries, setEntries] = useState<FileEntry[]>([]);
@@ -32,7 +33,7 @@ export function FilePanel({ session, transfers, dock, followCwd, onClose, notify
   const [dragging, setDragging] = useState(false);
   const request = useRef(0);
   const fileList = useRef<HTMLDivElement>(null);
-  const previousCwd = useRef({ sessionId: session.id, cwd: session.cwd });
+  const previousCwd = useRef({ sessionId: session.id, cwd: session.cwd, followCwd });
   const supported = session.protocol === 'local' || session.protocol === 'ssh' || session.protocol === 'ftp';
 
   const load = useCallback(async (target = path) => {
@@ -55,8 +56,9 @@ export function FilePanel({ session, transfers, dock, followCwd, onClose, notify
 
   useEffect(() => {
     const previous = previousCwd.current;
-    previousCwd.current = { sessionId: session.id, cwd: session.cwd };
-    if (previous.sessionId === session.id && previous.cwd !== session.cwd && followCwd && session.cwd) {
+    const next = { sessionId: session.id, cwd: session.cwd, followCwd };
+    previousCwd.current = next;
+    if (shouldFollowDirectory(previous, next)) {
       void load(session.cwd);
     }
   }, [session.id, session.cwd, followCwd]);
@@ -116,7 +118,7 @@ export function FilePanel({ session, transfers, dock, followCwd, onClose, notify
   return <aside className={`file-panel dock-${dock}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={(event) => { if (event.target === event.currentTarget) setDragging(false); }} onDrop={(event) => void drop(event)}>
     <header className="file-header"><div><span className="eyebrow">文件管理器</span><h2>{session.protocol === 'local' ? '本地文件' : session.protocol === 'ftp' ? 'FTP 文件' : '远程文件'}</h2></div><IconButton label="关闭文件面板" onClick={onClose}><X size={17} /></IconButton></header>
     {!supported ? <EmptyState icon={<Folder size={28} />} title="此协议不支持文件管理"><p>本地终端、SSH 和 FTP 会话可使用文件管理。</p></EmptyState> : <>
-      <div className="file-toolbar"><IconButton label="返回上级目录" disabled={!path || path === '/' || path === '~'} onClick={() => void load(parentPath(path))}><ArrowUp size={16} /></IconButton><IconButton label="主目录" onClick={() => void load('')}><Home size={16} /></IconButton><IconButton label="刷新" onClick={() => void load()}><RefreshCw size={16} className={loading ? 'spin' : ''} /></IconButton><span /><IconButton label={showHidden ? '隐藏隐藏文件' : '显示隐藏文件'} className={showHidden ? 'selected' : ''} onClick={() => setShowHidden(!showHidden)}>{showHidden ? <Eye size={16} /> : <EyeOff size={16} />}</IconButton><IconButton label="新建文件夹" onClick={() => openOperation('mkdir')}><FolderPlus size={16} /></IconButton><IconButton label="上传文件" onClick={() => openOperation('upload')}><Upload size={16} /></IconButton></div>
+      <div className="file-toolbar"><IconButton label="返回上级目录" disabled={!path || path === '/' || path === '~'} onClick={() => void load(parentPath(path))}><ArrowUp size={16} /></IconButton><IconButton label="主目录" onClick={() => void load('')}><Home size={16} /></IconButton><IconButton label="刷新" onClick={() => void load()}><RefreshCw size={16} className={loading ? 'spin' : ''} /></IconButton><button type="button" className={`file-follow-button ${followCwd ? 'selected' : ''}`} aria-pressed={followCwd} title={followCwd ? '关闭跟随终端目录' : '开启并立即跟随终端目录'} onClick={onToggleFollowCwd}><FolderSync size={15} /><span>跟随目录</span></button><span /><IconButton label={showHidden ? '隐藏隐藏文件' : '显示隐藏文件'} className={showHidden ? 'selected' : ''} onClick={() => setShowHidden(!showHidden)}>{showHidden ? <Eye size={16} /> : <EyeOff size={16} />}</IconButton><IconButton label="新建文件夹" onClick={() => openOperation('mkdir')}><FolderPlus size={16} /></IconButton><IconButton label="上传文件" onClick={() => openOperation('upload')}><Upload size={16} /></IconButton></div>
       <form className="path-bar" onSubmit={(event) => { event.preventDefault(); void load(pathInput); }}><button type="button" onClick={() => void load(parentPath(path))} aria-label="上级目录"><ArrowLeft size={14} /></button><input value={pathInput} onChange={(event) => setPathInput(event.target.value)} placeholder="路径" aria-label="当前路径" /><button type="submit">前往</button></form>
       {path && <div className="breadcrumbs"><button onClick={() => void load(path.startsWith('~') ? '~' : '/')}><Home size={12} /></button>{crumbs.map((crumb, index) => <span key={`${crumb}-${index}`}><ChevronRight size={11} /><button onClick={() => void load(`${path.startsWith('~') ? '~/' : path.startsWith('/') ? '/' : ''}${crumbs.slice(0, index + 1).join('/')}`)}>{crumb}</button></span>)}</div>}
       <div className="file-table-heading"><button onClick={() => setAscending(!ascending)}>名称</button><select aria-label="文件排序" value={sortKey} onChange={(event) => { setSortKey(event.target.value as SortKey); setAscending(true); }}><option value="name">按名称</option><option value="size">按大小</option><option value="modified">按时间</option></select></div>

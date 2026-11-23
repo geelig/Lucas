@@ -9,7 +9,7 @@ const waitWrite = (terminal: Terminal, value: string) => new Promise<void>((reso
 
 describe('xterm color buffer', () => {
   it('puts semantic ANSI colors into actual terminal cells', async () => {
-    const terminal = new Terminal({ cols: 40, rows: 4 });
+    const terminal = new Terminal({ cols: 120, rows: 4 });
     await waitWrite(terminal, colorizePlainLine('\x1b[0mdrwxrwxr-x 7 renew renew 46 1月  29 2021 \x1b[01;34mtest\x1b[0m'));
     const line = terminal.buffer.active.getLine(0)!;
     expect(line.getCell(0)?.getFgColor()).toBe(0xc76cee);
@@ -27,6 +27,26 @@ describe('xterm color buffer', () => {
     };
     expect(line.getCell(indexOfText('29'))?.getFgColor()).toBe(0x63a0ee);
     expect(line.getCell(indexOfText('2021'))?.getFgColor()).toBe(0xc088ff);
+    expect(line.getCell(indexOfText('test'))?.getFgColor()).toBe(0x63a0ee);
+    terminal.dispose();
+  });
+
+  it.each([
+    ['drwxr-xr-x', 'projects', 0x63a0ee],
+    ['-rw-r--r--', 'backup.rar', 0xf92672],
+    ['-rwxr-xr-x', 'server', 0x9ee900],
+    ['lrwxrwxrwx', 'current', 0x66d9ef],
+    ['-rw-r--r--', 'README.md', 0xe6db74],
+    ['-rw-r--r--', 'main.go', 0xdda01d],
+    ['-rw-r--r--', 'photo.png', 0xc088ff],
+    ['-rw-r--r--', 'notes', 0xf8f8f2],
+  ] as const)('puts the requested filename colors into actual terminal cells', async (permissions, name, hex) => {
+    const terminal = new Terminal({ cols: 120, rows: 4 });
+    await waitWrite(terminal, colorizePlainLine(permissions + ' 1 renew renew 46 Jan 29 2021 ' + name));
+    const line = terminal.buffer.active.getLine(0)!;
+    const column = line.translateToString(true).indexOf(name);
+    expect(column).toBeGreaterThanOrEqual(0);
+    expect(line.getCell(column)?.getFgColor()).toBe(hex);
     terminal.dispose();
   });
 

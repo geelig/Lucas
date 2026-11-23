@@ -16,17 +16,34 @@ describe('terminal display decorations', () => {
       expect.objectContaining({ text: '5', role: 'dateDay' }),
       expect.objectContaining({ text: '2021', role: 'dateYear' }),
     ]));
-    expect(spans.some((span) => span.text.startsWith('token?'))).toBe(false);
+    expect(spans.at(-1)).toEqual(expect.objectContaining({ role: 'fileName', text: 'token?appId=10000000002' }));
   });
 
   it('parses the real SELinux suffix and Chinese date', () => {
     const text = 'drwx------. 12 renew renew 4096 6月  26 11:13 .';
     const spans = listingSpans(text);
     expect(spans[0]).toEqual({ start: 0, end: 1, role: 'permission' });
-    expect(spans.at(-1)?.role).toBe('dateYear');
-    expect(text.slice(spans.at(-1)!.start, spans.at(-1)!.end)).toBe('11:13');
+    expect(spans.at(-1)?.role).toBe('fileDirectory');
+    expect(text.slice(spans.at(-1)!.start, spans.at(-1)!.end)).toBe('.');
+    expect(spans.some((span) => span.role === 'dateYear' && text.slice(span.start, span.end) === '11:13')).toBe(true);
     expect(spans.some((span) => text.slice(span.start, span.end) === '.' && span.role === 'permissionDash')).toBe(true);
     expect(spans.some((span) => text.slice(span.start, span.end) === '26' && span.role === 'dateDay')).toBe(true);
+  });
+
+  it.each([
+    ['drwxr-xr-x', 'projects', 'fileDirectory'],
+    ['-rw-r--r--', 'backup.rar', 'fileArchive'],
+    ['-rwxr-xr-x', 'server', 'fileExecutable'],
+    ['lrwxrwxrwx', 'current', 'fileSymlink'],
+    ['-rw-r--r--', 'README.md', 'fileDocument'],
+    ['-rw-r--r--', 'main.go', 'fileSource'],
+    ['-rw-r--r--', 'photo.jpg', 'fileMedia'],
+    ['-rw-r--r--', 'notes', 'fileName'],
+  ] as const)('decorates %s with the shared filename role', (permissions, name, role) => {
+    const text = permissions + ' 1 renew renew 46 Jan 29 2021 ' + name;
+    const span = listingSpans(text).at(-1);
+    expect(span?.role).toBe(role);
+    expect(text.slice(span!.start, span!.end)).toBe(name);
   });
 
   it('registers foreground decorations on actual xterm rows without duplicates', async () => {

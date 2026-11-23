@@ -45,6 +45,9 @@ const defaultPreferences: Preferences = {
   pasteWarning: true,
   commandGuard: true,
   commandRules: DEFAULT_HIGH_RISK_RULES,
+  commandPanelOpen: true,
+  commandPanelTab: 'saved',
+  historyPanelEnabled: true,
   defaultShell: '/bin/zsh',
   defaultDirectory: '~',
   defaultSSHPort: 22,
@@ -198,6 +201,18 @@ export default function App() {
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
   const activeSession = snapshot.sessions.find((session) => session.id === activeTab?.activeSessionId);
   const activeProfile = snapshot.profiles.find((profile) => profile.id === activeSession?.profileId);
+  const sendActiveCommand = useCallback(async (command: string): Promise<boolean> => {
+    if (!activeSession) { notify('请先打开一个终端会话', 'info'); return false; }
+    if (preferences.commandGuard && findHighRiskCommand(command, preferences.commandRules)) { notify('高风险命令已拦截', 'error'); return false; }
+    try {
+      await backend.write(activeSession.id, `${command}\r`);
+      addHistory(command, activeSession.name);
+      return true;
+    } catch (reason) {
+      notify(`命令发送失败：${errorText(reason)}`, 'error');
+      return false;
+    }
+  }, [activeSession, preferences.commandGuard, preferences.commandRules, notify]);
   useEffect(() => {
     setResourceMetrics(undefined);
     if (!preferences.resourceMetrics || !activeSession || activeSession.state !== 'connected') return;
@@ -556,6 +571,7 @@ export default function App() {
     transfers={transfers}
     dock={preferences.filePanelDock}
     followCwd={preferences.followCwd}
+    onToggleFollowCwd={() => setPreferences((value) => ({ ...value, followCwd: !value.followCwd }))}
     onClose={() => { setPreferences((value) => ({ ...value, filePanelOpen: false })); setLeftPanel('sessions'); }}
     notify={notify}
   /> : null;
@@ -619,6 +635,10 @@ export default function App() {
           onToggleFiles={toggleFilePanel}
           onRecording={() => void toggleRecording()}
           onFullscreen={fullscreen}
+          savedCommands={savedCommands}
+          onSavedChange={setSavedCommands}
+          onSendCommand={sendActiveCommand}
+          onPreferencesChange={setPreferences}
         />
         {preferences.filePanelOpen && activeSession && preferences.filePanelDock !== 'left' && <div className={`file-shell dock-${preferences.filePanelDock}`} style={preferences.filePanelDock === 'bottom' ? { height: preferences.fileBottomHeight } : { width: preferences.fileWidth }}>
           {fileContent}
@@ -727,11 +747,7 @@ export default function App() {
       onShell={() => setProfileEditor({ protocol: 'local' })} onTransfers={() => setShowTransfers(true)}
       onClose={() => setShowPanelMenu(false)}
     />}
-    {showHistory && <HistoryDialog onClose={() => setShowHistory(false)} onSend={(command) => {
-      if (!activeSession) { notify('请先打开一个终端会话', 'info'); return; }
-      if (preferences.commandGuard && findHighRiskCommand(command, preferences.commandRules)) { notify('高风险命令已拦截', 'error'); return; }
-      void backend.write(activeSession.id, `${command}\r`);
-    }} />}
+    {showHistory && <HistoryDialog onClose={() => setShowHistory(false)} onSend={(command) => { void sendActiveCommand(command); }} />}
     {showTransfers && <TransfersDialog transfers={transfers} onCancel={(id) => void backend.cancelTransfer(id)} onClose={() => setShowTransfers(false)} />}
     <Toasts items={toasts} dismiss={(id) => setToasts((items) => items.filter((item) => item.id !== id))} />
   </div>;

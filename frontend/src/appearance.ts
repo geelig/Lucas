@@ -13,6 +13,13 @@ export interface CustomAppearance {
   dateDay: string;
   dateYear: string;
   fileName: string;
+  fileDirectory: string;
+  fileArchive: string;
+  fileExecutable: string;
+  fileSymlink: string;
+  fileDocument: string;
+  fileSource: string;
+  fileMedia: string;
   promptUser: string;
   promptHost: string;
   promptPath: string;
@@ -37,7 +44,14 @@ export const DEFAULT_APPEARANCE: Readonly<CustomAppearance> = Object.freeze({
   date: '#9ee900',
   dateDay: '#63a0ee',
   dateYear: '#c088ff',
-  fileName: '#66d9ef',
+  fileName: '#f8f8f2',
+  fileDirectory: '#63a0ee',
+  fileArchive: '#f92672',
+  fileExecutable: '#9ee900',
+  fileSymlink: '#66d9ef',
+  fileDocument: '#e6db74',
+  fileSource: '#dda01d',
+  fileMedia: '#c088ff',
   promptUser: '#a6e22e',
   promptHost: '#66d9ef',
   promptPath: '#e6db74',

@@ -110,6 +110,9 @@ export interface Preferences {
   pasteWarning: boolean;
   commandGuard: boolean;
   commandRules: string;
+  commandPanelOpen: boolean;
+  commandPanelTab: 'saved' | 'history';
+  historyPanelEnabled: boolean;
   defaultShell: string;
   defaultDirectory: string;
   defaultSSHPort: number;

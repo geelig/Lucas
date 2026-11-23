@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colorizePlainLine, SemanticTerminalStream } from './terminalSemantic';
+import { colorizePlainLine, fileColorRole, SemanticTerminalStream } from './terminalSemantic';
 
 const bytes = (value: string) => new TextEncoder().encode(value);
 
@@ -12,7 +12,42 @@ describe('semantic terminal colors', () => {
     expect(result).toContain('\x1b[38;2;158;233;0m1月');
     expect(result).toContain('\x1b[38;2;99;160;238m29');
     expect(result).toContain('\x1b[38;2;192;136;255m2021');
-    expect(result).toContain('\x1b[38;2;102;217;239mtest');
+    expect(result).toContain('\x1b[38;2;99;160;238mtest');
+  });
+
+  it.each([
+    ['drwxr-xr-x', 'projects', 'fileDirectory', '99;160;238'],
+    ['-rw-r--r--', 'backup.rar', 'fileArchive', '249;38;114'],
+    ['-rwxr-xr-x', 'server', 'fileExecutable', '158;233;0'],
+    ['lrwxrwxrwx', 'current', 'fileSymlink', '102;217;239'],
+    ['-rw-r--r--', 'README.md', 'fileDocument', '230;219;116'],
+    ['-rw-r--r--', 'main.ts', 'fileSource', '221;160;29'],
+    ['-rw-r--r--', 'photo.png', 'fileMedia', '192;136;255'],
+    ['-rw-r--r--', 'notes', 'fileName', '248;248;242'],
+  ] as const)('colors %s in raw semantic output', (permissions, name, role, rgb) => {
+    expect(fileColorRole(permissions, name)).toBe(role);
+    const result = colorizePlainLine(permissions + ' 1 renew renew 46 Jan 29 2021 ' + name);
+    expect(result).toContain('\x1b[38;2;' + rgb + 'm' + name + '\x1b[0m');
+  });
+
+  it.each([
+    { role: 'fileDocument', extensions: ['txt', 'md', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'json', 'yaml', 'yml', 'xml', 'conf', 'log'] },
+    { role: 'fileSource', extensions: ['sh', 'bash', 'zsh', 'py', 'go', 'js', 'ts', 'tsx', 'jsx', 'java', 'c', 'h', 'cpp', 'rs', 'sql'] },
+    { role: 'fileMedia', extensions: ['png', 'jpg', 'jpeg', 'gif', 'svg', 'mp4', 'mov', 'mp3', 'wav'] },
+  ] as const)('classifies every $role extension case-insensitively', ({ role, extensions }) => {
+    for (const extension of extensions) {
+      expect(fileColorRole('-rw-r--r--', 'sample.' + extension)).toBe(role);
+      expect(fileColorRole('-rw-r--r--', 'sample.' + extension.toUpperCase())).toBe(role);
+    }
+  });
+
+  it('uses link, directory, archive and executable priority before other extensions', () => {
+    expect(fileColorRole('lrwxrwxrwx', 'directory.rar')).toBe('fileSymlink');
+    expect(fileColorRole('drwxr-xr-x', 'archive.zip')).toBe('fileDirectory');
+    expect(fileColorRole('-rwxr-xr-x', 'backup.RAR')).toBe('fileArchive');
+    expect(fileColorRole('-rwxr-xr-x', 'README.md')).toBe('fileExecutable');
+    expect(fileColorRole('-rwSr--r-T', 'notes')).toBe('fileName');
+    expect(fileColorRole('-rw-r--r--', 'backup.tar.gz')).toBe('fileArchive');
   });
 
   it('colors prompts and preserves existing ANSI', () => {

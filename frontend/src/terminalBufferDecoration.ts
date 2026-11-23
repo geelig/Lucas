@@ -1,6 +1,6 @@
 import type { CustomAppearance } from './appearance';
 import { colorForRole, load } from './appearance';
-import { listingPattern, permissionRole } from './terminalSemantic';
+import { fileColorRole, listingPattern, permissionRole } from './terminalSemantic';
 import type { IBuffer, IBufferLine, IDecoration, Terminal } from '@xterm/xterm';
 
 type Role = keyof CustomAppearance;
@@ -29,6 +29,7 @@ export function listingSpans(text: string): ListingSpan[] {
   field(match[7], 'date');
   field(match[8], 'dateDay');
   field(match[9], 'dateYear');
+  field(match[10], fileColorRole(match[2], match[10]));
   return spans;
 }
 
