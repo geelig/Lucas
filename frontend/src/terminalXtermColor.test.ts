@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Terminal } from '@xterm/xterm';
 import { colorizePlainLine } from './terminalSemantic';
 import { LineTimestamp } from './terminalStream';
+import { remainingPacketBytes } from './terminalReplay';
 
 const waitWrite = (terminal: Terminal, value: string) => new Promise<void>((resolve) => terminal.write(value, resolve));
 
@@ -10,7 +11,15 @@ describe('xterm color buffer', () => {
     const terminal = new Terminal({ cols: 40, rows: 4 });
     await waitWrite(terminal, colorizePlainLine('drwxrwxr-x 7 renew renew 46 1  29 2021 test'));
     const line = terminal.buffer.active.getLine(0)!;
-    expect(line.getCell(0)?.getFgColor()).toBe(0xb267e6); // WindTerm token.debug-token
+    expect(line.getCell(0)?.getFgColor()).toBe(0xc76cee);
+    expect(line.getCell(1)?.getFgColor()).toBe(0x63a0ee);
+    expect(line.getCell(2)?.getFgColor()).toBe(0xdda01d);
+    expect(line.getCell(3)?.getFgColor()).toBe(0xff4149);
+    expect(line.getCell(13)?.getFgColor()).toBe(0xc088ff);
+    expect(line.getCell(25)?.getFgColor()).toBe(0xc088ff);
+    expect(line.getCell(28)?.getFgColor()).toBe(0x9ee900);
+    expect(line.getCell(30)?.getFgColor()).toBe(0x63a0ee);
+    expect(line.getCell(33)?.getFgColor()).toBe(0xc088ff);
     terminal.dispose();
   });
 
@@ -32,6 +41,26 @@ describe('xterm color buffer', () => {
     await waitWrite(terminal, new TextDecoder().decode(formatter.apply(bytes(second))));
     expect(terminal.buffer.active.getLine(0)?.translateToString(true).trimEnd()).toBe('[12:34:56] hamel@bogon ~ %');
     expect(terminal.buffer.active.getLine(0)?.getCell(0)?.getFgColor()).toBe(0xf92672);
+    terminal.dispose();
+  });
+
+  it('does not duplicate a prompt when the snapshot splits a live packet', async () => {
+    const terminal = new Terminal({ cols: 80, rows: 4 });
+    const formatter = new LineTimestamp(() => true, () => new Date('2026-11-20T12:34:56'));
+    const bytes = (value: string) => new TextEncoder().encode(value);
+    const first = '\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m                                                                               \r \r';
+    const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[J[renew@beifen ~]$ \x1b[K\x1b[?2004h';
+    const split = 4;
+    const snapshot = bytes(first + second.slice(0, split));
+    const pending = bytes(second);
+    const sequence = bytes(first).length + pending.length;
+    await waitWrite(terminal, new TextDecoder().decode(formatter.apply(snapshot)));
+    const suffix = remainingPacketBytes(pending, sequence, snapshot.length);
+    await waitWrite(terminal, new TextDecoder().decode(formatter.apply(suffix)));
+    const output = Array.from({ length: terminal.buffer.active.length }, (_, row) => terminal.buffer.active.getLine(row)?.translateToString(true) ?? '').join('\n');
+    expect(output.match(/renew@beifen/g)).toHaveLength(1);
+    expect(output).toContain('[12:34:56] [renew@beifen ~]$');
+    expect(output).not.toContain('beifen ~]$ beifen');
     terminal.dispose();
   });
 });

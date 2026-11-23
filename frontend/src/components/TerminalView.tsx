@@ -16,6 +16,7 @@ import { findHighRiskCommand, isMultiLinePaste } from '../terminalInputGuard';
 import { addHistory } from '../commandHistory';
 import { SemanticTerminalStream } from '../terminalSemantic';
 import { refreshTerminalMetrics } from '../terminalMetrics';
+import { remainingPacketBytes } from '../terminalReplay';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -141,28 +142,27 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     };
     const flushPending = () => {
       pendingPackets.sort((a, b) => a.sequence - b.sequence);
-      for (const packet of pendingPackets) {
-        if (!packet.sequence || packet.sequence > lastSequence) {
-          writeBytes(packet.bytes);
-          lastSequence = packet.sequence || lastSequence;
-        }
-      }
+      for (const packet of pendingPackets) writePacket(packet.bytes, packet.sequence);
       pendingPackets.length = 0;
+    };
+    const writePacket = (bytes: Uint8Array, sequence: number) => {
+      if (sequence && sequence <= lastSequence) return;
+      const remaining = remainingPacketBytes(bytes, sequence, lastSequence);
+      if (remaining.length) writeBytes(remaining);
+      if (sequence) lastSequence = sequence;
     };
     const offData = onTerminalData((id, base64, sequence) => {
       if (id !== session.id) return;
       try {
         const bytes = decodeBase64(base64);
         if (!replayFinished) { pendingPackets.push({ bytes, sequence }); return; }
-        if (sequence <= lastSequence) return;
-        writeBytes(bytes);
-        lastSequence = sequence;
+        writePacket(bytes, sequence);
       } catch { term.write('\r\n[终端数据无法解码]\r\n'); }
     });
     void backend.getOutputState(session.id).then((state) => {
       const replaySequence = Number(state.sequence) || 0;
       if (state.data && replaySequence > lastSequence) writeBytes(decodeBase64(state.data));
-      lastSequence = replaySequence;
+      lastSequence = Math.max(lastSequence, replaySequence);
       replayFinished = true;
       flushPending();
     }).catch(() => { replayFinished = true; flushPending(); });

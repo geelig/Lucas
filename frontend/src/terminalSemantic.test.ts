@@ -6,9 +6,12 @@ const bytes = (value: string) => new TextEncoder().encode(value);
 describe('semantic terminal colors', () => {
   it('colors uncoloured ls permissions, owners, sizes, dates and names', () => {
     const result = colorizePlainLine('drwxrwxr-x 7 renew renew 46 1月  29 2021 test');
-    expect(result).toContain('\x1b[38;2;178;103;230md');
-    expect(result).toContain('\x1b[38;2;166;226;46mrenew');
-    expect(result).toContain('\x1b[38;2;174;129;255m46');
+    expect(result).toContain('\x1b[38;2;199;108;238md');
+    expect(result.match(/\x1b\[38;2;192;136;255mrenew/g)).toHaveLength(2);
+    expect(result).toContain('\x1b[38;2;192;136;255m46');
+    expect(result).toContain('\x1b[38;2;158;233;0m1月');
+    expect(result).toContain('\x1b[38;2;99;160;238m29');
+    expect(result).toContain('\x1b[38;2;192;136;255m2021');
     expect(result).toContain('\x1b[38;2;102;217;239mtest');
   });
 
@@ -19,18 +22,18 @@ describe('semantic terminal colors', () => {
   });
 
   it('accepts numeric months from non-Chinese locales', () => {
-    expect(colorizePlainLine('-rw-r--r-- 1 root root 394 11  10 2021 l.pub')).toContain('\x1b[38;2;166;226;46m-');
+    expect(colorizePlainLine('-rw-r--r-- 1 root root 394 11  10 2021 l.pub')).toContain('\x1b[38;2;158;233;0m-');
   });
 
   it('uses the exact WindTerm read, write and execute permission colors', () => {
     const result = colorizePlainLine('-rwxrwxr-x 1 root root 394 11  10 2021 l.pub');
-    expect(result).toContain('\x1b[38;2;103;150;230mr');
-    expect(result).toContain('\x1b[38;2;205;151;49mw');
-    expect(result).toContain('\x1b[38;2;244;71;71mx');
+    expect(result).toContain('\x1b[38;2;99;160;238mr');
+    expect(result).toContain('\x1b[38;2;221;160;29mw');
+    expect(result).toContain('\x1b[38;2;255;65;73mx');
   });
 
   it('does not mistake cursor-control-only remote output for colored output', () => {
-    expect(colorizePlainLine('\x1b[Kdrwxrwxr-x 7 renew renew 46 1月  29 2021 test')).toContain('\x1b[38;2;178;103;230md');
+    expect(colorizePlainLine('\x1b[Kdrwxrwxr-x 7 renew renew 46 1月  29 2021 test')).toContain('\x1b[38;2;199;108;238md');
   });
 
   it('keeps clear-screen control sequences intact', () => {

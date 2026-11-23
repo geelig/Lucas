@@ -22,7 +22,9 @@ const colorFields: { key: keyof CustomAppearance; label: string }[] = [
   { key: 'owner', label: '所属用户' },
   { key: 'group', label: '所属用户组' },
   { key: 'size', label: '文件大小' },
-  { key: 'date', label: '日期与时间' },
+  { key: 'date', label: '月份' },
+  { key: 'dateDay', label: '日号' },
+  { key: 'dateYear', label: '年份' },
   { key: 'fileName', label: '文件与目录' },
   { key: 'promptUser', label: '提示符用户' },
   { key: 'promptHost', label: '提示符主机' },
@@ -133,6 +135,14 @@ export function AppearanceStudio({ preferences, onChange, onClose }: AppearanceS
     fontSize: draftPreferences.fontSize,
   } satisfies CSSProperties;
   const color = (role: keyof CustomAppearance): CSSProperties => ({ color: colorForRole(role, appearance) });
+  const permissionPreview = (value: string) => [...value].map((character, index) => {
+    const role: keyof CustomAppearance = index === 0 ? (character === '-' ? 'permissionDash' : 'permission')
+      : character === 'r' ? 'permissionRead'
+        : character === 'w' ? 'permissionWrite'
+          : /[xsStT]/.test(character) ? 'permissionExecute'
+            : 'permissionDash';
+    return <span key={index} style={color(role)}>{character}</span>;
+  });
 
   return <Modal title="可视化外观编辑器" subtitle="先预览每一项调整，再保存为你的终端外观。" onClose={onClose} size="large" footer={<div className="appearance-actions"><button className="button secondary" onClick={restoreDefaults}><RotateCcw size={14} />恢复默认</button><button className="button secondary" disabled={busy} onClick={() => void exportAppearance()}><Download size={14} />{busy ? '正在导出…' : '导出配置'}</button><button className="button primary appearance-save" onClick={saveAndApply}><Check size={14} />保存应用</button></div>}>
     <style>{studioStyles}</style>
@@ -168,8 +178,8 @@ export function AppearanceStudio({ preferences, onChange, onClose }: AppearanceS
           <div className="appearance-terminal-bar"><i /><i /><i /><span>外观预览</span></div>
           <div className="appearance-terminal-body" style={previewStyle}>
             <span className="appearance-line"><span style={color('historyTimestamp')}>[16:09:45]</span> 总用量 127732</span>
-            <span className="appearance-line"><span style={color('historyTimestamp')}>[16:09:46]</span> <span style={color('permission')}>drwxrwxr-x</span> 7 <span style={color('owner')}>renew</span> <span style={color('group')}>renew</span> <span style={color('size')}>4096</span> <span style={color('date')}>1月 29 2021</span> <span style={color('fileName')}>projects</span></span>
-            <span className="appearance-line"><span style={color('historyTimestamp')}>[16:09:46]</span> <span style={color('permission')}>-rw-r--r--</span> 1 <span style={color('owner')}>renew</span> <span style={color('group')}>renew</span> <span style={color('size')}>17 MB</span> <span style={color('date')}>7月 24 2023</span> <span style={color('fileName')}>release.tar.gz</span></span>
+            <span className="appearance-line"><span style={color('historyTimestamp')}>[16:09:46]</span> {permissionPreview('drwxrwxr-x')} 7 <span style={color('owner')}>renew</span> <span style={color('group')}>renew</span> <span style={color('size')}>4096</span> <span style={color('date')}>1月</span> <span style={color('dateDay')}>29</span> <span style={color('dateYear')}>2021</span> <span style={color('fileName')}>projects</span></span>
+            <span className="appearance-line"><span style={color('historyTimestamp')}>[16:09:46]</span> {permissionPreview('-rw-r--r--')} 1 <span style={color('owner')}>renew</span> <span style={color('group')}>renew</span> <span style={color('size')}>17 MB</span> <span style={color('date')}>7月</span> <span style={color('dateDay')}>24</span> <span style={color('dateYear')}>2023</span> <span style={color('fileName')}>release.tar.gz</span></span>
             <span className="appearance-line"><span style={color('currentTimestamp')}>[16:09:47]</span> [<span style={color('promptUser')}>renew</span>@<span style={color('promptHost')}>server</span> <span style={color('promptPath')}>~</span>]$ <span style={{ opacity: .8 }}>▋</span></span>
           </div>
         </div>

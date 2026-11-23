@@ -37,16 +37,17 @@ export function colorizePlainLine(line: string): string {
   if (/\x1b\[[0-9;]*m/.test(line)) return line;
   line = stripControls(line);
 
-  const listing = line.match(/^(\s*)([bcdlps-][rwxstST-]{9})\s+(\d+)\s+(\S+)\s+(\S+)\s+(\d+)\s+((?:\d{1,2}月|\d{1,2}|[A-Za-z]{3})\s+\d{1,2}\s+(?:\d{4}|\d{1,2}:\d{2}))\s+(.+)$/);
+  const listing = line.match(/^(\s*)([bcdlps-][rwxstST-]{9})\s+(\d+)\s+(\S+)\s+(\S+)\s+(\d+)\s+((?:\d{1,2}月|\d{1,2}|[A-Za-z]{3}))\s+(\d{1,2})\s+(\d{4}|\d{1,2}:\d{2})\s+(.+)$/);
   if (listing) {
-    const [, indent, permissions, links, owner, group, size, date, name] = listing;
+    const [, indent, permissions, links, owner, group, size, month, day, year, name] = listing;
     const directory = permissions.startsWith('d');
     const link = permissions.startsWith('l');
     const archive = /\.(?:tar|tar\.gz|tgz|zip|gz|bz2|xz|7z|dmg|pkg|iso)$/i.test(name);
     return indent
       + colorizePermissionBits(permissions) + ' ' + links + ' '
       + color(92, owner, 'owner') + ' ' + color(92, group, 'group') + ' '
-      + color(95, size, 'size') + ' ' + color(93, date, 'date') + ' '
+      + color(95, size, 'size') + ' ' + color(93, month, 'date') + ' '
+      + color(94, day, 'dateDay') + ' ' + color(95, year, 'dateYear') + ' '
       + color(link ? 96 : directory ? 94 : archive ? 91 : 97, name, 'fileName');
   }
 

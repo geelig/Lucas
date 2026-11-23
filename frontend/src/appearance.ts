@@ -10,6 +10,8 @@ export interface CustomAppearance {
   group: string;
   size: string;
   date: string;
+  dateDay: string;
+  dateYear: string;
   fileName: string;
   promptUser: string;
   promptHost: string;
@@ -23,16 +25,18 @@ export const APPEARANCE_STORAGE_KEY = 'hamel.appearance';
 export const DEFAULT_APPEARANCE: Readonly<CustomAppearance> = Object.freeze({
   background: '#1c1c1c',
   foreground: '#f8f8f2',
-  // WindTerm dige-black: token.debug/info/warn/error and prompt sign.
-  permission: '#b267e6',
-  permissionRead: '#6796e6',
-  permissionWrite: '#cd9731',
-  permissionExecute: '#f44747',
-  permissionDash: '#a6e22e',
-  owner: '#a6e22e',
-  group: '#66d9ef',
-  size: '#ae81ff',
-  date: '#a6e22e',
+  // Exact roles sampled from the user's terminal color reference.
+  permission: '#c76cee',
+  permissionRead: '#63a0ee',
+  permissionWrite: '#dda01d',
+  permissionExecute: '#ff4149',
+  permissionDash: '#9ee900',
+  owner: '#c088ff',
+  group: '#c088ff',
+  size: '#c088ff',
+  date: '#9ee900',
+  dateDay: '#63a0ee',
+  dateYear: '#c088ff',
   fileName: '#66d9ef',
   promptUser: '#a6e22e',
   promptHost: '#66d9ef',
