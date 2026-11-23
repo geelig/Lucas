@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState, type DragEvent } from 'react';
-import { Box, ChevronDown, ChevronRight, CirclePlus, Copy, Edit3, FolderPlus, MoreHorizontal, Plus, Search, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { Box, ChevronDown, ChevronRight, CirclePlus, Copy, Edit3, FolderPlus, Plus, Search, Trash2, X } from 'lucide-react';
 import type { Group, Profile, Protocol, Session } from '../types';
 import { protocolInfo } from '../utils';
-import { IconButton } from './UI';
 import { FinderFolder } from './FinderFolder';
 import { SystemIcon } from './SystemIcon';
+import { HorizontalScrollbar } from './HorizontalScrollbar';
 
 interface Props {
   profiles: Profile[];
@@ -40,6 +40,7 @@ const saveCollapsed = (value: Set<string>) => {
 export function Sidebar(props: Props) {
   const { profiles, groups, sessions, activeProfileId } = props;
   const [query, setQuery] = useState('');
+  const connectionTree = useRef<HTMLDivElement>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(readCollapsed);
   useEffect(() => {
     if (!props.collapseGroups) {
@@ -83,12 +84,11 @@ export function Sidebar(props: Props) {
     onDragStart={(event) => { event.dataTransfer.setData('application/x-hamel-profile', profile.id); event.dataTransfer.effectAllowed = 'move'; }}
     onContextMenu={(event) => showMenu(event, 'profile', profile.id)}
   >
-    <button className="profile-open" onClick={() => props.onOpen(profile)} title={`Connect to ${profile.name}`}>
+    <button className="profile-open" onClick={() => props.onOpen(profile)} title={`连接到 ${profile.name}；右键编辑`}>
       <span className="protocol-gem" style={{ '--profile-color': profile.color || protocolInfo[profile.protocol].color } as React.CSSProperties}><SystemIcon os={props.systemIcons ? profile.os || sessions.find((item) => item.profileId === profile.id && item.os)?.os : ''} protocol={profile.protocol} size={15} /></span>
       <span className="profile-copy"><strong>{profile.name}</strong></span>
       {hasActive(profile.id) && <span className="live-dot" title="会话已连接" />}
     </button>
-    <IconButton label={`${profile.name}的操作`} className="row-action" onClick={(event) => showMenu(event, 'profile', profile.id)}><MoreHorizontal size={16} /></IconButton>
   </div>;
 
   const groupCount = (id: string, seen = new Set<string>()): number => {
@@ -121,8 +121,7 @@ export function Sidebar(props: Props) {
         }}
       >
         <button className="group-toggle" onClick={() => toggle(group.id)} aria-label={`${isCollapsed ? '展开' : '折叠'}${group.name}`}>{isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}</button>
-        <button className="group-name" onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-hamel-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><FinderFolder size={17} /><span className="group-copy"><strong>{group.name}</strong><small>{groupCount(group.id)} 项</small></span></button>
-        <IconButton label={`${group.name}的操作`} className="row-action" onClick={(event) => showMenu(event, 'group', group.id)}><MoreHorizontal size={15} /></IconButton>
+        <button className="group-name" title={`${group.name}；右键编辑`} onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-hamel-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><FinderFolder size={17} /><span className="group-copy"><strong>{group.name}</strong><small>{groupCount(group.id)} 项</small></span></button>
       </div>
       {!isCollapsed && <div className="group-content">{children.map((child) => renderGroup(child, depth + 1))}{members.map((profile) => profileRow(profile, depth + 1))}</div>}
     </div>;
@@ -134,12 +133,13 @@ export function Sidebar(props: Props) {
 
   return <aside className="sidebar">
     <div className="search-box"><Search size={14} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="筛选" aria-label="筛选连接" />{query && <button onClick={() => setQuery('')} aria-label="清除搜索"><X size={13} /></button>}</div>
-    <div className={`connection-tree ${dragOver === 'root' ? 'drag-over' : ''}`} onDragOver={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); setDragOver('root'); } }} onDrop={(event) => dropProfile(event, '')}>
+    <div id="session-connection-tree" ref={connectionTree} className={`connection-tree ${dragOver === 'root' ? 'drag-over' : ''}`} onDragOver={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); setDragOver('root'); } }} onDrop={(event) => dropProfile(event, '')}>
       {!profiles.length && !query && <div className="library-empty"><Box size={28} /><strong>所有连接，井井有条</strong><p>新建第一个连接，或导入已有配置。</p><button onClick={() => props.onNew()}><CirclePlus size={15} />新建连接</button></div>}
       {groups.filter((group) => !group.parentId || !groups.some((parent) => parent.id === group.parentId)).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)).map((group) => renderGroup(group))}
       {ungrouped.length > 0 && <div className="ungrouped-section">{groups.length > 0 && <div className="section-label">未分组 <span>{ungrouped.length}</span></div>}{ungrouped.map((profile) => profileRow(profile, 0))}</div>}
       {normalized && !visible.length && <div className="search-empty">没有找到与“{query}”匹配的连接。</div>}
     </div>
+    <HorizontalScrollbar target={connectionTree} targetId="session-connection-tree" label="横向查看会话内容" />
     {menu && <><button className="menu-dismiss" aria-label="关闭菜单" onClick={() => setMenu(undefined)} onContextMenu={(event) => { event.preventDefault(); setMenu(undefined); }} /><div className="context-menu" style={{ left: menu.x, top: menu.y }}>
       {menuProfile && <><button onClick={() => { props.onOpen(menuProfile); setMenu(undefined); }}><CirclePlus size={15} />打开会话</button><button onClick={() => { props.onEdit(menuProfile); setMenu(undefined); }}><Edit3 size={15} />编辑连接</button><button onClick={() => { props.onDuplicate(menuProfile); setMenu(undefined); }}><Copy size={15} />创建副本</button><div className="menu-separator" /><button className="danger-text" onClick={() => { props.onDelete(menuProfile); setMenu(undefined); }}><Trash2 size={15} />删除连接</button></>}
       {menuGroup && <><button onClick={() => { props.onNew('ssh', menuGroup.id); setMenu(undefined); }}><Plus size={15} />在此新建连接</button><button onClick={() => { props.onGroupNew(menuGroup.id); setMenu(undefined); }}><FolderPlus size={15} />新建子分组</button><button onClick={() => { props.onGroupEdit(menuGroup); setMenu(undefined); }}><Edit3 size={15} />重命名分组</button><div className="menu-separator" /><button className="danger-text" onClick={() => { props.onGroupDelete(menuGroup); setMenu(undefined); }}><Trash2 size={15} />删除分组</button></>}

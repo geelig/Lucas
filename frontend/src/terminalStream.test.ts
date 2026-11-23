@@ -30,12 +30,12 @@ describe('LineTimestamp', () => {
     expect(plain(formatter.apply(bytes('prompt ')))).toContain('[12:34:56] prompt');
   });
 
-  it('preserves the zsh marker and timestamps the real prompt', () => {
+  it('suppresses the padded zsh marker and timestamps the real prompt', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     const control = bytes('\x1b[1m\x1b[7m%\x1b[27m\x1b[0m \r\x1b[Jprompt ');
     const result = decode(formatter.apply(control));
     expect(result).toContain('\x1b[38;2;249;38;114m[12:34:56]');
-    expect(result).toContain('\x1b[7m%');
+    expect(result).not.toContain('\x1b[7m%');
     expect(result).toContain('prompt');
   });
 
@@ -44,7 +44,7 @@ describe('LineTimestamp', () => {
     formatter.apply(bytes('\x1b[1m'));
     expect(formatter.apply(bytes('\x1b[7m%'))).toEqual(new Uint8Array());
     const output = decode(formatter.apply(bytes('\x1b[27m\x1b[0m \r\x1b[J[renew@beifen ~]$ ')));
-    expect(output).toContain('\x1b[7m%');
+    expect(output).not.toContain('\x1b[7m%');
     expect(output.match(/\[renew@beifen ~\]\$/g)).toHaveLength(1);
     expect(output).toContain('\x1b[38;2;249;38;114m[12:34:56]');
   });

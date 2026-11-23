@@ -94,6 +94,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const search = new SearchAddon();
     term.loadAddon(fit); term.loadAddon(search); term.open(host.current);
     terminal.current = term; fitAddon.current = fit; searchAddon.current = search;
+    fit.fit();
     const frame = requestAnimationFrame(() => { fit.fit(); if (active) term.focus(); });
     const measureFont = () => {
       if (terminal.current !== term) return;

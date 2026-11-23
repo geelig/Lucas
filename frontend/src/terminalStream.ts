@@ -52,8 +52,9 @@ function startsFreshLine(data: Uint8Array, offset: number, end: number, afterCar
   return afterCarriageReturn && (final === 75 || (final === 74 && (parameters === '' || parameters === '0' || parameters === '2')));
 }
 
-// Wait for zsh's full-line erase before placing the timestamp. The raw
-// marker is retained so xterm can perform the same cursor movement as zsh.
+// Wait for zsh's full-line erase before placing the timestamp. Its padded
+// inverse-% marker is non-content and may wrap when the PTY and view widths
+// differ, so replace that marker with an explicit cursor/line reset.
 function zshMarkerRange(data: Uint8Array, offset: number): { start: number; end: number } | undefined {
   const remaining = decoder.decode(data.subarray(offset));
   const marker = remaining.indexOf('\x1b[7m%');
@@ -97,7 +98,8 @@ export class LineTimestamp {
       if (this.lineStart) {
         const marker = zshMarkerRange(input, index);
         if (marker) {
-          chunks.push(input.subarray(index, marker.end));
+          if (marker.start > index) chunks.push(input.subarray(index, marker.start));
+          chunks.push(encoder.encode('\r\x1b[J'));
           index = marker.end;
           chunks.push(encoder.encode(colorText(colorForRole('currentTimestamp'), `[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]`) + ' '));
           this.lineStart = false;

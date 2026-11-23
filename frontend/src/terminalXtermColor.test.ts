@@ -7,7 +7,7 @@ const waitWrite = (terminal: Terminal, value: string) => new Promise<void>((reso
 
 describe('xterm color buffer', () => {
   it('puts semantic ANSI colors into actual terminal cells', async () => {
-    const terminal = new Terminal({ cols: 120, rows: 4 });
+    const terminal = new Terminal({ cols: 40, rows: 4 });
     await waitWrite(terminal, colorizePlainLine('drwxrwxr-x 7 renew renew 46 1  29 2021 test'));
     const line = terminal.buffer.active.getLine(0)!;
     expect(line.getCell(0)?.getFgColor()).toBe(0xb267e6); // WindTerm token.debug-token
