@@ -231,6 +231,7 @@ const styles = `
 
 export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onClose, metrics, onRefreshMetrics, onTerminateProcess, showHistory = false, onSendCommand = async () => false }: ResourcePanelProps) {
   const resourceList = useRef<HTMLDivElement>(null);
+  const [historyWidth, setHistoryWidth] = useState(220);
   const [now, setNow] = useState(() => Date.now());
   const [query, setQuery] = useState('');
   const [processSort, setProcessSort] = useState<'cpu' | 'memory'>('cpu');
@@ -382,7 +383,7 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, onC
       )}
       <HorizontalScrollbar target={resourceList} targetId="resource-session-list" label="横向查看资源内容" refreshKey={sessions.length} />
       </div>
-      {showHistory && <ResourceHistory onSendCommand={onSendCommand} />}
+      {showHistory && <ResourceHistory width={historyWidth} onResizeWidth={setHistoryWidth} onSendCommand={onSendCommand} />}
     </aside>
   );
 }

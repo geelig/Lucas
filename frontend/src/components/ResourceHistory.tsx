@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Clock3, History, Search, Send } from 'lucide-react';
 import { listHistory, type HistoryEntry } from '../commandHistory';
+import { ResizeHandle } from './ResizeHandle';
 
 interface ResourceHistoryProps {
   onSendCommand: (command: string) => Promise<boolean>;
+  width?: number;
+  onResizeWidth?: (width: number) => void;
 }
 
 const styles = `
-.resource-history { flex: 0 0 220px; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line, rgba(255,255,255,.07)); background: color-mix(in srgb, var(--surface-2, #2c2c2e) 28%, transparent); }
+.resource-history { position: relative; flex: 0 0 220px; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line, rgba(255,255,255,.07)); background: color-mix(in srgb, var(--surface-2, #2c2c2e) 28%, transparent); }
 .resource-history.collapsed { flex-basis: 34px; }
 .resource-history-heading { flex: none; display: flex; align-items: center; width: 100%; height: 34px; padding: 0 7px; border: 0; color: var(--muted, #9898a0); background: transparent; font-size: 10px; font-weight: 600; text-align: left; cursor: pointer; }
 .resource-history-heading:hover { color: var(--text, #f5f5f7); background: color-mix(in srgb, var(--surface-3, #3a3a3c) 32%, transparent); }
@@ -39,7 +42,7 @@ export function filterResourceHistory(entries: HistoryEntry[], query: string, li
     || entry.sessionName.toLocaleLowerCase().includes(needle)).slice(0, limit);
 }
 
-export function ResourceHistory({ onSendCommand }: ResourceHistoryProps) {
+export function ResourceHistory({ onSendCommand, width = 220, onResizeWidth }: ResourceHistoryProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [query, setQuery] = useState('');
   const [entries, setEntries] = useState<HistoryEntry[]>(() => listHistory());
@@ -67,8 +70,9 @@ export function ResourceHistory({ onSendCommand }: ResourceHistoryProps) {
     }
   };
 
-  return <section className={`resource-history${collapsed ? ' collapsed' : ''}`} aria-label="命令历史">
+  return <section className={`resource-history${collapsed ? ' collapsed' : ''}`} aria-label="命令历史" style={{ flexBasis: collapsed ? 34 : width }}>
     <style>{styles}</style>
+    {!collapsed && onResizeWidth && <ResizeHandle axis="x" reverse value={width} min={160} max={420} label="调整历史命令栏宽度" onChange={onResizeWidth} />}
     <button
       type="button"
       className="resource-history-heading"

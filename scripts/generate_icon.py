@@ -24,14 +24,13 @@ for x in range(SIZE):
     for y in range(SIZE):
         gp[x, y] = (int(94 + (96-94)*t), int(234 + (165-234)*t), int(212 + (250-212)*t), 255)
 
-# Three connected nodes represent sessions, not a brand initial.
-nodes = [(332, 326), (724, 268), (510, 742)]
+# Rounded adjustment tracks communicate settings without using a letter.
+tracks = [(300, 410), (420, 590), (350, 670)]
 strokes = Image.new("L", img.size)
 draw = ImageDraw.Draw(strokes)
-draw.line([nodes[0], nodes[1], nodes[2], nodes[0]], fill=255, width=66, joint="curve")
-for x, y in nodes:
-    radius = 82
-    draw.ellipse((x-radius, y-radius, x+radius, y+radius), fill=255)
+for y, knob in tracks:
+    draw.rounded_rectangle((228, y-34, 796, y+34), radius=34, fill=255)
+    draw.ellipse((knob-67, y-67, knob+67, y+67), fill=255)
 img.paste(gradient, (0, 0), strokes)
 
 out = ROOT / "build" / "appicon.png"

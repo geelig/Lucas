@@ -691,7 +691,7 @@ export default function App() {
         </div>}
       </div>
     </div>
-    <footer className="workspace-status app-status-bar"><div><span className="status-brand-mark"><LucasLogo size={22} /></span><span className={`status-pill ${activeSession?.state || 'closed'}`}><i />{activeSession?.state || 'offline'}</span>{activeSession && <><span>{activeSession.protocol.toUpperCase()}</span><span>UTF-8</span></>}</div><div>{activeSession?.recording && <button className="status-recording" onClick={() => void toggleRecording()}><i />正在录制 · 点击停止</button>}<span>{activeStatusText}</span></div></footer>
+    <footer className="workspace-status app-status-bar"><div><button className="status-settings-button" aria-label="打开设置" title="设置" onClick={() => setShowSettings(true)}><LucasLogo size={22} /></button><span className={`status-pill ${activeSession?.state || 'closed'}`}><i />{activeSession?.state || 'offline'}</span>{activeSession && <><span>{activeSession.protocol.toUpperCase()}</span><span>UTF-8</span></>}</div><div>{activeSession?.recording && <button className="status-recording" onClick={() => void toggleRecording()}><i />正在录制 · 点击停止</button>}<span>{activeStatusText}</span></div></footer>
 
     {profileEditor && <ProfileDialog
       profile={profileEditor.profile}
