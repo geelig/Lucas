@@ -15,6 +15,7 @@ const stripControls = (value: string) => value
   .replace(/\x1b\][^\x07]*(?:\x07|\x1b\\)/g, '')
   .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '')
   .replace(/\x1b[()][0-2]/g, '');
+const listingPattern = /^(\s*)([bcdlps-][rwxstST-]{9})\s+(\d+)\s+(\S+)\s+(\S+)\s+(\d+)\s+((?:\d{1,2}月|\d{1,2}|[A-Za-z]{3}))\s+(\d{1,2})\s+(\d{4}|\d{1,2}:\d{2})\s+(.+)$/;
 
 function colorizePermissionBits(value: string): string {
   return [...value].map((character, index) => {
@@ -32,12 +33,13 @@ export function colorizePlainLine(line: string): string {
   if (!line) return line;
   // Never drop clear/home controls: `clear` depends on them.
   if (/\x1b\[(?:[23]?J|H|f)/.test(line)) return line;
-  // Existing SGR colours win. Cursor-mode and erase controls are not colours;
-  // remove those only for matching so a plain remote ls line is still painted.
-  if (/\x1b\[[0-9;]*m/.test(line)) return line;
-  line = stripControls(line);
+  const plain = stripControls(line);
+  // A coloured filename must not leave the rest of an ls row white. Other
+  // kinds of coloured output keep the server's original styling.
+  if (/\x1b\[[0-9;]*m/.test(line) && !listingPattern.test(plain)) return line;
+  line = plain;
 
-  const listing = line.match(/^(\s*)([bcdlps-][rwxstST-]{9})\s+(\d+)\s+(\S+)\s+(\S+)\s+(\d+)\s+((?:\d{1,2}月|\d{1,2}|[A-Za-z]{3}))\s+(\d{1,2})\s+(\d{4}|\d{1,2}:\d{2})\s+(.+)$/);
+  const listing = line.match(listingPattern);
   if (listing) {
     const [, indent, permissions, links, owner, group, size, month, day, year, name] = listing;
     const directory = permissions.startsWith('d');

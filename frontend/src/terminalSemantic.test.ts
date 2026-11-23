@@ -21,6 +21,16 @@ describe('semantic terminal colors', () => {
     expect(colorizePlainLine(existing)).toBe(existing);
   });
 
+  it('colors the whole ls row even when the filename already has ANSI colors', () => {
+    const result = colorizePlainLine('\x1b[0mdrwxrwxr-x 7 renew renew 46 1月  29 2021 \x1b[01;34mtest\x1b[0m');
+    expect(result).toContain('\x1b[38;2;199;108;238md');
+    expect(result.match(/\x1b\[38;2;192;136;255mrenew/g)).toHaveLength(2);
+    expect(result).toContain('\x1b[38;2;158;233;0m1月');
+    expect(result).toContain('\x1b[38;2;99;160;238m29');
+    expect(result).toContain('\x1b[38;2;192;136;255m2021');
+    expect(result).not.toContain('\x1b[01;34m');
+  });
+
   it('accepts numeric months from non-Chinese locales', () => {
     expect(colorizePlainLine('-rw-r--r-- 1 root root 394 11  10 2021 l.pub')).toContain('\x1b[38;2;158;233;0m-');
   });

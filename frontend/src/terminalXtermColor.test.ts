@@ -9,7 +9,7 @@ const waitWrite = (terminal: Terminal, value: string) => new Promise<void>((reso
 describe('xterm color buffer', () => {
   it('puts semantic ANSI colors into actual terminal cells', async () => {
     const terminal = new Terminal({ cols: 40, rows: 4 });
-    await waitWrite(terminal, colorizePlainLine('drwxrwxr-x 7 renew renew 46 1  29 2021 test'));
+    await waitWrite(terminal, colorizePlainLine('\x1b[0mdrwxrwxr-x 7 renew renew 46 1月  29 2021 \x1b[01;34mtest\x1b[0m'));
     const line = terminal.buffer.active.getLine(0)!;
     expect(line.getCell(0)?.getFgColor()).toBe(0xc76cee);
     expect(line.getCell(1)?.getFgColor()).toBe(0x63a0ee);
@@ -18,8 +18,14 @@ describe('xterm color buffer', () => {
     expect(line.getCell(13)?.getFgColor()).toBe(0xc088ff);
     expect(line.getCell(25)?.getFgColor()).toBe(0xc088ff);
     expect(line.getCell(28)?.getFgColor()).toBe(0x9ee900);
-    expect(line.getCell(30)?.getFgColor()).toBe(0x63a0ee);
-    expect(line.getCell(33)?.getFgColor()).toBe(0xc088ff);
+    const indexOfText = (value: string) => {
+      for (let index = 0; index < 80; index += 1) {
+        if ([...value].every((character, offset) => line.getCell(index + offset)?.getChars() === character)) return index;
+      }
+      return -1;
+    };
+    expect(line.getCell(indexOfText('29'))?.getFgColor()).toBe(0x63a0ee);
+    expect(line.getCell(indexOfText('2021'))?.getFgColor()).toBe(0xc088ff);
     terminal.dispose();
   });
 
