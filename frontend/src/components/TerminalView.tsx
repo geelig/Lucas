@@ -15,6 +15,7 @@ import { ClipboardGetText, ClipboardSetText } from '../../wailsjs/runtime/runtim
 import { findHighRiskCommand, isMultiLinePaste } from '../terminalInputGuard';
 import { addHistory } from '../commandHistory';
 import { SemanticTerminalStream } from '../terminalSemantic';
+import { refreshTerminalMetrics } from '../terminalMetrics';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -94,6 +95,11 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     term.loadAddon(fit); term.loadAddon(search); term.open(host.current);
     terminal.current = term; fitAddon.current = fit; searchAddon.current = search;
     const frame = requestAnimationFrame(() => { fit.fit(); if (active) term.focus(); });
+    const measureFont = () => {
+      if (terminal.current !== term) return;
+      refreshTerminalMetrics(term, preferencesRef.current.fontSize, () => fit.fit());
+    };
+    void document.fonts.ready.then(() => requestAnimationFrame(measureFont));
     const dataDisposable = term.onData((data) => inputHandlerRef.current(data));
     const resizeDisposable = term.onResize(({ cols, rows }) => { void backend.resize(session.id, cols, rows).catch(() => undefined); });
     const timestamps = new LineTimestamp(() => preferencesRef.current.showTimestamps);
@@ -117,12 +123,18 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const writeBytes = (bytes: Uint8Array) => {
       if (preferencesRef.current.zmodemEnabled && zmodem.consume(bytes)) return;
       const colored = semantic.push(bytes);
-      if (colored.length) term.write(timestamps.apply(colored));
+      if (colored.length) {
+        const rendered = timestamps.apply(colored);
+        term.write(rendered);
+      }
       if (semantic.hasPending) {
         window.clearTimeout(semanticTimer);
         semanticTimer = window.setTimeout(() => {
           const flushed = semantic.flush();
-          if (flushed.length) term.write(timestamps.apply(flushed));
+          if (flushed.length) {
+            const rendered = timestamps.apply(flushed);
+            term.write(rendered);
+          }
         }, 25);
       }
     };

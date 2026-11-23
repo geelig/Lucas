@@ -2,5 +2,5 @@
 .sidebar-shell, .sidebar, .left-console, .resource-shell, .file-shell, .work-area > .file-panel { border: 0 !important; }
 .resize-x { width: 8px; display: flex; align-items: center; justify-content: center; }
 .resize-x::after { content: ""; position: absolute; bottom: 5px; left: 50%; width: 140px; height: 4px; border: 0; border-radius: 999px; background: #5a5a5a; transform: translateX(-50%); opacity: .85; }
-.resize-y::after { content: ""; display: block; width: 42px; height: 3px; margin: 2px auto; border-top: 1px solid var(--faint); border-bottom: 1px solid var(--faint); opacity: .65; }
+.resize-y::after { content: ""; display: block; width: 140px; height: 4px; margin: 1px auto; border: 0; border-radius: 999px; background: #5a5a5a; opacity: .85; }
 .resize-handle:hover::after, .resize-handle:focus-visible::after { background: #0a84ff; opacity: 1; }

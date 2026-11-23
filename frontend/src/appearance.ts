@@ -2,6 +2,10 @@ export interface CustomAppearance {
   background: string;
   foreground: string;
   permission: string;
+  permissionRead: string;
+  permissionWrite: string;
+  permissionExecute: string;
+  permissionDash: string;
   owner: string;
   group: string;
   size: string;
@@ -19,16 +23,21 @@ export const APPEARANCE_STORAGE_KEY = 'hamel.appearance';
 export const DEFAULT_APPEARANCE: Readonly<CustomAppearance> = Object.freeze({
   background: '#1c1c1c',
   foreground: '#f8f8f2',
-  permission: '#ff6188',
+  // WindTerm dige-black: token.debug/info/warn/error and prompt sign.
+  permission: '#b267e6',
+  permissionRead: '#6796e6',
+  permissionWrite: '#cd9731',
+  permissionExecute: '#f44747',
+  permissionDash: '#a6e22e',
   owner: '#a6e22e',
-  group: '#5fd7c0',
-  size: '#ffb454',
-  date: '#da70d6',
-  fileName: '#7fb4ff',
+  group: '#66d9ef',
+  size: '#ae81ff',
+  date: '#a6e22e',
+  fileName: '#66d9ef',
   promptUser: '#a6e22e',
-  promptHost: '#5fd7c0',
+  promptHost: '#66d9ef',
   promptPath: '#e6db74',
-  currentTimestamp: '#ff6188',
+  currentTimestamp: '#f92672',
   historyTimestamp: '#f8f8f2',
 });
 

@@ -19,11 +19,11 @@ const stripControls = (value: string) => value
 function colorizePermissionBits(value: string): string {
   return [...value].map((character, index) => {
     const hex = index === 0
-      ? character === '-' ? '#8c8c8c' : '#ae81ff'
-      : index > 9 ? '#8c8c8c'
-        : character === 'r' ? '#7fb4ff'
-          : character === 'w' ? '#ffb454'
-            : character === '-' ? '#8c8c8c' : '#ff5c57';
+      ? colorForRole(character === '-' ? 'permissionDash' : 'permission')
+      : index > 9 ? colorForRole('permissionDash')
+        : character === 'r' ? colorForRole('permissionRead')
+          : character === 'w' ? colorForRole('permissionWrite')
+            : character === '-' ? colorForRole('permissionDash') : colorForRole('permissionExecute');
     return rgbColor(hex, character);
   }).join('');
 }

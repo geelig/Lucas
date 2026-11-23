@@ -7,22 +7,34 @@ function colorText(hex: string, value: string): string {
   return `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m${value}\x1b[39m`;
 }
 
-function hasVisibleText(data: Uint8Array): boolean {
-  for (let index = 0; index < data.length; index += 1) {
-    const byte = data[index];
-    if (byte === 27) {
-      if (data[index + 1] === 93) {
-        index += 2;
-        while (index < data.length && data[index] !== 7) index += 1;
-      } else if (data[index + 1] === 91) {
-        index += 2;
-        while (index < data.length && !(data[index] >= 64 && data[index] <= 126)) index += 1;
-      } else index += 1;
-      continue;
+type TerminalToken = { end: number; kind: 'visible' | 'control' | 'newline' | 'incomplete' };
+
+/** Never split a CSI/OSC/DCS packet when deciding where a line begins. */
+function terminalTokenAt(data: Uint8Array, offset: number): TerminalToken {
+  const byte = data[offset];
+  if (byte === 10) return { end: offset + 1, kind: 'newline' };
+  if (byte !== 27) return { end: offset + 1, kind: byte < 32 || byte === 127 ? 'control' : 'visible' };
+  if (offset + 1 >= data.length) return { end: data.length, kind: 'incomplete' };
+  const introducer = data[offset + 1];
+  if (introducer === 91) {
+    for (let index = offset + 2; index < data.length; index += 1) {
+      if (data[index] >= 64 && data[index] <= 126) return { end: index + 1, kind: 'control' };
     }
-    if (byte >= 32) return true;
+    return { end: data.length, kind: 'incomplete' };
   }
-  return false;
+  if ([80, 88, 93, 94, 95].includes(introducer)) {
+    for (let index = offset + 2; index < data.length; index += 1) {
+      if (introducer === 93 && data[index] === 7) return { end: index + 1, kind: 'control' };
+      if (data[index] === 27) {
+        if (index + 1 >= data.length) return { end: data.length, kind: 'incomplete' };
+        if (data[index + 1] === 92) return { end: index + 2, kind: 'control' };
+      }
+    }
+    return { end: data.length, kind: 'incomplete' };
+  }
+  let index = offset + 1;
+  while (index < data.length && data[index] >= 32 && data[index] <= 47) index += 1;
+  return index < data.length ? { end: index + 1, kind: 'control' } : { end: data.length, kind: 'incomplete' };
 }
 
 function isPromptAt(data: Uint8Array, offset: number): boolean {
@@ -32,8 +44,16 @@ function isPromptAt(data: Uint8Array, offset: number): boolean {
   return /[%$#]\s*$/.test(plain);
 }
 
-// zsh uses an inverse-% marker, spaces and cursor movement to finish a line
-// that had no newline. Put the timestamp before the real prompt, not the marker.
+function startsFreshLine(data: Uint8Array, offset: number, end: number, afterCarriageReturn: boolean): boolean {
+  if (data[offset] !== 27 || data[offset + 1] !== 91) return false;
+  const final = data[end - 1];
+  const parameters = decoder.decode(data.subarray(offset + 2, end - 1));
+  if (final === 74 && parameters === '2') return true;
+  return afterCarriageReturn && (final === 75 || (final === 74 && (parameters === '' || parameters === '0' || parameters === '2')));
+}
+
+// Wait for zsh's full-line erase before placing the timestamp. The raw
+// marker is retained so xterm can perform the same cursor movement as zsh.
 function zshMarkerRange(data: Uint8Array, offset: number): { start: number; end: number } | undefined {
   const remaining = decoder.decode(data.subarray(offset));
   const marker = remaining.indexOf('\x1b[7m%');
@@ -44,37 +64,74 @@ function zshMarkerRange(data: Uint8Array, offset: number): { start: number; end:
   return prompt < 0 ? undefined : { start: offset + marker, end: offset + prompt + 3 };
 }
 
+function hasPartialZshMarker(data: Uint8Array, offset: number): boolean {
+  if (data.indexOf(10, offset) >= 0) return false;
+  return decoder.decode(data.subarray(offset)).includes('\x1b[7m');
+}
+
 /** Adds white output timestamps and a red timestamp on the active prompt. */
 export class LineTimestamp {
   private lineStart = true;
+  private afterCarriageReturn = false;
+  private pendingControl: number[] = [];
   constructor(private readonly enabled: () => boolean, private readonly now: () => Date = () => new Date()) {}
 
   apply(data: Uint8Array): Uint8Array {
-    if (!this.enabled()) return data;
+    if (!this.enabled()) {
+      if (!this.pendingControl.length) return data;
+      const pending = Uint8Array.from(this.pendingControl);
+      this.pendingControl = [];
+      const output = new Uint8Array(pending.length + data.length);
+      output.set(pending); output.set(data, pending.length);
+      return output;
+    }
+    let input = data;
+    if (this.pendingControl.length) {
+      input = new Uint8Array(this.pendingControl.length + data.length);
+      input.set(this.pendingControl); input.set(data, this.pendingControl.length);
+      this.pendingControl = [];
+    }
     const chunks: Uint8Array[] = [];
     let index = 0;
-    while (index < data.length) {
+    while (index < input.length) {
       if (this.lineStart) {
-        const marker = zshMarkerRange(data, index);
+        const marker = zshMarkerRange(input, index);
         if (marker) {
-          if (marker.start > index) chunks.push(data.subarray(index, marker.start));
+          chunks.push(input.subarray(index, marker.end));
           index = marker.end;
           chunks.push(encoder.encode(colorText(colorForRole('currentTimestamp'), `[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]`) + ' '));
           this.lineStart = false;
+          this.afterCarriageReturn = false;
           continue;
         }
-        if (!hasVisibleText(data.subarray(index))) {
-          chunks.push(data.subarray(index));
+        if (hasPartialZshMarker(input, index)) {
+          this.pendingControl.push(...input.subarray(index));
           break;
         }
-        const role = isPromptAt(data, index) ? 'currentTimestamp' : 'historyTimestamp';
+      }
+      const token = terminalTokenAt(input, index);
+      if (token.kind === 'incomplete') {
+        this.pendingControl.push(...input.subarray(index));
+        break;
+      }
+      const freshLine = startsFreshLine(input, index, token.end, this.afterCarriageReturn);
+      const carriageReturn = token.end === index + 1 && input[index] === 13;
+      if (carriageReturn) this.afterCarriageReturn = true;
+      else if (freshLine || token.kind === 'visible' || token.kind === 'newline') this.afterCarriageReturn = false;
+      if (this.lineStart) {
+        if (token.kind !== 'visible') {
+          chunks.push(input.subarray(index, token.end));
+          if (freshLine) this.lineStart = true;
+          index = token.end;
+          continue;
+        }
+        const role = isPromptAt(input, index) ? 'currentTimestamp' : 'historyTimestamp';
         chunks.push(encoder.encode(colorText(colorForRole(role), `[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]`) + ' '));
         this.lineStart = false;
       }
-      const byte = data[index];
-      chunks.push(Uint8Array.of(byte));
-      if (byte === 10) this.lineStart = true;
-      index += 1;
+      chunks.push(input.subarray(index, token.end));
+      if (token.kind === 'newline' || freshLine) this.lineStart = true;
+      index = token.end;
     }
     const length = chunks.reduce((total, chunk) => total + chunk.length, 0);
     const output = new Uint8Array(length);
