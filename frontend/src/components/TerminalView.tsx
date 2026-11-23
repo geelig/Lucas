@@ -17,6 +17,7 @@ import { addHistory } from '../commandHistory';
 import { SemanticTerminalStream } from '../terminalSemantic';
 import { refreshTerminalMetrics } from '../terminalMetrics';
 import { remainingPacketBytes } from '../terminalReplay';
+import { TerminalBufferDecorator } from '../terminalBufferDecoration';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -95,6 +96,9 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const search = new SearchAddon();
     term.loadAddon(fit); term.loadAddon(search); term.open(host.current);
     terminal.current = term; fitAddon.current = fit; searchAddon.current = search;
+    const bufferDecorator = new TerminalBufferDecorator(term, () => preferencesRef.current.semanticColors);
+    const parsedDecorationDisposable = term.onWriteParsed(() => bufferDecorator.update());
+    const renderDecorationDisposable = term.onRender(() => bufferDecorator.update());
     fit.fit();
     const frame = requestAnimationFrame(() => { fit.fit(); if (active) term.focus(); });
     const measureFont = () => {
@@ -169,7 +173,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const observer = new ResizeObserver(() => requestAnimationFrame(() => fit.fit()));
     observer.observe(host.current);
     return () => {
-      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); term.dispose();
+      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); term.dispose();
       terminal.current = undefined;
     };
   }, [session.id]);

@@ -16,16 +16,19 @@ const stripControls = (value: string) => value
   .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '')
   .replace(/\x1b[()][0-2]/g, '');
 // GNU ls may append SELinux '.', ACL '+', or extended-attribute '@'.
-const listingPattern = /^(\s*)([bcdlps-][rwxstST-]{9}[.@+]?)\s+(\d+)\s+(\S+)\s+(\S+)\s+(\d+)\s+((?:\d{1,2}月|\d{1,2}|[A-Za-z]{3}))\s+(\d{1,2})\s+(\d{4}|\d{1,2}:\d{2})\s+(.+)$/;
+export const listingPattern = /^(\s*)([bcdlps-][rwxstST-]{9}[.@+]?)\s+(\d+)\s+(\S+)\s+(\S+)\s+(\d+)\s+((?:\d{1,2}月|\d{1,2}|[A-Za-z]{3}))\s+(\d{1,2})\s+(\d{4}|\d{1,2}:\d{2})\s+(.+)$/;
+
+export function permissionRole(character: string, index: number): Parameters<typeof colorForRole>[0] {
+  if (index === 0) return character === '-' ? 'permissionDash' : 'permission';
+  if (index > 9 || character === '-') return 'permissionDash';
+  if (character === 'r') return 'permissionRead';
+  if (character === 'w') return 'permissionWrite';
+  return 'permissionExecute';
+}
 
 function colorizePermissionBits(value: string): string {
   return [...value].map((character, index) => {
-    const hex = index === 0
-      ? colorForRole(character === '-' ? 'permissionDash' : 'permission')
-      : index > 9 ? colorForRole('permissionDash')
-        : character === 'r' ? colorForRole('permissionRead')
-          : character === 'w' ? colorForRole('permissionWrite')
-            : character === '-' ? colorForRole('permissionDash') : colorForRole('permissionExecute');
+    const hex = colorForRole(permissionRole(character, index));
     return rgbColor(hex, character);
   }).join('');
 }
