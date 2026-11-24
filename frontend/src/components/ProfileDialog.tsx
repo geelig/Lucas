@@ -1,12 +1,18 @@
 import { useMemo, useRef, useState } from 'react';
 import { Cable, Folder, HardDrive, KeyRound, Network, Radio, Save, TerminalSquare, Unplug } from 'lucide-react';
 import { Modal } from './UI';
+import { backend } from '../backend';
 import type { Group, Preferences, Profile, Protocol } from '../types';
 import { defaultPort, protocolInfo, uid } from '../utils';
 
 const protocolIcons = { local: TerminalSquare, ssh: HardDrive, telnet: Network, serial: Cable, ftp: Folder };
 
 type SessionDefaults = Pick<Preferences, 'defaultShell' | 'defaultDirectory' | 'defaultSSHPort' | 'defaultUsername'>;
+
+export function privateKeyPathFromSelection(currentPath: string, selectedPath: string): string {
+  return selectedPath || currentPath;
+}
+
 function blankProfile(protocol: Protocol, groupId = '', defaults?: SessionDefaults): Profile {
   return {
     id: '', name: '', protocol, host: '', port: protocol === 'ssh' ? defaults?.defaultSSHPort || 22 : defaultPort(protocol), username: defaults?.defaultUsername || '', auth: 'password',
@@ -52,6 +58,16 @@ export function ProfileDialog({ profile, protocol = 'ssh', groupId, groups, prof
     if (form.protocol === 'ssh' && form.auth === 'key' && !form.privateKeyPath?.trim()) return '请输入私钥路径。';
     return '';
   };
+  const choosePrivateKey = async () => {
+    try {
+      const selectedPath = await backend.pickFile('选择 SSH 私钥');
+      if (!selectedPath) return;
+      setForm((current) => ({ ...current, privateKeyPath: privateKeyPathFromSelection(current.privateKeyPath || '', selectedPath) }));
+      setError('');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  };
   const submit = async (connect: boolean) => {
     if (submitting.current) return;
     const problem = validate();
@@ -86,7 +102,7 @@ export function ProfileDialog({ profile, protocol = 'ssh', groupId, groups, prof
         <label className="field span-2"><span>认证方式</span><select value={form.auth} onChange={(event) => set('auth', event.target.value as Profile['auth'])}><option value="password">密码认证</option><option value="key">私钥认证</option><option value="agent">SSH Agent</option><option value="interactive">交互式认证 / MFA</option></select></label>
         {(form.auth === 'password') && <label className="field span-2"><span>密码 <small>{editing && '留空则保持不变'}</small></span><input type="password" value={form.password || ''} onChange={(event) => set('password', event.target.value)} placeholder="••••••••••••" autoComplete="off" /></label>}
         {form.auth === 'key' && <>
-          <label className="field span-2"><span>私钥路径</span><div className="input-with-icon"><KeyRound size={16} /><input value={form.privateKeyPath || ''} onChange={(event) => set('privateKeyPath', event.target.value)} placeholder="~/.ssh/id_ed25519" /></div></label>
+          <label className="field span-2"><span>私钥路径</span><div className="input-with-icon"><KeyRound size={16} /><input value={form.privateKeyPath || ''} onChange={(event) => set('privateKeyPath', event.target.value)} placeholder="~/.ssh/id_ed25519" /><button type="button" onClick={() => void choosePrivateKey()}>选择私钥</button></div></label>
           <label className="field span-2"><span>私钥口令 <small>{editing && '留空则保持不变'}</small></span><input type="password" value={form.passphrase || ''} onChange={(event) => set('passphrase', event.target.value)} autoComplete="off" /></label>
         </>}
         <label className="field span-2"><span>跳板机 <small>可选，使用已有 SSH 连接</small></span><select value={form.jumpProfileId || ''} onChange={(event) => set('jumpProfileId', event.target.value)}><option value="">直接连接</option>{sshProfiles.map((item) => <option value={item.id} key={item.id}>{item.name} · {item.host}</option>)}</select></label>

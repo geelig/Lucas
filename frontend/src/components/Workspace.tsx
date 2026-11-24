@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Columns2, Command, Files, MoreHorizontal, PanelBottom, Plus, Rows2, Search, Square, X } from 'lucide-react';
+import { Columns2, Plus, Rows2, Search, Square, X } from 'lucide-react';
 import type { Preferences, Profile, SavedCommand, Session, WorkTab } from '../types';
 import { protocolInfo } from '../utils';
 import { TerminalView, type TerminalHandle } from './TerminalView';
@@ -12,7 +12,7 @@ interface Props {
   onTab: (id: string) => void; onCloseTab: (id: string) => void; onCloseOthers: (id: string) => void; onCloseAll: () => void;
   onNew: () => void; onOpen: (profile: Profile) => void; onNewProtocol: (protocol: Profile['protocol']) => void;
   onSplit: (direction: WorkTab['split']) => void; onActiveSession: (tabId: string, sessionId: string) => void;
-  onCloseSession: (sessionId: string) => void; onCommand: () => void; onToggleFiles: () => void;
+  onCloseSession: (sessionId: string) => void;
   savedCommands: SavedCommand[]; onSavedChange: (commands: SavedCommand[]) => void;
   onSendCommand: (command: string) => Promise<boolean>; onPreferencesChange: (preferences: Preferences) => void;
 }
@@ -40,9 +40,6 @@ export function Workspace(props: Props) {
         <IconButton label="向下分屏 (⌘⇧\)" disabled={!activeSession} onClick={() => props.onSplit('horizontal')}><Rows2 size={16} /></IconButton>
         <span className="toolbar-separator" />
         <IconButton label="在终端中查找 (⌘F)" disabled={!activeSession} onClick={() => { if (activeSession) terminalRefs.current.get(activeSession.id)?.search(); }}><Search size={16} /></IconButton>
-        <IconButton label="发送命令 (⌘Enter)" disabled={!sessions.length} onClick={props.onCommand}><Command size={16} /></IconButton>
-        <IconButton label="显示或隐藏文件面板 (⌘J)" className={preferences.filePanelOpen ? 'selected' : ''} disabled={!activeSession} onClick={props.onToggleFiles}>{preferences.filePanelDock === 'bottom' ? <PanelBottom size={17} /> : <Files size={17} />}</IconButton>
-        <IconButton label="更多操作" disabled={!activeSession} onClick={() => activeTab && setTabMenu({ id: activeTab.id, x: window.innerWidth - 235, y: 92 })}><MoreHorizontal size={17} /></IconButton>
       </div>
     </header>
     <div className="terminal-stage">

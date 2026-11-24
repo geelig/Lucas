@@ -25,12 +25,12 @@ for x in range(SIZE):
         gp[x, y] = (int(94 + (96-94)*t), int(234 + (165-234)*t), int(212 + (250-212)*t), 255)
 
 # Rounded adjustment tracks communicate settings without using a letter.
-tracks = [(300, 410), (420, 590), (350, 670)]
+tracks = [(320, 380), (512, 640), (704, 500)]
 strokes = Image.new("L", img.size)
 draw = ImageDraw.Draw(strokes)
 for y, knob in tracks:
-    draw.rounded_rectangle((228, y-34, 796, y+34), radius=34, fill=255)
-    draw.ellipse((knob-67, y-67, knob+67, y+67), fill=255)
+    draw.rounded_rectangle((238, y-14, 786, y+14), radius=14, fill=255)
+    draw.ellipse((knob-50, y-50, knob+50, y+50), fill=255)
 img.paste(gradient, (0, 0), strokes)
 
 out = ROOT / "build" / "appicon.png"

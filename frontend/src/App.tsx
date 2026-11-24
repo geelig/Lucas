@@ -669,8 +669,6 @@ export default function App() {
             setTabs((current) => current.map((tab) => tab.id === tabId ? { ...tab, activeSessionId: sessionId } : tab));
           }}
           onCloseSession={closeSession}
-          onCommand={() => setShowCommand(true)}
-          onToggleFiles={toggleFilePanel}
           savedCommands={savedCommands}
           onSavedChange={setSavedCommands}
           onSendCommand={sendActiveCommand}

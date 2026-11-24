@@ -35,9 +35,17 @@ def replace_shortcut(preferences: dict, app: Path) -> dict:
         entry.get("tile-data", {}).get("bundle-identifier") == NEW_BUNDLE
         for entry in entries
     ):
-        raise RuntimeError("Lucas is already pinned to the Dock")
+        if len(matches) > 0:
+            raise RuntimeError("Both LucasTerm and Lucas are pinned; refusing to guess")
+    new_matches = [
+        index for index, entry in enumerate(entries)
+        if entry.get("tile-data", {}).get("bundle-identifier") == NEW_BUNDLE
+    ]
+    if len(new_matches) > 1:
+        raise RuntimeError("Multiple Lucas Dock shortcuts found")
 
-    old = entries[matches[0]] if matches else {"tile-data": {"dock-extra": False, "file-type": 41}}
+    target_index = new_matches[0] if new_matches else matches[0] if matches else -1
+    old = entries[target_index] if target_index >= 0 else {"tile-data": {"dock-extra": False, "file-type": 41}}
     tile = dict(old.get("tile-data", {}))
     tile["bundle-identifier"] = NEW_BUNDLE
     tile["file-label"] = "Lucas"
@@ -49,8 +57,8 @@ def replace_shortcut(preferences: dict, app: Path) -> dict:
     tile.pop("book", None)
     tile.pop("file-mod-date", None)
     replacement = {"tile-type": "file-tile", "tile-data": tile}
-    if matches:
-        entries[matches[0]] = replacement
+    if target_index >= 0:
+        entries[target_index] = replacement
     else:
         entries.append(replacement)
     preferences["persistent-apps"] = entries
@@ -75,6 +83,11 @@ def main() -> None:
     backup = Path("/private/tmp") / f"com.apple.dock-before-lucas-{stamp}.plist"
     backup.write_bytes(raw)
     os.chmod(backup, 0o600)
+    args.app.resolve().touch()
+    subprocess.run([
+        "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
+        "-f", str(args.app.resolve()),
+    ], check=True)
     with tempfile.NamedTemporaryFile(suffix=".plist", delete=False) as output:
         output.write(plistlib.dumps(updated))
         temporary = output.name
