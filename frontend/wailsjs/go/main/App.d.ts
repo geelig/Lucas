@@ -32,6 +32,8 @@ export function ExportData():Promise<string>;
 
 export function ExportDataTo(arg1:string):Promise<string>;
 
+export function ExportDocumentTo(arg1:string,arg2:string):Promise<string>;
+
 export function GetOutput(arg1:string):Promise<string>;
 
 export function GetOutputState(arg1:string):Promise<main.OutputView>;

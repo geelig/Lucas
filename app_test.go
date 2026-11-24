@@ -93,3 +93,30 @@ func TestAppStateAndExportStayRedacted(t *testing.T) {
 		t.Fatal("duplicate response contains credentials")
 	}
 }
+
+func TestExportDocumentToPreservesHistory(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "backup")
+	document := "{\"app\":\"Lucas\",\"history\":[{\"command\":\"ls\"}]}"
+	a := &App{}
+	saved, err := a.ExportDocumentTo(path, document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Ext(saved) != ".lucas" {
+		t.Fatalf("saved path = %q", saved)
+	}
+	data, err := os.ReadFile(saved)
+	if err != nil || string(data) != document {
+		t.Fatalf("saved document = %q, %v", data, err)
+	}
+	if _, err := a.ExportDocumentTo(path, "not-json"); err == nil {
+		t.Fatal("expected invalid JSON to be rejected")
+	}
+	if _, err := a.ExportDocumentTo(path, "{\"profiles\":[{\"password\":\"must-not-write\"}]}"); err == nil {
+		t.Fatal("expected credential fields to be rejected")
+	}
+	data, err = os.ReadFile(saved)
+	if err != nil || string(data) != document {
+		t.Fatalf("rejected export changed the existing file: %q, %v", data, err)
+	}
+}

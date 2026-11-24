@@ -58,6 +58,10 @@ export function ExportDataTo(arg1) {
   return window['go']['main']['App']['ExportDataTo'](arg1);
 }
 
+export function ExportDocumentTo(arg1, arg2) {
+  return window['go']['main']['App']['ExportDocumentTo'](arg1, arg2);
+}
+
 export function GetOutput(arg1) {
   return window['go']['main']['App']['GetOutput'](arg1);
 }

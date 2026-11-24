@@ -122,6 +122,7 @@ export const backend = {
   },
   importData: (data: string) => App.ImportData(data),
   exportDataTo: (path: string) => App.ExportDataTo(path),
+  exportDocumentTo: (path: string, document: string) => App.ExportDocumentTo(path, document),
   pickSavePath: (name: string) => App.PickSavePath(name),
   clearCredentials: (id: string) => App.ClearCredentials(id),
   configDirectory: () => App.ConfigDirectory(),

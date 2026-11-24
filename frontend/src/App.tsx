@@ -23,6 +23,7 @@ import { TransfersDialog } from './components/TransfersDialog';
 import { AppearanceStudio } from './components/AppearanceStudio';
 import { apply as applyAppearance, load as loadAppearance } from './appearance';
 import { addHistory } from './commandHistory';
+import { addLocalDataToExport, importLocalData } from './dataExchange';
 import { LucasLogo } from './components/LucasLogo';
 import { readStored, writeStored } from './storage';
 
@@ -449,8 +450,9 @@ export default function App() {
       const name = `Lucas-${new Date().toISOString().slice(0, 10)}.lucas`;
       const picked = preferences.exportAskPath ? await backend.pickSavePath(name) : '';
       if (preferences.exportAskPath && !picked) return;
-      const saved = await backend.exportDataTo(picked);
-      notify(`配置已导出到 ${saved}（不含密码）`, 'success');
+      const document = addLocalDataToExport(await backend.exportData());
+      const saved = await backend.exportDocumentTo(picked, document);
+      notify(`连接、历史和常用命令已导出到 ${saved}（不含密码）`, 'success');
     } catch (reason) { notify(`导出失败：${errorText(reason)}`, 'error'); }
   };
 
@@ -518,8 +520,10 @@ export default function App() {
     if (detected === 'ssh') { await importSSH(trimmed); return; }
     if (detected === 'legacy') { await importLegacy(trimmed); return; }
     await backend.importData(trimmed);
+    const local = importLocalData(trimmed);
+    setSavedCommands(readCommands());
     await loadState();
-    notify('Lucas 配置导入完成', 'success');
+    notify(`Lucas 配置导入完成；新增 ${local.history} 条历史、${local.savedCommands} 条常用命令`, 'success');
   };
 
   const cycleTheme = () => {

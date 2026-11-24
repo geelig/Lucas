@@ -22,8 +22,8 @@ export function ImportDialog({ onImport, onClose }: { onImport: (data: string, f
     finally { setBusy(false); }
   };
   return <Modal title="导入你的连接" subtitle="只导入你选择的数据，不会静默覆盖已有项目。" onClose={onClose} size="medium" footer={<><button className="button secondary" onClick={onClose}>取消</button><button className="button primary" disabled={busy} onClick={() => void submit()}><Upload size={15} />{busy ? '正在导入…' : '导入数据'}</button></>}>
-    <div className="import-types"><div><FileJson size={18} /><strong>Lucas 备份</strong><span>完整 JSON 配置库</span></div><div><Braces size={18} /><strong>SSH 配置</strong><span>Host 主机定义</span></div><div><Folder size={18} /><strong>旧版配置</strong><span>你自己的 JSON 数据</span></div></div>
-    <input ref={fileRef} hidden type="file" accept=".json,.txt,.config,config" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; void file.text().then((content) => { setData(content); if (file.name.includes('config')) setFormat('ssh'); }); }} />
+    <div className="import-types"><div><FileJson size={18} /><strong>Lucas 备份</strong><span>连接、历史与常用命令</span></div><div><Braces size={18} /><strong>SSH 配置</strong><span>Host 主机定义</span></div><div><Folder size={18} /><strong>旧版配置</strong><span>你自己的 JSON 数据</span></div></div>
+    <input ref={fileRef} hidden type="file" accept=".lucas,.json,.txt,.config,config" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; void file.text().then((content) => { setData(content); if (file.name.includes('config')) setFormat('ssh'); }); }} />
     <button className="import-file-button" onClick={() => fileRef.current?.click()}><Upload size={17} /><span>{data ? '重新选择文件' : '从这台设备选择文件'}</span>{data && <Check size={16} />}</button>
     <div className="or-divider"><span>或粘贴数据</span></div>
     <label className="field"><span>数据格式</span><select value={format} onChange={(event) => setFormat(event.target.value)}><option value="auto">自动识别</option><option value="lucas">Lucas 备份 JSON</option><option value="ssh">OpenSSH 配置</option><option value="legacy">旧版连接 JSON</option></select></label>

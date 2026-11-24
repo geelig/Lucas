@@ -3,10 +3,12 @@ package main
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -293,6 +295,44 @@ func (a *App) ExportDataTo(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return writeExportDocument(path, data)
+}
+
+// ExportDocumentTo writes the connection export enriched by the frontend with
+// local command history and saved commands. Credentials are never accepted.
+func (a *App) ExportDocumentTo(path string, document string) (string, error) {
+	var content any
+	if err := json.Unmarshal([]byte(document), &content); err != nil {
+		return "", fmt.Errorf("export: invalid JSON document")
+	}
+	if err := rejectCredentialFields(content); err != nil {
+		return "", err
+	}
+	return writeExportDocument(path, []byte(document))
+}
+
+func rejectCredentialFields(value any) error {
+	switch typed := value.(type) {
+	case map[string]any:
+		for key, child := range typed {
+			if strings.EqualFold(key, "password") || strings.EqualFold(key, "passphrase") {
+				return fmt.Errorf("export: credential field %q is not allowed", key)
+			}
+			if err := rejectCredentialFields(child); err != nil {
+				return err
+			}
+		}
+	case []any:
+		for _, child := range typed {
+			if err := rejectCredentialFields(child); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func writeExportDocument(path string, data []byte) (string, error) {
 	if path == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
