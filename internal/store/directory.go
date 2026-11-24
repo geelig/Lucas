@@ -28,17 +28,23 @@ func defaultStoreDirectoryAt(home string) (string, error) {
 	if _, err := os.Stat(filepath.Join(base, profilesFileName)); err == nil {
 		return base, nil
 	}
-	legacy := filepath.Join(home, "Library", "Application Support", "Lucas 2")
-	if raw, err := os.ReadFile(filepath.Join(legacy, locationFileName)); err == nil {
-		if custom := strings.TrimSpace(string(raw)); filepath.IsAbs(custom) {
-			return custom, nil
+	legacy := ""
+	for _, name := range []string{"Lucas 2", "HAMEL 2"} {
+		candidate := filepath.Join(home, "Library", "Application Support", name)
+		if raw, err := os.ReadFile(filepath.Join(candidate, locationFileName)); err == nil {
+			if custom := strings.TrimSpace(string(raw)); filepath.IsAbs(custom) {
+				return custom, nil
+			}
+		}
+		if _, err := os.Stat(filepath.Join(candidate, profilesFileName)); err == nil {
+			legacy = candidate
+			break
+		} else if !os.IsNotExist(err) {
+			return "", err
 		}
 	}
-	if _, err := os.Stat(filepath.Join(legacy, profilesFileName)); err != nil {
-		if os.IsNotExist(err) {
-			return base, nil
-		}
-		return "", err
+	if legacy == "" {
+		return base, nil
 	}
 	entries, err := os.ReadDir(base)
 	if err != nil && !os.IsNotExist(err) {

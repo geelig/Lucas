@@ -105,3 +105,25 @@ func TestDefaultStoreDirectoryAtMigratesLegacy(t *testing.T) {
 		t.Fatalf("legacy key was not preserved: %q, %v", data, err)
 	}
 }
+
+func TestDefaultStoreDirectoryAtMigratesHAMELegacy(t *testing.T) {
+	home := t.TempDir()
+	legacy := filepath.Join(home, "Library", "Application Support", "HAMEL 2")
+	if err := os.MkdirAll(legacy, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(legacy, "profiles.json"), []byte(`{"groups":[],"profiles":[],"groupOrder":[]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(legacy, "credentials.key"), []byte("hamel-key"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := defaultStoreDirectoryAt(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(got, "credentials.key"))
+	if err != nil || string(data) != "hamel-key" {
+		t.Fatalf("HAMEL legacy key was not preserved: %q, %v", data, err)
+	}
+}
