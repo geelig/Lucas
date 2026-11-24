@@ -15,6 +15,7 @@ type remoteInfo struct {
 	name string
 	dir  bool
 	link bool
+	sys  any
 }
 
 func (i remoteInfo) Name() string { return i.name }
@@ -30,10 +31,19 @@ func (i remoteInfo) Mode() os.FileMode {
 }
 func (i remoteInfo) ModTime() time.Time { return time.Time{} }
 func (i remoteInfo) IsDir() bool        { return i.dir }
-func (i remoteInfo) Sys() any           { return nil }
+func (i remoteInfo) Sys() any           { return i.sys }
+
+type remoteIDInfo struct {
+	remoteInfo
+	uid uint32
+	gid uint32
+}
+
+func (i remoteIDInfo) Uid() uint32 { return i.uid }
+func (i remoteIDInfo) Gid() uint32 { return i.gid }
 
 type fakeRemote struct {
-	items   map[string]remoteInfo
+	items   map[string]os.FileInfo
 	deleted []string
 }
 
@@ -66,11 +76,11 @@ func (f *fakeRemote) Lstat(name string) (os.FileInfo, error) {
 }
 
 func TestSFTPDeleteDoesNotFollowSymlink(t *testing.T) {
-	remote := &fakeRemote{items: map[string]remoteInfo{
-		"/tree":         {name: "tree", dir: true},
-		"/tree/link":    {name: "link", link: true},
-		"/tree/file":    {name: "file"},
-		"/outside/keep": {name: "keep"},
+	remote := &fakeRemote{items: map[string]os.FileInfo{
+		"/tree":         remoteInfo{name: "tree", dir: true},
+		"/tree/link":    remoteInfo{name: "link", link: true},
+		"/tree/file":    remoteInfo{name: "file"},
+		"/outside/keep": remoteInfo{name: "keep"},
 	}}
 	filesystem := &sftpFileSystem{client: remote}
 	if err := filesystem.Delete(context.Background(), "/tree/../tree", true); err != nil {
@@ -83,6 +93,57 @@ func TestSFTPDeleteDoesNotFollowSymlink(t *testing.T) {
 		if name == "/outside/keep" || name == "/outside" {
 			t.Fatalf("followed symlink: %v", remote.deleted)
 		}
+	}
+}
+
+func TestSFTPListUsesOwnershipFromFileStat(t *testing.T) {
+	remote := &fakeRemote{items: map[string]os.FileInfo{
+		"/tree":      remoteInfo{name: "tree", dir: true},
+		"/tree/root": remoteInfo{name: "root", sys: &sftp.FileStat{UID: 0, GID: 0}},
+		"/tree/app":  remoteInfo{name: "app", sys: &sftp.FileStat{UID: 1000, GID: 1001}},
+	}}
+	listing, err := (&sftpFileSystem{client: remote}).List(context.Background(), "/tree")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(listing.Entries) != 2 {
+		t.Fatalf("entries = %+v", listing.Entries)
+	}
+	byName := make(map[string]Entry, len(listing.Entries))
+	for _, entry := range listing.Entries {
+		byName[entry.Name] = entry
+	}
+	if entry := byName["root"]; entry.Owner != "root" || entry.Group != "root" {
+		t.Fatalf("root owner/group = %q/%q", entry.Owner, entry.Group)
+	}
+	if entry := byName["app"]; entry.Owner != "1000" || entry.Group != "1001" {
+		t.Fatalf("app owner/group = %q/%q", entry.Owner, entry.Group)
+	}
+}
+
+func TestSFTPListUsesUIDGIDInterfaceAndLeavesUnknownEmpty(t *testing.T) {
+	remote := &fakeRemote{items: map[string]os.FileInfo{
+		"/tree":      remoteInfo{name: "tree", dir: true},
+		"/tree/root": remoteIDInfo{remoteInfo: remoteInfo{name: "root"}, uid: 0, gid: 0},
+		"/tree/app":  remoteIDInfo{remoteInfo: remoteInfo{name: "app"}, uid: 2000, gid: 2001},
+		"/tree/none": remoteInfo{name: "none"},
+	}}
+	listing, err := (&sftpFileSystem{client: remote}).List(context.Background(), "/tree")
+	if err != nil {
+		t.Fatal(err)
+	}
+	byName := make(map[string]Entry, len(listing.Entries))
+	for _, entry := range listing.Entries {
+		byName[entry.Name] = entry
+	}
+	if entry := byName["root"]; entry.Owner != "root" || entry.Group != "root" {
+		t.Fatalf("root owner/group = %q/%q", entry.Owner, entry.Group)
+	}
+	if entry := byName["app"]; entry.Owner != "2000" || entry.Group != "2001" {
+		t.Fatalf("app owner/group = %q/%q", entry.Owner, entry.Group)
+	}
+	if entry := byName["none"]; entry.Owner != "" || entry.Group != "" {
+		t.Fatalf("unknown owner/group = %q/%q, want empty", entry.Owner, entry.Group)
 	}
 }
 

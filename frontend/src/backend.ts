@@ -63,6 +63,7 @@ function normalizeFile(value: unknown): FileEntry {
   return {
     name: text(raw.name), path: text(raw.path, text(raw.name)), isDir: Boolean(raw.isDir),
     size: number(raw.size), modified: text(raw.modified || raw.modTime), permissions: text(raw.permissions),
+    symlink: Boolean(raw.symlink), owner: text(raw.owner), group: text(raw.group),
   };
 }
 

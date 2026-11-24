@@ -64,6 +64,8 @@ export namespace session {
 	    // Go type: time
 	    modified: any;
 	    permissions?: string;
+	    owner?: string;
+	    group?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Entry(source);
@@ -78,6 +80,8 @@ export namespace session {
 	        this.symlink = source["symlink"];
 	        this.modified = this.convertValues(source["modified"], null);
 	        this.permissions = source["permissions"];
+	        this.owner = source["owner"];
+	        this.group = source["group"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

@@ -13,6 +13,7 @@ import './layout-hardfix.css';
 import './border-clean.css';
 import './panel-dock.css';
 import './polish.css';
+import './file-table.css';
 import App from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

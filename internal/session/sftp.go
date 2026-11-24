@@ -8,6 +8,7 @@ import (
 	"path"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/pkg/sftp"
@@ -77,10 +78,38 @@ func (f *sftpFileSystem) List(ctx context.Context, name string) (Listing, error)
 		if err := ctx.Err(); err != nil {
 			return Listing{}, err
 		}
-		result.Entries = append(result.Entries, fileEntry(item.Name(), path.Join(name, item.Name()), item))
+		result.Entries = append(result.Entries, sftpFileEntry(item.Name(), path.Join(name, item.Name()), item))
 	}
 	sort.Slice(result.Entries, func(i, j int) bool { return result.Entries[i].Name < result.Entries[j].Name })
 	return result, nil
+}
+
+func sftpFileEntry(name, fullPath string, info os.FileInfo) Entry {
+	entry := fileEntry(name, fullPath, info)
+	uid, gid, ok := sftpOwnership(info)
+	if !ok {
+		return entry
+	}
+	entry.Owner = sftpIDName(uid)
+	entry.Group = sftpIDName(gid)
+	return entry
+}
+
+func sftpOwnership(info os.FileInfo) (uint32, uint32, bool) {
+	if stat, ok := info.Sys().(*sftp.FileStat); ok && stat != nil {
+		return stat.UID, stat.GID, true
+	}
+	if ids, ok := info.(sftp.FileInfoUidGid); ok {
+		return ids.Uid(), ids.Gid(), true
+	}
+	return 0, 0, false
+}
+
+func sftpIDName(id uint32) string {
+	if id == 0 {
+		return "root"
+	}
+	return strconv.FormatUint(uint64(id), 10)
 }
 
 func (f *sftpFileSystem) Mkdir(ctx context.Context, name string) error {

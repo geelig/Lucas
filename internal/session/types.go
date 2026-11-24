@@ -31,6 +31,8 @@ type Entry struct {
 	Symlink    bool      `json:"symlink"`
 	Modified   time.Time `json:"modified"`
 	Permission string    `json:"permissions,omitempty"`
+	Owner      string    `json:"owner,omitempty"`
+	Group      string    `json:"group,omitempty"`
 }
 
 type Listing struct {

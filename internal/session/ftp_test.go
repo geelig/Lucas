@@ -45,6 +45,11 @@ func TestFTPFileSystemOperations(t *testing.T) {
 	if !listing.Entries[0].Directory || !listing.Entries[1].Symlink {
 		t.Fatalf("entry types=%+v", listing.Entries)
 	}
+	for _, entry := range listing.Entries {
+		if entry.Owner != "" || entry.Group != "" {
+			t.Fatalf("FTP owner/group must stay empty: %+v", entry)
+		}
+	}
 	if err := fs.Mkdir(context.Background(), "/new"); err != nil {
 		t.Fatal(err)
 	}

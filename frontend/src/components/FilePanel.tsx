@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { ArrowLeft, ArrowUp, ChevronRight, CircleX, Download, Edit3, Eye, EyeOff, File, FileUp, Folder, FolderPlus, FolderSync, Home, LoaderCircle, MoreHorizontal, RefreshCw, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowUp, ChevronRight, CircleX, Download, Edit3, Eye, EyeOff, File, FileUp, Folder, FolderPlus, FolderSync, Home, LoaderCircle, RefreshCw, Trash2, Upload, X } from 'lucide-react';
 import type { FileEntry, Session, Transfer } from '../types';
 import { backend } from '../backend';
 import { formatBytes, joinPath, parentPath, sortFiles } from '../utils';
@@ -10,6 +10,31 @@ import { shouldFollowDirectory } from '../fileFollow';
 
 type Operation = { type: 'mkdir' | 'rename' | 'upload' | 'download'; entry?: FileEntry };
 type SortKey = 'name' | 'size' | 'modified';
+
+export function formatFileTime(value?: string): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  const pad = (number: number) => String(number).padStart(2, '0');
+  return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+export function formatFileSize(value: number): string {
+  return value === 0 ? '0 Bytes' : formatBytes(value);
+}
+
+export function fileTypeLabel(entry: FileEntry): string {
+  if (entry.isDir) return '目录';
+  if (entry.symlink) return '链接';
+  const name = entry.name.toLowerCase();
+  if (name.endsWith('.tar.gz') || name.endsWith('.tgz')) return 'Tar 归档文件';
+  if (name.endsWith('.zip')) return 'Zip 归档文件';
+  if (name.endsWith('.sh')) return 'Shell 脚本';
+  if (name.endsWith('.log')) return '应用程序日志';
+  if (name.endsWith('.txt')) return '纯文本文档';
+  const extension = entry.name.includes('.') ? entry.name.split('.').pop()?.toUpperCase() : '';
+  return extension ? `${extension} 文件` : '文件';
+}
 
 export function FilePanel({ session, transfers, dock, followCwd, onToggleFollowCwd, onClose, notify }: {
   session: Session; transfers: Transfer[]; dock: 'left' | 'right' | 'bottom'; onClose: () => void;
@@ -32,7 +57,7 @@ export function FilePanel({ session, transfers, dock, followCwd, onToggleFollowC
   const [ascending, setAscending] = useState(true);
   const [dragging, setDragging] = useState(false);
   const request = useRef(0);
-  const fileList = useRef<HTMLDivElement>(null);
+  const fileTable = useRef<HTMLDivElement>(null);
   const previousCwd = useRef({ sessionId: session.id, cwd: session.cwd, followCwd });
   const supported = session.protocol === 'local' || session.protocol === 'ssh' || session.protocol === 'ftp';
 
@@ -114,23 +139,30 @@ export function FilePanel({ session, transfers, dock, followCwd, onToggleFollowC
     } catch (reason) { notify(`上传失败：${reason instanceof Error ? reason.message : String(reason)}`, 'error'); }
   };
   const crumbs = path && path !== '~' ? path.split('/').filter(Boolean) : [];
+  const changeSort = (key: SortKey) => {
+    if (sortKey === key) setAscending((value) => !value);
+    else { setSortKey(key); setAscending(true); }
+  };
+  const sortMark = (key: SortKey) => sortKey === key ? (ascending ? ' ↑' : ' ↓') : '';
 
   return <aside className={`file-panel dock-${dock}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={(event) => { if (event.target === event.currentTarget) setDragging(false); }} onDrop={(event) => void drop(event)}>
     <header className="file-header"><div><span className="eyebrow">文件管理器</span><h2>{session.protocol === 'local' ? '本地文件' : session.protocol === 'ftp' ? 'FTP 文件' : '远程文件'}</h2></div><IconButton label="关闭文件面板" onClick={onClose}><X size={17} /></IconButton></header>
     {!supported ? <EmptyState icon={<Folder size={28} />} title="此协议不支持文件管理"><p>本地终端、SSH 和 FTP 会话可使用文件管理。</p></EmptyState> : <>
-      <div className="file-toolbar"><IconButton label="返回上级目录" disabled={!path || path === '/' || path === '~'} onClick={() => void load(parentPath(path))}><ArrowUp size={16} /></IconButton><IconButton label="主目录" onClick={() => void load('')}><Home size={16} /></IconButton><IconButton label="刷新" onClick={() => void load()}><RefreshCw size={16} className={loading ? 'spin' : ''} /></IconButton><button type="button" className={`file-follow-button ${followCwd ? 'selected' : ''}`} aria-pressed={followCwd} title={followCwd ? '关闭跟随终端目录' : '开启并立即跟随终端目录'} onClick={onToggleFollowCwd}><FolderSync size={15} /><span>跟随目录</span></button><span /><IconButton label={showHidden ? '隐藏隐藏文件' : '显示隐藏文件'} className={showHidden ? 'selected' : ''} onClick={() => setShowHidden(!showHidden)}>{showHidden ? <Eye size={16} /> : <EyeOff size={16} />}</IconButton><IconButton label="新建文件夹" onClick={() => openOperation('mkdir')}><FolderPlus size={16} /></IconButton><IconButton label="上传文件" onClick={() => openOperation('upload')}><Upload size={16} /></IconButton></div>
+      <div className="file-toolbar"><IconButton label="返回上级目录" disabled={!path || path === '/' || path === '~'} onClick={() => void load(parentPath(path))}><ArrowUp size={16} /></IconButton><IconButton label="主目录" onClick={() => void load('')}><Home size={16} /></IconButton><IconButton label="刷新" onClick={() => void load()}><RefreshCw size={16} className={loading ? 'spin' : ''} /></IconButton><button type="button" className={`file-follow-button ${followCwd ? 'selected' : ''}`} aria-label={followCwd ? '关闭跟随终端目录' : '开启并立即跟随终端目录'} aria-pressed={followCwd} title={followCwd ? '关闭跟随终端目录' : '开启并立即跟随终端目录'} onClick={onToggleFollowCwd}><FolderSync size={16} /></button><span /><IconButton label={showHidden ? '隐藏隐藏文件' : '显示隐藏文件'} className={showHidden ? 'selected' : ''} onClick={() => setShowHidden(!showHidden)}>{showHidden ? <Eye size={16} /> : <EyeOff size={16} />}</IconButton><IconButton label="新建文件夹" onClick={() => openOperation('mkdir')}><FolderPlus size={16} /></IconButton><IconButton label="上传文件" onClick={() => openOperation('upload')}><Upload size={16} /></IconButton></div>
       <form className="path-bar" onSubmit={(event) => { event.preventDefault(); void load(pathInput); }}><button type="button" onClick={() => void load(parentPath(path))} aria-label="上级目录"><ArrowLeft size={14} /></button><input value={pathInput} onChange={(event) => setPathInput(event.target.value)} placeholder="路径" aria-label="当前路径" /><button type="submit">前往</button></form>
       {path && <div className="breadcrumbs"><button onClick={() => void load(path.startsWith('~') ? '~' : '/')}><Home size={12} /></button>{crumbs.map((crumb, index) => <span key={`${crumb}-${index}`}><ChevronRight size={11} /><button onClick={() => void load(`${path.startsWith('~') ? '~/' : path.startsWith('/') ? '/' : ''}${crumbs.slice(0, index + 1).join('/')}`)}>{crumb}</button></span>)}</div>}
-      <div className="file-table-heading"><button onClick={() => setAscending(!ascending)}>名称</button><select aria-label="文件排序" value={sortKey} onChange={(event) => { setSortKey(event.target.value as SortKey); setAscending(true); }}><option value="name">按名称</option><option value="size">按大小</option><option value="modified">按时间</option></select></div>
-      <div id={`file-list-${session.id}`} ref={fileList} className="file-list">
+      <div id={`file-table-${session.id}`} ref={fileTable} className="file-table">
+      <div className="file-table-heading"><button onClick={() => changeSort('name')}>名称{sortMark('name')}</button><button onClick={() => changeSort('modified')}>修改时间{sortMark('modified')}</button><span>类型</span><button onClick={() => changeSort('size')}>大小{sortMark('size')}</button><span>权限</span><span>所有者</span><span>分组</span></div>
+      <div className="file-list">
         {loading && !entries.length && <div className="file-loading"><LoaderCircle className="spin" size={22} /><span>正在读取目录…</span></div>}
         {error && <EmptyState icon={<CircleX size={26} />} title="无法读取此文件夹"><p>{error}</p><button className="button secondary" onClick={() => void load()}>重试</button></EmptyState>}
         {!loading && !error && !visible.length && <EmptyState icon={<Folder size={28} />} title="此文件夹为空"><p>新建文件夹，或将文件拖到这里上传。</p></EmptyState>}
-        {visible.map((entry) => <div key={entry.path} className={`file-row ${entry.isDir ? 'directory' : ''} ${selected?.path === entry.path ? 'selected' : ''}`} onClick={() => setSelected(entry)} onDoubleClick={() => entry.isDir ? void load(entry.path) : openOperation('download', entry)}>
-          <span className="file-name" title={entry.path}><span className={`file-kind ${entry.isDir ? 'directory' : ''}`}>{entry.isDir ? <FinderFolder size={18} /> : <File size={17} />}</span><span><strong>{entry.name}</strong><small>{entry.permissions || (entry.isDir ? '文件夹' : '文件')}</small><small className="file-meta">{entry.isDir ? '文件夹' : formatBytes(entry.size)} · {entry.modified ? new Date(entry.modified).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '时间未知'}</small></span><IconButton label={`选择 ${entry.name}`} className="row-action" onClick={(event) => { event.stopPropagation(); setSelected(selected?.path === entry.path ? undefined : entry); }}><MoreHorizontal size={15} /></IconButton></span>
+        {visible.map((entry) => <div key={entry.path} className={`file-row ${entry.isDir ? 'directory' : ''} ${selected?.path === entry.path ? 'selected' : ''}`} tabIndex={0} onClick={() => setSelected(entry)} onDoubleClick={() => entry.isDir ? void load(entry.path) : openOperation('download', entry)} onKeyDown={(event) => { if (event.key === 'Enter') entry.isDir ? void load(entry.path) : openOperation('download', entry); }}>
+          <span className="file-name" title={entry.path}><span className={`file-kind ${entry.isDir ? 'directory' : ''}`}>{entry.isDir ? <FinderFolder size={17} /> : <File size={16} />}</span><strong>{entry.name}</strong></span><time className="file-date">{formatFileTime(entry.modified)}</time><span className="file-type">{fileTypeLabel(entry)}</span><span className="file-size">{entry.isDir ? '' : formatFileSize(entry.size)}</span><code className="file-permissions">{entry.permissions || '—'}</code><span className="file-owner">{entry.owner || '—'}</span><span className="file-group">{entry.group || '—'}</span>
         </div>)}
       </div>
-      <HorizontalScrollbar target={fileList} targetId={`file-list-${session.id}`} label="横向查看文件内容" refreshKey={session.id} />
+      </div>
+      <HorizontalScrollbar target={fileTable} targetId={`file-table-${session.id}`} label="横向查看文件内容" refreshKey={session.id} />
       {selected && <div className="file-selection-bar"><span title={selected.path}>{selected.name}</span><IconButton label="重命名" onClick={() => openOperation('rename', selected)}><Edit3 size={15} /></IconButton>{!selected.isDir && <IconButton label="下载" onClick={() => openOperation('download', selected)}><Download size={15} /></IconButton>}<IconButton label="删除" className="danger-icon" onClick={() => setDeleteConfirm(true)}><Trash2 size={15} /></IconButton></div>}
       {activeTransfers.length > 0 && <div className="transfer-tray">{activeTransfers.slice(-3).map((transfer) => {
         const progress = transfer.total > 0 ? Math.min(100, Math.round(transfer.transferred / transfer.total * 100)) : 0;

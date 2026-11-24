@@ -58,9 +58,12 @@ export interface FileEntry {
   name: string;
   path: string;
   isDir: boolean;
+  symlink?: boolean;
   size: number;
   modified?: string;
   permissions?: string;
+  owner?: string;
+  group?: string;
 }
 
 export interface Transfer {

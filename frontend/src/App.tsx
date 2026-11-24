@@ -587,6 +587,10 @@ export default function App() {
   const rightModules = moduleDetails.filter((module) => rightModuleIds.includes(module.id));
   const leftModuleKey = leftModuleIds.join(',');
   const rightModuleKey = rightModuleIds.join(',');
+  const leftWidth = leftPanel === 'files' ? Math.max(320, preferences.sidebarWidth) : preferences.sidebarWidth;
+  const rightWidth = rightPanel === 'files' ? Math.max(320, preferences.resourceWidth) : preferences.resourceWidth;
+  const leftMinimum = leftPanel === 'files' ? 320 : 220;
+  const rightMinimum = rightPanel === 'files' ? 320 : 300;
   useEffect(() => {
     if (!leftModuleIds.includes(leftPanel)) setLeftPanel(leftModuleIds[0] || 'sessions');
   }, [leftPanel, leftModuleKey]);
@@ -644,9 +648,9 @@ export default function App() {
     <div className="app-body">
       {leftModules.length > 0 && <>
         <button className="sidebar-scrim" aria-label="关闭左侧面板" onClick={() => toggleModule(leftPanel, 'left')} />
-        <div className="sidebar-shell" style={{ width: preferences.sidebarWidth }}>
+        <div className="sidebar-shell" style={{ width: leftWidth }}>
           <PanelDock side="left" modules={leftModules} active={leftPanel} onChange={setLeftPanel} onOpenSettings={() => setPanelMenuSide('left')}>{dockContent(leftPanel)}</PanelDock>
-          <ResizeHandle onDragging={setResizing} axis="x" value={preferences.sidebarWidth} min={220} max={520} label="调整左侧面板宽度" onChange={(width) => setPreferences((value) => ({ ...value, sidebarWidth: width }))} />
+          <ResizeHandle onDragging={setResizing} axis="x" value={leftWidth} min={leftMinimum} max={520} label="调整左侧面板宽度" onChange={(width) => setPreferences((value) => ({ ...value, sidebarWidth: width }))} />
         </div>
       </>}
 
@@ -679,9 +683,9 @@ export default function App() {
           <ResizeHandle onDragging={setResizing} reverse axis="y" value={preferences.fileBottomHeight} min={180} max={560} label="调整文件面板" onChange={(size) => setPreferences((value) => ({ ...value, fileBottomHeight: size }))} />
         </div>}
         </div>
-        {rightModules.length > 0 && <div className="resource-shell" style={{ width: preferences.resourceWidth }}>
+        {rightModules.length > 0 && <div className="resource-shell" style={{ width: rightWidth }}>
           <PanelDock side="right" modules={rightModules} active={rightPanel} onChange={setRightPanel} onOpenSettings={() => setPanelMenuSide('right')}>{dockContent(rightPanel)}</PanelDock>
-          <ResizeHandle onDragging={setResizing} reverse axis="x" value={preferences.resourceWidth} min={300} max={520} label="调整资源管理器宽度" onChange={(width) => setPreferences((value) => ({ ...value, resourceWidth: width }))} />
+          <ResizeHandle onDragging={setResizing} reverse axis="x" value={rightWidth} min={rightMinimum} max={520} label="调整资源管理器宽度" onChange={(width) => setPreferences((value) => ({ ...value, resourceWidth: width }))} />
         </div>}
       </div>
     </div>
