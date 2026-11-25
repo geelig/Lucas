@@ -393,9 +393,6 @@ func newHostKeyCallback(name string, confirmation ...func(string, string) (bool,
 		if !errors.As(err, &keyError) {
 			return err
 		}
-		if len(keyError.Want) > 0 {
-			return fmt.Errorf("%w for %s (%s)", ErrHostKeyChanged, remote.String(), key.Type())
-		}
 
 		lockValue, _ := hostKeyLocks.LoadOrStore(name, &sync.Mutex{})
 		lock := lockValue.(*sync.Mutex)
@@ -410,35 +407,110 @@ func newHostKeyCallback(name string, confirmation ...func(string, string) (bool,
 		if !errors.As(err, &keyError) {
 			return err
 		}
-		if len(keyError.Want) > 0 {
-			return fmt.Errorf("%w for %s (%s)", ErrHostKeyChanged, remote.String(), key.Type())
+		changed := len(keyError.Want) > 0
+		confirmationIndex := 0
+		if changed {
+			confirmationIndex = 1
 		}
-		if len(confirmation) == 0 || confirmation[0] == nil {
+		if len(confirmation) <= confirmationIndex || confirmation[confirmationIndex] == nil {
+			if changed {
+				return fmt.Errorf("%w for %s (%s)", ErrHostKeyChanged, remote.String(), key.Type())
+			}
 			return fmt.Errorf("%w: %s %s", ErrHostKeyUnknown, remote.String(), ssh.FingerprintSHA256(key))
 		}
-		accepted, promptErr := confirmation[0](remote.String(), ssh.FingerprintSHA256(key))
+		accepted, promptErr := confirmation[confirmationIndex](remote.String(), ssh.FingerprintSHA256(key))
 		if promptErr != nil {
 			return promptErr
 		}
 		if !accepted {
+			if changed {
+				return fmt.Errorf("%w: %s", ErrHostKeyChanged, remote.String())
+			}
 			return fmt.Errorf("%w: %s", ErrHostKeyUnknown, remote.String())
 		}
-		if err := os.MkdirAll(filepath.Dir(name), 0o700); err != nil {
-			return err
+		if changed {
+			return replaceKnownHost(name, remote, key)
 		}
-		file, err := os.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
-		if err != nil {
-			return err
-		}
-		if err := file.Chmod(0o600); err != nil {
-			_ = file.Close()
-			return err
-		}
-		line := knownhosts.Line([]string{knownhosts.Normalize(remote.String())}, key)
-		_, writeErr := io.WriteString(file, line+"\n")
-		closeErr := file.Close()
-		return errors.Join(writeErr, closeErr)
+		return appendKnownHost(name, remote, key)
 	}, nil
+}
+
+func appendKnownHost(name string, remote net.Addr, key ssh.PublicKey) error {
+	if err := os.MkdirAll(filepath.Dir(name), 0o700); err != nil {
+		return err
+	}
+	file, err := os.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		return err
+	}
+	if err := file.Chmod(0o600); err != nil {
+		_ = file.Close()
+		return err
+	}
+	line := knownhosts.Line([]string{knownhosts.Normalize(remote.String())}, key)
+	_, writeErr := io.WriteString(file, line+"\n")
+	closeErr := file.Close()
+	return errors.Join(writeErr, closeErr)
+}
+
+func replaceKnownHost(name string, remote net.Addr, key ssh.PublicKey) error {
+	data, err := os.ReadFile(name)
+	if err != nil {
+		return err
+	}
+	normalized := knownhosts.Normalize(remote.String())
+	hashed := knownhosts.HashHostname(normalized)
+	lines := make([]string, 0, strings.Count(string(data), "\n")+2)
+	for _, line := range strings.Split(string(data), "\n") {
+		if line == "" {
+			continue
+		}
+		fields := strings.Fields(line)
+		if len(fields) > 0 && !strings.HasPrefix(fields[0], "#") && !strings.HasPrefix(fields[0], "@") {
+			hosts := strings.Split(fields[0], ",")
+			kept := make([]string, 0, len(hosts))
+			for _, host := range hosts {
+				if host != normalized && host != hashed {
+					kept = append(kept, host)
+				}
+			}
+			if len(kept) == 0 {
+				continue
+			}
+			fields[0] = strings.Join(kept, ",")
+			line = strings.Join(fields, " ")
+		}
+		lines = append(lines, line)
+	}
+	lines = append(lines, knownhosts.Line([]string{normalized}, key))
+	if err := os.MkdirAll(filepath.Dir(name), 0o700); err != nil {
+		return err
+	}
+	temporary, err := os.CreateTemp(filepath.Dir(name), ".known_hosts-lucas-*")
+	if err != nil {
+		return err
+	}
+	temporaryName := temporary.Name()
+	defer os.Remove(temporaryName)
+	if err := temporary.Chmod(0o600); err != nil {
+		_ = temporary.Close()
+		return err
+	}
+	if _, err := io.WriteString(temporary, strings.Join(lines, "\n")+"\n"); err != nil {
+		_ = temporary.Close()
+		return err
+	}
+	if err := temporary.Sync(); err != nil {
+		_ = temporary.Close()
+		return err
+	}
+	if err := temporary.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(temporaryName, name); err != nil {
+		return err
+	}
+	return checkKnownHost(name, remote.String(), remote, key)
 }
 
 func checkKnownHost(path, hostname string, remote net.Addr, key ssh.PublicKey) error {

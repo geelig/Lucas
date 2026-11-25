@@ -94,6 +94,32 @@ func TestAppStateAndExportStayRedacted(t *testing.T) {
 	}
 }
 
+func TestHostKeyChangedPromptRequiresVerification(t *testing.T) {
+	events := make(chan appkit.PromptRequest, 1)
+	a := &App{prompts: appkit.NewPromptBroker(func(request appkit.PromptRequest) { events <- request })}
+	result := make(chan bool, 1)
+	go func() {
+		accepted, err := a.hooks().HostKeyChanged("example.test:22355", "SHA256:test")
+		if err != nil {
+			t.Errorf("changed host key prompt: %v", err)
+		}
+		result <- accepted
+	}()
+	request := <-events
+	if !request.Changed || request.Kind != "hostkey" || request.Fingerprint != "SHA256:test" {
+		t.Fatalf("changed host key request = %+v", request)
+	}
+	if !strings.Contains(request.Message, "可信渠道") {
+		t.Fatalf("changed host key warning = %q", request.Message)
+	}
+	if err := a.prompts.Answer(request.ID, "yes"); err != nil {
+		t.Fatal(err)
+	}
+	if !(<-result) {
+		t.Fatal("changed host key was not accepted after explicit confirmation")
+	}
+}
+
 func TestExportDocumentToPreservesHistory(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "backup")
 	document := "{\"app\":\"Lucas\",\"history\":[{\"command\":\"ls\"}]}"

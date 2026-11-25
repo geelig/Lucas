@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"golang.org/x/crypto/ssh"
+	"golang.org/x/crypto/ssh/knownhosts"
 	"lucas/internal/store"
 )
 
@@ -84,6 +85,65 @@ func TestKnownHostsRequiresConfirmation(t *testing.T) {
 	}
 	if !called {
 		t.Fatal("confirmation not called")
+	}
+}
+
+func TestKnownHostsChangedRequiresExplicitConfirmation(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "known_hosts")
+	address := testAddr("example.test:22355")
+	oldKey, newKey := testPublicKey(t), testPublicKey(t)
+	callback, err := newHostKeyCallback(path, func(_, _ string) (bool, error) { return true, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := callback(address.String(), address, oldKey); err != nil {
+		t.Fatal(err)
+	}
+	otherHost := testAddr("other.test:22")
+	otherKey := testPublicKey(t)
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = file.WriteString("# keep this comment\n" + knownhosts.Line([]string{knownhosts.Normalize(otherHost.String())}, otherKey) + "\n")
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	callback, _ = newHostKeyCallback(path,
+		func(_, _ string) (bool, error) { t.Fatal("unexpected first-contact prompt"); return false, nil },
+		func(host, fingerprint string) (bool, error) {
+			if host != address.String() || !strings.HasPrefix(fingerprint, "SHA256:") {
+				t.Fatalf("bad changed confirmation: %q %q", host, fingerprint)
+			}
+			return false, nil
+		})
+	if err := callback(address.String(), address, newKey); !errors.Is(err, ErrHostKeyChanged) {
+		t.Fatalf("declined changed key error = %v", err)
+	}
+	if err := callback(address.String(), address, oldKey); err != nil {
+		t.Fatalf("declined change replaced the old key: %v", err)
+	}
+
+	callback, _ = newHostKeyCallback(path, nil, func(_, _ string) (bool, error) { return true, nil })
+	if err := callback(address.String(), address, newKey); err != nil {
+		t.Fatalf("accepted changed key: %v", err)
+	}
+	if err := callback(address.String(), address, newKey); err != nil {
+		t.Fatalf("updated key was not saved: %v", err)
+	}
+	if err := callback(otherHost.String(), otherHost, otherKey); err != nil {
+		t.Fatalf("unrelated host key was changed: %v", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "# keep this comment") {
+		t.Fatal("known_hosts comment was not preserved")
 	}
 }
 

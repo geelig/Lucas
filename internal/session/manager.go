@@ -98,7 +98,7 @@ func (m *Manager) Open(ctx context.Context, profile store.Profile, options Conne
 		return Info{}, errors.New("session factory returned no connector")
 	}
 	// Manager is the single owner of terminal output and connection state.
-	connection, filesystem, err := connector.Connect(ctx, options, Hooks{Prompt: hooks.Prompt, HostKey: hooks.HostKey})
+	connection, filesystem, err := connector.Connect(ctx, options, Hooks{Prompt: hooks.Prompt, HostKey: hooks.HostKey, HostKeyChanged: hooks.HostKeyChanged})
 	if err != nil {
 		if connection != nil {
 			_ = connection.Close()

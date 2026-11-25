@@ -89,6 +89,9 @@ func (a *App) hooks() session.Hooks {
 		HostKey: func(host, fingerprint string) (bool, error) {
 			return a.prompts.Confirm(appkit.PromptRequest{Kind: "hostkey", Title: "验证主机身份", Message: "首次连接到 " + host + "。请核对指纹后再接受。", Fingerprint: fingerprint})
 		},
+		HostKeyChanged: func(host, fingerprint string) (bool, error) {
+			return a.prompts.Confirm(appkit.PromptRequest{Kind: "hostkey", Title: "主机密钥已变更", Message: host + " 返回了与已保存记录不同的主机密钥。请通过可信渠道核实新指纹；只有确认服务器变更可信后才接受。", Fingerprint: fingerprint, Changed: true})
+		},
 		Cwd: func(id, cwd string) { wruntime.EventsEmit(a.ctx, "lucas:cwd", map[string]string{"id": id, "cwd": cwd}) },
 	}
 }

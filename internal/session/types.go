@@ -52,13 +52,14 @@ type Transfer struct {
 }
 
 type Hooks struct {
-	Data     func(sessionID string, data []byte)
-	State    func(sessionID string, state string, message string)
-	Transfer func(Transfer)
-	Prompt   func(sessionID, prompt string, echo bool) (string, error) // optional interactive auth
-	HostKey  func(host, fingerprint string) (bool, error)              // optional first-contact confirmation
-	Cwd      func(sessionID, cwd string)
-	Sequence func(sessionID string, sequence uint64, data []byte)
+	Data           func(sessionID string, data []byte)
+	State          func(sessionID string, state string, message string)
+	Transfer       func(Transfer)
+	Prompt         func(sessionID, prompt string, echo bool) (string, error) // optional interactive auth
+	HostKey        func(host, fingerprint string) (bool, error)              // optional first-contact confirmation
+	HostKeyChanged func(host, fingerprint string) (bool, error)              // optional changed-key confirmation
+	Cwd            func(sessionID, cwd string)
+	Sequence       func(sessionID string, sequence uint64, data []byte)
 }
 
 type OutputState struct {
