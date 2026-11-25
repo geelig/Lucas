@@ -147,6 +147,38 @@ func TestKnownHostsChangedRequiresExplicitConfirmation(t *testing.T) {
 	}
 }
 
+func TestClientConfigUsesChangedHostKeyConfirmation(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "known_hosts")
+	address := testAddr("example.test:22355")
+	oldKey, newKey := testPublicKey(t), testPublicKey(t)
+	callback, err := newHostKeyCallback(path, func(_, _ string) (bool, error) { return true, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := callback(address.String(), address, oldKey); err != nil {
+		t.Fatal(err)
+	}
+	changedCalled := false
+	connector := &sshConnector{
+		profile: store.Profile{Username: "alice", Host: "example.test", Password: "secret"},
+		options: SSHOptions{KnownHostsPath: path},
+	}
+	config, cleanup, err := connector.clientConfig(context.Background(), Hooks{
+		HostKey: func(_, _ string) (bool, error) { t.Fatal("unexpected first-contact confirmation"); return false, nil },
+		HostKeyChanged: func(_, _ string) (bool, error) { changedCalled = true; return true, nil },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cleanup()
+	if err := config.HostKeyCallback(address.String(), address, newKey); err != nil {
+		t.Fatalf("client config rejected accepted changed key: %v", err)
+	}
+	if !changedCalled {
+		t.Fatal("client config did not invoke changed host key confirmation")
+	}
+}
+
 func TestInteractiveAuthenticationAlias(t *testing.T) {
 	connector := &sshConnector{profile: store.Profile{Username: "alice", Host: "example.test", Auth: "interactive"}}
 	config, cleanup, err := connector.clientConfig(context.Background(), Hooks{Prompt: func(_, _ string, _ bool) (string, error) { return "answer", nil }})

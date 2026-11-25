@@ -260,7 +260,7 @@ func (c *sshConnector) clientConfig(ctx context.Context, hooks Hooks) (*ssh.Clie
 	if username == "" {
 		return nil, func() {}, errors.New("SSH username is required")
 	}
-	hostKeyCallback, err := newHostKeyCallback(c.options.KnownHostsPath, hooks.HostKey)
+	hostKeyCallback, err := newHostKeyCallback(c.options.KnownHostsPath, hooks.HostKey, hooks.HostKeyChanged)
 	if err != nil {
 		return nil, func() {}, err
 	}
