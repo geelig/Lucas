@@ -30,6 +30,10 @@ interface Props {
 
 type Menu = { x: number; y: number; kind: 'profile' | 'group'; id: string };
 
+export function profileRowClass(active: boolean, selected: boolean): string {
+  return `profile-row${active ? ' current' : ''}${selected ? ' selected' : ''}`;
+}
+
 const COLLAPSED_KEY = 'collapsedGroups';
 const COLLAPSE_INITIALIZED = 'collapseInitialized';
 const readCollapsed = () => {
@@ -43,6 +47,7 @@ const saveCollapsed = (value: Set<string>) => {
 export function Sidebar(props: Props) {
   const { profiles, groups, sessions, activeProfileId } = props;
   const [query, setQuery] = useState('');
+  const [selectedProfileId, setSelectedProfileId] = useState<string>();
   const connectionTree = useRef<HTMLDivElement>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(readCollapsed);
   useEffect(() => {
@@ -81,13 +86,13 @@ export function Sidebar(props: Props) {
 
   const profileRow = (profile: Profile, depth = 0) => <div
     key={profile.id}
-    className={`profile-row ${activeProfileId === profile.id ? 'current' : ''}`}
+    className={profileRowClass(activeProfileId === profile.id, selectedProfileId === profile.id)}
     style={{ paddingLeft: `${8 + depth * 16}px` }}
     draggable
     onDragStart={(event) => { event.dataTransfer.setData('application/x-lucas-profile', profile.id); event.dataTransfer.effectAllowed = 'move'; }}
     onContextMenu={(event) => showMenu(event, 'profile', profile.id)}
   >
-    <button className="profile-open" onDoubleClick={() => props.onOpen(profile)} title={`双击连接 ${profile.name}；右键编辑`}>
+    <button className="profile-open" aria-pressed={selectedProfileId === profile.id} onClick={() => setSelectedProfileId(profile.id)} onDoubleClick={() => { setSelectedProfileId(profile.id); props.onOpen(profile); }} title={`单击定位，双击连接 ${profile.name}；右键编辑`}>
       <span className="protocol-gem" style={{ '--profile-color': profile.color || protocolInfo[profile.protocol].color } as React.CSSProperties}><SystemIcon os={props.systemIcons ? profile.os || sessions.find((item) => item.profileId === profile.id && item.os)?.os : ''} protocol={profile.protocol} size={15} /></span>
       <span className="profile-copy"><strong>{profile.name}</strong><small>{displayAddress(profile)}</small></span>
       {hasActive(profile.id) && <span className="live-dot" title="会话已连接" />}
