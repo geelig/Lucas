@@ -87,7 +87,7 @@ export function Sidebar(props: Props) {
     onDragStart={(event) => { event.dataTransfer.setData('application/x-lucas-profile', profile.id); event.dataTransfer.effectAllowed = 'move'; }}
     onContextMenu={(event) => showMenu(event, 'profile', profile.id)}
   >
-    <button className="profile-open" onClick={() => props.onOpen(profile)} title={`连接到 ${profile.name}；右键编辑`}>
+    <button className="profile-open" onDoubleClick={() => props.onOpen(profile)} title={`双击连接 ${profile.name}；右键编辑`}>
       <span className="protocol-gem" style={{ '--profile-color': profile.color || protocolInfo[profile.protocol].color } as React.CSSProperties}><SystemIcon os={props.systemIcons ? profile.os || sessions.find((item) => item.profileId === profile.id && item.os)?.os : ''} protocol={profile.protocol} size={15} /></span>
       <span className="profile-copy"><strong>{profile.name}</strong><small>{displayAddress(profile)}</small></span>
       {hasActive(profile.id) && <span className="live-dot" title="会话已连接" />}
