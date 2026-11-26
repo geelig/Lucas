@@ -56,16 +56,20 @@ def main() -> None:
     parser.add_argument("--branch", default="main")
     parser.add_argument("--message", default="Publish Lucas source snapshot")
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--orphan", action="store_true", help="Replace the branch with one clean snapshot commit")
+    parser.add_argument("--force", action="store_true", help="Allow replacing an existing branch reference")
     args = parser.parse_args()
     files = subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True).stdout.decode().split("\0")
     paths = [Path(value) for value in files if value]
     if not paths:
         raise SystemExit("No tracked files to upload")
     api(f"repos/{args.repository}")
-    try:
-        current = api(f"repos/{args.repository}/git/ref/heads/{args.branch}")
-    except subprocess.CalledProcessError:
-        current = None
+    current = None
+    if not args.orphan:
+        try:
+            current = api(f"repos/{args.repository}/git/ref/heads/{args.branch}")
+        except subprocess.CalledProcessError:
+            current = None
     if not current:
         readme = Path("README.md")
         if not readme.is_file():
@@ -87,6 +91,8 @@ def main() -> None:
     commit_sha = api(f"repos/{args.repository}/git/commits", commit)["sha"]
     if current:
         command = ["gh", "api", "--method", "PATCH", f"repos/{args.repository}/git/refs/heads/{args.branch}", "-f", f"sha={commit_sha}"]
+        if args.force:
+            command += ["-f", "force=true"]
         subprocess.run(command, check=True, capture_output=True)
     else:
         api(f"repos/{args.repository}/git/refs", {"ref": f"refs/heads/{args.branch}", "sha": commit_sha})
