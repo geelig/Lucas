@@ -13,7 +13,7 @@
 2. SSH 密码、私钥、私钥口令、SSH Agent、交互式认证、跳板机和主机指纹确认。
 3. 本地与 SFTP 文件管理：列表、隐藏文件、路径跳转、新建、重命名、递归删除、上传、下载、进度与取消。
 4. FTP 文件管理；串口参数配置；命令保存与多会话发送。
-5. 分组嵌套、排序、搜索、编辑、复制、导入 `~/.ssh/config`、导入旧 `~/.hamel/profiles.json`。
+5. 分组嵌套、排序、搜索、编辑、复制、导入 `~/.ssh/config` 和 Lucas 备份。
 6. 会话录制、数据导入导出、深浅主题、字体与字号、快捷键、全屏、面板停靠。
 7. 界面采用全新 Lucas 设计：大标题导航、卡片式新建连接、圆角工作区、现代配色和清晰状态反馈。
 
@@ -27,7 +27,7 @@
 - `App.ListFiles(id, path)`、`Upload(id, local, remote)`、`Download(id, remote, local)`。
 - `App.Mkdir`、`RenameFile`、`DeleteFile`、`CancelTransfer`。
 - `App.SetRecording(id, enabled)`、`ExportData`、`ImportData`。
-- SSH 交互问题通过 `hamel:prompt` 发出，由 `App.AnswerPrompt(id, answer)` 回答。
+- SSH 交互问题通过 `lucas:prompt` 发出，由 `App.AnswerPrompt(id, answer)` 回答。
 
 ## 验证
 

@@ -29,7 +29,7 @@ func defaultStoreDirectoryAt(home string) (string, error) {
 		return base, nil
 	}
 	legacy := ""
-	for _, name := range []string{"Lucas 2", "HAMEL 2"} {
+	for _, name := range []string{"Lucas 2"} {
 		candidate := filepath.Join(home, "Library", "Application Support", name)
 		if raw, err := os.ReadFile(filepath.Join(candidate, locationFileName)); err == nil {
 			if custom := strings.TrimSpace(string(raw)); filepath.IsAbs(custom) {

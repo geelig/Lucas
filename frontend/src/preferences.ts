@@ -57,7 +57,6 @@ export function readPreferences(): Preferences {
       sidebarOpen: saved.sidebarOpen ?? window.innerWidth > 860,
     };
     if (saved.paletteVersion !== 2) { merged.terminalPalette = 'windterm'; merged.paletteVersion = 2; }
-    if (saved.paletteVersion === 2 && (saved.terminalPalette as string) === 'hamel') merged.terminalPalette = 'lucas';
     if (saved.panelLayoutVersion !== 2) {
       if (saved.sidebarWidth === 280) merged.sidebarWidth = 220;
       if (saved.resourceWidth === 320 || saved.resourceWidth === 540) merged.resourceWidth = 300;

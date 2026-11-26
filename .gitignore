@@ -2,9 +2,7 @@ node_modules/
 dist/
 build/bin/
 .DS_Store
-/hamel
 *.tsbuildinfo
-/HAMEL.app/
 /Lucas.app/
 /lucas
 __pycache__/

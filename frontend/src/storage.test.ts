@@ -11,8 +11,8 @@ describe('Lucas storage compatibility', () => {
     });
   });
 
-  it('reads legacy values and writes the Lucas namespace', () => {
-    localStorage.setItem('hamel.preferences', '{"theme":"midnight"}');
+  it('reads and writes the Lucas namespace', () => {
+    localStorage.setItem('lucas.preferences', '{"theme":"midnight"}');
     expect(readStored('preferences')).toBe('{"theme":"midnight"}');
     writeStored('preferences', '{"theme":"graphite"}');
     expect(readStored('preferences')).toBe('{"theme":"graphite"}');
