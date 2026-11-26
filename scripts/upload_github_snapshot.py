@@ -95,7 +95,7 @@ def main() -> None:
     if existing:
         command = ["gh", "api", "--method", "PATCH", f"repos/{args.repository}/git/refs/heads/{args.branch}", "-f", f"sha={commit_sha}"]
         if args.force:
-            command += ["-f", "force=true"]
+            command += ["-F", "force=true"]
         subprocess.run(command, check=True, capture_output=True)
     else:
         api(f"repos/{args.repository}/git/refs", {"ref": f"refs/heads/{args.branch}", "sha": commit_sha})
