@@ -64,13 +64,15 @@ def main() -> None:
     if not paths:
         raise SystemExit("No tracked files to upload")
     api(f"repos/{args.repository}")
+    existing = None
+    try:
+        existing = api(f"repos/{args.repository}/git/ref/heads/{args.branch}")
+    except subprocess.CalledProcessError:
+        existing = None
     current = None
     if not args.orphan:
-        try:
-            current = api(f"repos/{args.repository}/git/ref/heads/{args.branch}")
-        except subprocess.CalledProcessError:
-            current = None
-    if not current:
+        current = existing
+    if not existing:
         readme = Path("README.md")
         if not readme.is_file():
             raise SystemExit("An empty repository requires README.md for initialization")
@@ -79,14 +81,15 @@ def main() -> None:
             "content": base64.b64encode(readme.read_bytes()).decode("ascii"),
             "branch": args.branch,
         })
-        current = api(f"repos/{args.repository}/git/ref/heads/{args.branch}")
+        existing = api(f"repos/{args.repository}/git/ref/heads/{args.branch}")
+        current = existing
     print(f"Uploading {len(paths)} tracked files to {args.repository}")
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(args.workers, 8))) as executor:
         entries = list(executor.map(lambda path: upload_blob(args.repository, path), paths))
     tree = [{"path": path, "mode": mode, "type": "blob", "sha": sha} for path, mode, sha in entries]
     tree_sha = api(f"repos/{args.repository}/git/trees", {"tree": tree})["sha"]
     commit = {"message": args.message, "tree": tree_sha, "parents": []}
-    if current:
+    if existing:
         commit["parents"] = [current["object"]["sha"]]
     commit_sha = api(f"repos/{args.repository}/git/commits", commit)["sha"]
     if current:
