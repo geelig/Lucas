@@ -39,6 +39,17 @@ def upload_blob(repository: str, path: Path) -> tuple[str, str, str]:
     return path.as_posix(), mode, json.loads(result.stdout)["sha"]
 
 
+def put_api(endpoint: str, payload: dict) -> dict:
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as handle:
+        json.dump(payload, handle, ensure_ascii=False)
+        temporary = handle.name
+    try:
+        result = subprocess.run(["gh", "api", "--method", "PUT", endpoint, "--input", temporary], check=True, capture_output=True, text=True)
+        return json.loads(result.stdout)
+    finally:
+        os.unlink(temporary)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("repository", help="owner/repository")
@@ -51,17 +62,28 @@ def main() -> None:
     if not paths:
         raise SystemExit("No tracked files to upload")
     api(f"repos/{args.repository}")
+    try:
+        current = api(f"repos/{args.repository}/git/ref/heads/{args.branch}")
+    except subprocess.CalledProcessError:
+        current = None
+    if not current:
+        readme = Path("README.md")
+        if not readme.is_file():
+            raise SystemExit("An empty repository requires README.md for initialization")
+        put_api(f"repos/{args.repository}/contents/README.md", {
+            "message": "Initial commit",
+            "content": base64.b64encode(readme.read_bytes()).decode("ascii"),
+            "branch": args.branch,
+        })
+        current = api(f"repos/{args.repository}/git/ref/heads/{args.branch}")
     print(f"Uploading {len(paths)} tracked files to {args.repository}")
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(args.workers, 8))) as executor:
         entries = list(executor.map(lambda path: upload_blob(args.repository, path), paths))
     tree = [{"path": path, "mode": mode, "type": "blob", "sha": sha} for path, mode, sha in entries]
     tree_sha = api(f"repos/{args.repository}/git/trees", {"tree": tree})["sha"]
     commit = {"message": args.message, "tree": tree_sha, "parents": []}
-    try:
-        current = api(f"repos/{args.repository}/git/ref/heads/{args.branch}")
+    if current:
         commit["parents"] = [current["object"]["sha"]]
-    except subprocess.CalledProcessError:
-        current = None
     commit_sha = api(f"repos/{args.repository}/git/commits", commit)["sha"]
     if current:
         command = ["gh", "api", "--method", "PATCH", f"repos/{args.repository}/git/refs/heads/{args.branch}", "-f", f"sha={commit_sha}"]
