@@ -89,10 +89,10 @@ def main() -> None:
     tree = [{"path": path, "mode": mode, "type": "blob", "sha": sha} for path, mode, sha in entries]
     tree_sha = api(f"repos/{args.repository}/git/trees", {"tree": tree})["sha"]
     commit = {"message": args.message, "tree": tree_sha, "parents": []}
-    if existing:
+    if current:
         commit["parents"] = [current["object"]["sha"]]
     commit_sha = api(f"repos/{args.repository}/git/commits", commit)["sha"]
-    if current:
+    if existing:
         command = ["gh", "api", "--method", "PATCH", f"repos/{args.repository}/git/refs/heads/{args.branch}", "-f", f"sha={commit_sha}"]
         if args.force:
             command += ["-f", "force=true"]
