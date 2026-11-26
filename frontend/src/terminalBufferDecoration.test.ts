@@ -65,4 +65,21 @@ describe('terminal display decorations', () => {
     decorator.dispose();
     terminal.dispose();
   });
+
+  it('registers command and option colors on actual xterm rows', async () => {
+    const terminal = new Terminal({ allowProposedApi: true, cols: 80, rows: 2 });
+    await new Promise<void>((resolve) => terminal.write('\x1b[0mgit status --short', resolve));
+    const colors: (string | undefined)[] = [];
+    const original = terminal.registerDecoration.bind(terminal);
+    terminal.registerDecoration = (options) => {
+      const decoration = original(options);
+      if (decoration) colors.push(options.foregroundColor);
+      return decoration;
+    };
+    const decorator = new TerminalBufferDecorator(terminal, () => true);
+    decorator.update();
+    expect(colors).toEqual(expect.arrayContaining(['#a6e22e', '#e6db74']));
+    decorator.dispose();
+    terminal.dispose();
+  });
 });

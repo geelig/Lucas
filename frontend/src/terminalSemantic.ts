@@ -1,5 +1,6 @@
 const encoder = new TextEncoder();
 import { colorForRole } from './appearance';
+import { colorizeSyntaxText } from './terminalSyntax';
 
 const palette: Record<number, string> = { 91: '#f92672', 92: '#a6e22e', 93: '#e6db74', 94: '#819aff', 95: '#ae81ff', 96: '#66d9ef', 97: '#f8f8f2' };
 const rgbColor = (hex: string, value: string) => {
@@ -63,14 +64,18 @@ export function colorizePlainLine(line: string): string {
   const suffix = line.endsWith('\r') ? '\r' : '';
   const core = suffix ? line.slice(0, -1) : line;
   const prefix = core.match(/^(?:\r|\x1b\[[0-9;?]*[ -\/]*[@-~])*/)?.[0] ?? '';
+  // Readline carriage-return redraws must stay byte-for-byte intact. The
+  // visible command is still colored safely by the buffer decorator.
+  if (prefix.includes('\r')) return original;
   const content = core.slice(prefix.length);
   // Cursor controls embedded in a redraw must never be discarded. Prefix
   // controls are retained and the visible content is colored independently.
   if (/\r|\x1b/.test(content.replace(/\x1b\[[0-9;]*m/g, ''))) return original;
   const plain = stripControls(content);
-  // A coloured filename must not leave the rest of an ls row white. Other
-  // kinds of coloured output keep the server's original styling.
-  if (/\x1b\[[0-9;]*m/.test(core) && !listingPattern.test(plain)) return original;
+  // Preserve meaningful server-selected colors, but do not let reset/white
+  // sequences suppress semantic command highlighting.
+  const hasServerColor = /\x1b\[[0-9;]*(?:3[1-6]|9[0-6]|38;5;(?!7\b|15\b|253\b|255\b)\d+|48;)/.test(core);
+  if (hasServerColor && !listingPattern.test(plain)) return original;
   line = plain;
 
   const listing = line.match(listingPattern);
@@ -90,11 +95,7 @@ export function colorizePlainLine(line: string): string {
     return prefix + indent + color(92, user, 'promptUser') + '@' + color(96, host, 'promptHost') + color(93, directory, 'promptPath') + color(93, symbol + bracket, 'promptPath') + trailing + suffix;
   }
 
-  let output = line.replace(/\b(?:Last\s+)?login:/i, (value) => color(94, value));
-  output = output.replace(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\d{4}\b/, (value) => color(95, value));
-  output = output.replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, (value) => color(92, value));
-  output = output.replace(/\bhttps?:\/\/[^\s]+/g, (value) => color(96, value));
-  return prefix + output + suffix;
+  return prefix + colorizeSyntaxText(line) + suffix;
 }
 
 /** Streaming semantic colors for servers that emit plain, uncoloured text. */

@@ -27,6 +27,18 @@ export interface CustomAppearance {
   promptPath: string;
   currentTimestamp: string;
   historyTimestamp: string;
+  command: string;
+  option: string;
+  error: string;
+  warning: string;
+  success: string;
+  info: string;
+  number: string;
+  path: string;
+  url: string;
+  string: string;
+  keyword: string;
+  muted: string;
 }
 
 export const APPEARANCE_STORAGE_KEY = 'appearance';
@@ -59,6 +71,18 @@ export const DEFAULT_APPEARANCE: Readonly<CustomAppearance> = Object.freeze({
   promptPath: '#e6db74',
   currentTimestamp: '#f92672',
   historyTimestamp: '#f8f8f2',
+  command: '#a6e22e',
+  option: '#e6db74',
+  error: '#f92672',
+  warning: '#dda01d',
+  success: '#9ee900',
+  info: '#66d9ef',
+  number: '#c088ff',
+  path: '#63a0ee',
+  url: '#66d9ef',
+  string: '#e6db74',
+  keyword: '#ae81ff',
+  muted: '#888888',
 });
 
 export const defaultAppearance: CustomAppearance = { ...DEFAULT_APPEARANCE };

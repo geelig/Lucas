@@ -1,6 +1,7 @@
 import type { CustomAppearance } from './appearance';
 import { colorForRole, load } from './appearance';
 import { fileColorRole, listingPattern, permissionRole } from './terminalSemantic';
+import { genericSyntaxSpans } from './terminalSyntax';
 import type { IBuffer, IBufferLine, IDecoration, Terminal } from '@xterm/xterm';
 
 type Role = keyof CustomAppearance;
@@ -84,7 +85,8 @@ export class TerminalBufferDecorator {
     previous?.decorations.forEach((decoration) => { decoration.dispose(); this.active.delete(decoration); });
     const entry: LineEntry = { text, decorations: [] };
     this.lines.set(row, entry);
-    for (const span of listingSpans(text)) {
+    const listings = listingSpans(text);
+    for (const span of listings.length ? listings : genericSyntaxSpans(text)) {
       const marker = this.terminal.registerMarker(row - buffer.baseY - buffer.cursorY);
       if (marker.line < 0) { marker.dispose(); continue; }
       const x = cellColumn(line, text, span.start);

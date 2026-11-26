@@ -231,7 +231,10 @@ export default function App() {
   }, [preferences.filePanelDock, revealModule]);
 
   const openProfile = useCallback(async (profile: Profile) => {
-    if (openingProfiles.current.has(profile.id)) return;
+    if (openingProfiles.current.has(profile.id)) {
+      notify('正在连接，请稍候', 'info');
+      return;
+    }
     const existing = snapshot.sessions.find((session) => session.profileId === profile.id && ['connected', 'connecting'].includes(session.state));
     if (existing) {
       const tab = tabs.find((item) => item.sessionIds.includes(existing.id));
@@ -259,7 +262,10 @@ export default function App() {
   }, [loadState, notify, preferences.rememberPasswords]);
 
   const connectEdited = async (profile: Profile, save: boolean) => {
-    if (openingProfiles.current.has(profile.id)) return;
+    if (openingProfiles.current.has(profile.id)) {
+      notify('正在连接，请稍候', 'info');
+      return;
+    }
     openingProfiles.current.add(profile.id);
     try {
       if (save) {

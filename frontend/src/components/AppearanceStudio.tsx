@@ -39,6 +39,18 @@ const colorFields: { key: keyof CustomAppearance; label: string }[] = [
   { key: 'promptPath', label: '提示符路径' },
   { key: 'currentTimestamp', label: '当前行时间戳' },
   { key: 'historyTimestamp', label: '历史时间戳' },
+  { key: 'command', label: '命令名称' },
+  { key: 'option', label: '命令参数' },
+  { key: 'path', label: '文件路径' },
+  { key: 'url', label: '网络地址' },
+  { key: 'number', label: '数字与用量' },
+  { key: 'string', label: '文本字符串' },
+  { key: 'keyword', label: '关键字' },
+  { key: 'error', label: '错误信息' },
+  { key: 'warning', label: '警告信息' },
+  { key: 'success', label: '成功信息' },
+  { key: 'info', label: '提示信息' },
+  { key: 'muted', label: '次要信息' },
 ];
 
 const themes: { value: ThemeName; label: string }[] = [
