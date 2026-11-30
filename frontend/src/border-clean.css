@@ -3,11 +3,11 @@
 .resize-x { width: 8px; display: flex; align-items: center; justify-content: center; }
 .panel-horizontal-scrollbar { position: relative; flex: none; width: calc(100% - 20px); height: 14px; margin: 0 10px; padding: 0; border: 0; background: transparent; appearance: none; touch-action: none; user-select: none; }
 .panel-horizontal-scrollbar::-webkit-slider-runnable-track { height: 14px; background: transparent; }
-.panel-horizontal-scrollbar::-webkit-slider-thumb { width: var(--scroll-thumb-width); height: 12px; margin-top: 1px; border: 0; border-radius: 999px; background: linear-gradient(#5a5a5a, #5a5a5a) center / 100% 4px no-repeat; appearance: none; cursor: ew-resize; }
+.panel-horizontal-scrollbar::-webkit-slider-thumb { width: var(--scroll-thumb-width); height: 12px; margin-top: 1px; border: 0; border-radius: 999px; background: linear-gradient(var(--scroll-thumb), var(--scroll-thumb)) center / 100% 4px no-repeat; appearance: none; cursor: ew-resize; }
 .panel-horizontal-scrollbar::-moz-range-track { height: 14px; background: transparent; }
-.panel-horizontal-scrollbar::-moz-range-thumb { width: var(--scroll-thumb-width); height: 12px; border: 0; border-radius: 999px; background: #5a5a5a; cursor: ew-resize; }
-.panel-horizontal-scrollbar:hover::-webkit-slider-thumb, .panel-horizontal-scrollbar:focus-visible::-webkit-slider-thumb { background: linear-gradient(#0a84ff, #0a84ff) center / 100% 4px no-repeat; }
-.panel-horizontal-scrollbar:hover::-moz-range-thumb, .panel-horizontal-scrollbar:focus-visible::-moz-range-thumb { background: #0a84ff; }
+.panel-horizontal-scrollbar::-moz-range-thumb { width: var(--scroll-thumb-width); height: 12px; border: 0; border-radius: 999px; background: var(--scroll-thumb); cursor: ew-resize; }
+.panel-horizontal-scrollbar:hover::-webkit-slider-thumb, .panel-horizontal-scrollbar:focus-visible::-webkit-slider-thumb { background: linear-gradient(var(--accent), var(--accent)) center / 100% 4px no-repeat; }
+.panel-horizontal-scrollbar:hover::-moz-range-thumb, .panel-horizontal-scrollbar:focus-visible::-moz-range-thumb { background: var(--accent); }
 .panel-horizontal-scrollbar:focus-visible { outline: 0; }
 .panel-horizontal-scrollbar.disabled { width: 140px; margin-right: 0; margin-left: calc(50% - 70px); }
 .panel-horizontal-scrollbar.disabled::-webkit-slider-thumb { opacity: .35; cursor: default; }
@@ -42,7 +42,7 @@
 .brand-bar .brand-center { grid-column: 2; }
 .brand-bar .brand-actions { grid-column: 3; }
 .sidebar-settings-button { display: grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 5px; color: var(--muted); background: transparent; }
-.sidebar-settings-button:hover { color: var(--text); background: var(--surface-2); }
+.sidebar-settings-button:hover { color: var(--text); background: var(--hover); }
 .panel-menu { left: 12px; right: auto; top: 16px; }
 .status-settings-button { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 24px; padding: 0; border: 0; border-radius: 7px; background: transparent; }
 .status-settings-button:hover { background: var(--surface-2); }

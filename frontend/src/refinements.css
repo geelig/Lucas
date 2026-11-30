@@ -10,7 +10,7 @@
 .resize-x { top: 0; bottom: 0; right: 0; width: 6px; cursor: col-resize; }
 .resize-y { left: 0; right: 0; top: 0; height: 6px; cursor: row-resize; }
 .file-shell.dock-bottom { flex-direction: column; }.file-shell.dock-bottom > .file-panel { width: 100%; height: 100%; }
-.resize-handle:hover, .resize-handle:focus-visible { background: color-mix(in srgb, #0a84ff 38%, transparent); outline: 0; }
+.resize-handle:hover, .resize-handle:focus-visible { background: color-mix(in srgb, var(--accent) 38%, transparent); outline: 0; }
 .panel-dock .resource-panel .resource-header { padding: 12px 13px 9px; }
 .panel-dock .resource-panel .resource-heading-icon { width: 28px; height: 28px; border-radius: 9px; }
 .panel-dock .resource-panel .resource-heading h2 { font-size: 15px; }
@@ -22,4 +22,4 @@
 .panel-dock .resource-panel .resource-card-focus { padding: 9px; }
 .panel-dock .resource-panel .resource-meta { gap: 4px; margin-top: 7px; padding-top: 7px; }
 .panel-dock .resource-panel .resource-card-footer { margin-top: 6px; }
-.zmodem-status > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }.zmodem-reveal { flex: none; border: 0; border-radius: 6px; padding: 5px 7px; color: #fff; background: #0a84ff; font-size: 10px; }
+.zmodem-status > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }.zmodem-reveal { flex: none; border: 0; border-radius: 6px; padding: 5px 7px; color: var(--on-accent); background: var(--accent); font-size: 10px; }

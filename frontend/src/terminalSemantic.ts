@@ -1,17 +1,12 @@
 const encoder = new TextEncoder();
-import { colorForRole } from './appearance';
+import { colorForRole, load, type CustomAppearance } from './appearance';
 import { colorizeSyntaxText } from './terminalSyntax';
 
-const palette: Record<number, string> = { 91: '#f92672', 92: '#a6e22e', 93: '#e6db74', 94: '#819aff', 95: '#ae81ff', 96: '#66d9ef', 97: '#f8f8f2' };
 const rgbColor = (hex: string, value: string) => {
   const rgb = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
   return `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m${value}\x1b[0m`;
 };
-const color = (code: number, value: string, role?: Parameters<typeof colorForRole>[0]) => {
-  if (role) return rgbColor(colorForRole(role), value);
-  const hex = palette[code] || '#f8f8f2';
-  return rgbColor(hex, value);
-};
+const color = (value: string, role: keyof CustomAppearance, appearance: CustomAppearance) => rgbColor(colorForRole(role, appearance), value);
 const stripControls = (value: string) => value
   .replace(/\x1b\][^\x07]*(?:\x07|\x1b\\)/g, '')
   .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '')
@@ -49,14 +44,14 @@ export function permissionRole(character: string, index: number): Parameters<typ
   return 'permissionExecute';
 }
 
-function colorizePermissionBits(value: string): string {
+function colorizePermissionBits(value: string, appearance: CustomAppearance): string {
   return [...value].map((character, index) => {
-    const hex = colorForRole(permissionRole(character, index));
+    const hex = colorForRole(permissionRole(character, index), appearance);
     return rgbColor(hex, character);
   }).join('');
 }
 
-export function colorizePlainLine(line: string): string {
+export function colorizePlainLine(line: string, appearance: CustomAppearance = load()): string {
   if (!line) return line;
   // Never drop clear/home controls: `clear` depends on them.
   if (/\x1b\[(?:[23]?J|H|f)/.test(line)) return line;
@@ -82,27 +77,21 @@ export function colorizePlainLine(line: string): string {
   if (listing) {
     const [, indent, permissions, links, owner, group, size, month, day, year, name] = listing;
     return prefix + indent
-      + colorizePermissionBits(permissions) + ' ' + links + ' '
-      + color(92, owner, 'owner') + ' ' + color(92, group, 'group') + ' '
-      + color(95, size, 'size') + ' ' + color(93, month, 'date') + ' '
-      + color(94, day, 'dateDay') + ' ' + color(95, year, 'dateYear') + ' '
-      + color(97, name, fileColorRole(permissions, name)) + suffix;
+      + colorizePermissionBits(permissions, appearance) + ' ' + links + ' '
+      + color(owner, 'owner', appearance) + ' ' + color(group, 'group', appearance) + ' '
+      + color(size, 'size', appearance) + ' ' + color(month, 'date', appearance) + ' '
+      + color(day, 'dateDay', appearance) + ' ' + color(year, 'dateYear', appearance) + ' '
+      + color(name, fileColorRole(permissions, name), appearance) + suffix;
   }
 
-  const prompt = line.match(/^(\s*)(?:\[)?([\w.-]+)@([\w.-]+)([^$#]*)([$#])(\]?)(\s*)$/);
-  if (prompt) {
-    const [, indent, user, host, directory, symbol, bracket, trailing] = prompt;
-    return prefix + indent + color(92, user, 'promptUser') + '@' + color(96, host, 'promptHost') + color(93, directory, 'promptPath') + color(93, symbol + bracket, 'promptPath') + trailing + suffix;
-  }
-
-  return prefix + colorizeSyntaxText(line) + suffix;
+  return prefix + colorizeSyntaxText(line, appearance) + suffix;
 }
 
 /** Streaming semantic colors for servers that emit plain, uncoloured text. */
 export class SemanticTerminalStream {
   private pending = '';
   private decoder = new TextDecoder();
-  constructor(private readonly enabled: () => boolean) {}
+  constructor(private readonly enabled: () => boolean, private readonly appearance: () => CustomAppearance = load) {}
 
   push(data: Uint8Array): Uint8Array {
     const text = this.pending + this.decoder.decode(data, { stream: true });
@@ -124,6 +113,7 @@ export class SemanticTerminalStream {
   get hasPending() { return this.pending.length > 0; }
 
   private colorize(value: string): string {
-    return value.split('\n').map((line) => colorizePlainLine(line)).join('\n');
+    const appearance = this.appearance();
+    return value.split('\n').map((line) => colorizePlainLine(line, appearance)).join('\n');
   }
 }

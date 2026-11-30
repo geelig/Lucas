@@ -1,33 +1,49 @@
 import { describe, expect, it } from 'vitest';
 import { colorizePlainLine, fileColorRole, SemanticTerminalStream } from './terminalSemantic';
+import { colorForRole, load, type CustomAppearance } from './appearance';
 
 const bytes = (value: string) => new TextEncoder().encode(value);
+const palette = load();
+const rgb = (role: keyof CustomAppearance) => {
+  const hex = colorForRole(role, palette);
+  return [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)).join(';');
+};
+const fg = (role: keyof CustomAppearance, value: string) => '\x1b[38;2;' + rgb(role) + 'm' + value;
+const renewMatches = (result: string) => result.match(new RegExp('\x1b\\[38;2;' + rgb('owner') + 'mrenew', 'g'));
 
 describe('semantic terminal colors', () => {
+  it('uses the current explicit palette when an existing stream flushes pending text', () => {
+    let palette = { ...load(), command: '#112233' };
+    const stream = new SemanticTerminalStream(() => true, () => palette);
+    expect(stream.push(bytes('git status'))).toEqual(new Uint8Array());
+    palette = { ...palette, command: '#445566' };
+    expect(new TextDecoder().decode(stream.flush())).toContain('\x1b[38;2;68;85;102mgit');
+    expect(new TextDecoder().decode(stream.push(bytes('git log\n')))).toContain('\x1b[38;2;68;85;102mgit');
+  });
   it('colors uncoloured ls permissions, owners, sizes, dates and names', () => {
     const result = colorizePlainLine('drwxrwxr-x 7 renew renew 46 1月  29 2021 test');
-    expect(result).toContain('\x1b[38;2;199;108;238md');
-    expect(result.match(/\x1b\[38;2;192;136;255mrenew/g)).toHaveLength(2);
-    expect(result).toContain('\x1b[38;2;192;136;255m46');
-    expect(result).toContain('\x1b[38;2;158;233;0m1月');
-    expect(result).toContain('\x1b[38;2;99;160;238m29');
-    expect(result).toContain('\x1b[38;2;192;136;255m2021');
-    expect(result).toContain('\x1b[38;2;99;160;238mtest');
+    expect(result).toContain(fg('permission', 'd'));
+    expect(renewMatches(result)).toHaveLength(2);
+    expect(result).toContain(fg('size', '46'));
+    expect(result).toContain(fg('date', '1月'));
+    expect(result).toContain(fg('dateDay', '29'));
+    expect(result).toContain(fg('dateYear', '2021'));
+    expect(result).toContain(fg('fileDirectory', 'test'));
   });
 
   it.each([
-    ['drwxr-xr-x', 'projects', 'fileDirectory', '99;160;238'],
-    ['-rw-r--r--', 'backup.rar', 'fileArchive', '249;38;114'],
-    ['-rwxr-xr-x', 'server', 'fileExecutable', '158;233;0'],
-    ['lrwxrwxrwx', 'current', 'fileSymlink', '102;217;239'],
-    ['-rw-r--r--', 'README.md', 'fileDocument', '230;219;116'],
-    ['-rw-r--r--', 'main.ts', 'fileSource', '221;160;29'],
-    ['-rw-r--r--', 'photo.png', 'fileMedia', '192;136;255'],
-    ['-rw-r--r--', 'notes', 'fileName', '248;248;242'],
-  ] as const)('colors %s in raw semantic output', (permissions, name, role, rgb) => {
+    ['drwxr-xr-x', 'projects', 'fileDirectory'],
+    ['-rw-r--r--', 'backup.rar', 'fileArchive'],
+    ['-rwxr-xr-x', 'server', 'fileExecutable'],
+    ['lrwxrwxrwx', 'current', 'fileSymlink'],
+    ['-rw-r--r--', 'README.md', 'fileDocument'],
+    ['-rw-r--r--', 'main.ts', 'fileSource'],
+    ['-rw-r--r--', 'photo.png', 'fileMedia'],
+    ['-rw-r--r--', 'notes', 'fileName'],
+  ] as const)('colors %s in raw semantic output', (permissions, name, role) => {
     expect(fileColorRole(permissions, name)).toBe(role);
     const result = colorizePlainLine(permissions + ' 1 renew renew 46 Jan 29 2021 ' + name);
-    expect(result).toContain('\x1b[38;2;' + rgb + 'm' + name + '\x1b[0m');
+    expect(result).toContain(fg(role, name) + '\x1b[0m');
   });
 
   it.each([
@@ -51,44 +67,45 @@ describe('semantic terminal colors', () => {
   });
 
   it('colors prompts and preserves existing ANSI', () => {
-    expect(colorizePlainLine('[renew@beifen ~]$ ')).toContain('\x1b[38;2;166;226;46mrenew');
+    expect(colorizePlainLine('[renew@beifen ~]$ ')).toContain(fg('promptUser', 'renew'));
     const existing = '\x1b[31malready\x1b[0m';
     expect(colorizePlainLine(existing)).toBe(existing);
   });
 
   it('colors the whole ls row even when the filename already has ANSI colors', () => {
     const result = colorizePlainLine('\x1b[0mdrwxrwxr-x 7 renew renew 46 1月  29 2021 \x1b[01;34mtest\x1b[0m');
-    expect(result).toContain('\x1b[38;2;199;108;238md');
-    expect(result.match(/\x1b\[38;2;192;136;255mrenew/g)).toHaveLength(2);
-    expect(result).toContain('\x1b[38;2;158;233;0m1月');
-    expect(result).toContain('\x1b[38;2;99;160;238m29');
-    expect(result).toContain('\x1b[38;2;192;136;255m2021');
+    expect(result).toContain(fg('permission', 'd'));
+    expect(renewMatches(result)).toHaveLength(2);
+    expect(result).toContain(fg('date', '1月'));
+    expect(result).toContain(fg('dateDay', '29'));
+    expect(result).toContain(fg('dateYear', '2021'));
     expect(result).not.toContain('\x1b[01;34m');
   });
 
   it('colors the actual SELinux permission suffix emitted by the server', () => {
     const result = colorizePlainLine('drwx------. 12 renew renew 4096 6月  26 11:13 \x1b[0m\x1b[38;5;27m.\x1b[0m');
-    expect(result).toContain('\x1b[38;2;199;108;238md');
-    expect(result.match(/\x1b\[38;2;192;136;255mrenew/g)).toHaveLength(2);
-    expect(result).toContain('\x1b[38;2;192;136;255m4096');
-    expect(result).toContain('\x1b[38;2;158;233;0m6月');
-    expect(result).toContain('\x1b[38;2;99;160;238m26');
-    expect(result).toContain('\x1b[38;2;192;136;255m11:13');
+    expect(result).toContain(fg('permission', 'd'));
+    expect(renewMatches(result)).toHaveLength(2);
+    expect(result).toContain(fg('size', '4096'));
+    expect(result).toContain(fg('date', '6月'));
+    expect(result).toContain(fg('dateDay', '26'));
+    expect(result).toContain(fg('dateYear', '11:13'));
   });
 
   it('accepts numeric months from non-Chinese locales', () => {
-    expect(colorizePlainLine('-rw-r--r-- 1 root root 394 11  10 2021 l.pub')).toContain('\x1b[38;2;158;233;0m-');
+    expect(colorizePlainLine('-rw-r--r-- 1 root root 394 11  10 2021 l.pub')).toContain(fg('permissionDash', '-'));
   });
 
-  it('uses the exact WindTerm read, write and execute permission colors', () => {
+  it('uses distinct read, write and execute permission colors from the active palette', () => {
     const result = colorizePlainLine('-rwxrwxr-x 1 root root 394 11  10 2021 l.pub');
-    expect(result).toContain('\x1b[38;2;99;160;238mr');
-    expect(result).toContain('\x1b[38;2;221;160;29mw');
-    expect(result).toContain('\x1b[38;2;255;65;73mx');
+    expect(result).toContain(fg('permissionRead', 'r'));
+    expect(result).toContain(fg('permissionWrite', 'w'));
+    expect(result).toContain(fg('permissionExecute', 'x'));
+    expect(new Set([rgb('permissionRead'), rgb('permissionWrite'), rgb('permissionExecute')]).size).toBe(3);
   });
 
   it('does not mistake cursor-control-only remote output for colored output', () => {
-    expect(colorizePlainLine('\x1b[Kdrwxrwxr-x 7 renew renew 46 1月  29 2021 test')).toContain('\x1b[38;2;199;108;238md');
+    expect(colorizePlainLine('\x1b[Kdrwxrwxr-x 7 renew renew 46 1月  29 2021 test')).toContain(fg('permission', 'd'));
   });
 
   it('keeps clear-screen control sequences intact', () => {
@@ -103,8 +120,8 @@ describe('semantic terminal colors', () => {
 
   it('colors CRLF listings without dropping their line endings', () => {
     const result = colorizePlainLine('-rw-rw-r-- 1 tomcat tomcat 107 Aug 5 2021 token\r');
-    expect(result).toContain('\x1b[38;2;99;160;238mr');
-    expect(result).toContain('\x1b[38;2;192;136;255mtomcat');
+    expect(result).toContain(fg('permissionRead', 'r'));
+    expect(result).toContain(fg('owner', 'tomcat'));
     expect(result.endsWith('\r')).toBe(true);
   });
 

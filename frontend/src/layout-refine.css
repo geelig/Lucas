@@ -6,7 +6,7 @@
 .brand-mark { width: 24px; height: 24px; }
 .brand-bar .quick-action-button { height: 27px; }
 .group-content { border-left: 1px solid color-mix(in srgb, var(--line-strong) 70%, transparent); margin-left: 14px; }
-.sidebar .profile-row.current { box-shadow: inset 2px 0 #007acc; }
+.sidebar .profile-row.current { box-shadow: inset 2px 0 var(--mint); }
 .file-heading-cell { position: relative; min-width: 0; display: flex; align-items: center; }
 .file-heading-cell > button { flex: 1; min-width: 0; height: 27px; padding: 0; border: 0; background: transparent; color: var(--faint); text-align: left; font-size: 9px; }
 .file-heading-cell > .resize-x { right: -3px; width: 7px; }

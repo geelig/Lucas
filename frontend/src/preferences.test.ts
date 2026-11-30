@@ -19,6 +19,18 @@ describe('panel preferences', () => {
     expect(dockModules(defaultPreferences, 'right', true)).toEqual(['resources', 'history']);
   });
 
+  it('uses the soft palette by default and preserves an explicit new preset', () => {
+    expect(readPreferences().terminalPalette).toBe('soft');
+    localStorage.setItem('lucas.preferences', JSON.stringify({ paletteVersion: 2, terminalPalette: 'windterm', theme: 'graphite' }));
+    expect(readPreferences()).toMatchObject({ paletteVersion: 3, terminalPalette: 'soft', theme: 'graphite' });
+    localStorage.setItem('lucas.preferences', JSON.stringify({ paletteVersion: 3, terminalPalette: 'vivid' }));
+    expect(readPreferences().terminalPalette).toBe('vivid');
+    localStorage.setItem('lucas.preferences', JSON.stringify({ paletteVersion: 3, terminalPalette: 'classic' }));
+    expect(readPreferences().terminalPalette).toBe('classic');
+    localStorage.setItem('lucas.preferences', JSON.stringify({ paletteVersion: 3, terminalPalette: 'bogus' }));
+    expect(readPreferences().terminalPalette).toBe('soft');
+  });
+
   it('migrates legacy default widths without narrowing custom sizes', () => {
     localStorage.setItem('lucas.preferences', JSON.stringify({ sidebarWidth: 280, resourceWidth: 540 }));
     expect(readPreferences().sidebarWidth).toBe(220);

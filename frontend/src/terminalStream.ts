@@ -1,6 +1,6 @@
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-import { colorForRole } from './appearance';
+import { colorForRole, load, type CustomAppearance } from './appearance';
 
 function colorText(hex: string, value: string): string {
   const rgb = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
@@ -70,12 +70,19 @@ function hasPartialZshMarker(data: Uint8Array, offset: number): boolean {
   return decoder.decode(data.subarray(offset)).includes('\x1b[7m');
 }
 
-/** Adds white output timestamps and a red timestamp on the active prompt. */
+/** Adds historical timestamps and a red timestamp on the active prompt. */
 export class LineTimestamp {
   private lineStart = true;
   private afterCarriageReturn = false;
   private pendingControl: number[] = [];
-  constructor(private readonly enabled: () => boolean, private readonly now: () => Date = () => new Date()) {}
+  constructor(private readonly enabled: () => boolean, private readonly now: () => Date = () => new Date(), private readonly appearance: () => CustomAppearance = load) {}
+
+  /** Forget partial-line state after leaving the alternate screen. */
+  reset() {
+    this.lineStart = true;
+    this.afterCarriageReturn = false;
+    this.pendingControl = [];
+  }
 
   apply(data: Uint8Array): Uint8Array {
     if (!this.enabled()) {
@@ -101,7 +108,7 @@ export class LineTimestamp {
           if (marker.start > index) chunks.push(input.subarray(index, marker.start));
           chunks.push(encoder.encode('\r\x1b[J'));
           index = marker.end;
-          chunks.push(encoder.encode(colorText(colorForRole('currentTimestamp'), `[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]`) + ' '));
+          chunks.push(encoder.encode(colorText(colorForRole('currentTimestamp', this.appearance()), `[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]`) + ' '));
           this.lineStart = false;
           this.afterCarriageReturn = false;
           continue;
@@ -128,7 +135,7 @@ export class LineTimestamp {
           continue;
         }
         const role = isPromptAt(input, index) ? 'currentTimestamp' : 'historyTimestamp';
-        chunks.push(encoder.encode(colorText(colorForRole(role), `[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]`) + ' '));
+        chunks.push(encoder.encode(colorText(colorForRole(role, this.appearance()), `[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]`) + ' '));
         this.lineStart = false;
       }
       chunks.push(input.subarray(index, token.end));

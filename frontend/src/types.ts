@@ -100,7 +100,7 @@ export interface Preferences {
   filePanelOpen: boolean;
   sidebarOpen: boolean;
   showTimestamps: boolean;
-  terminalPalette: 'lucas' | 'windterm';
+  terminalPalette: 'soft' | 'vivid' | 'classic';
   resourcePanelOpen: boolean;
   collapseGroups: boolean;
   followCwd: boolean;

@@ -14,7 +14,7 @@ export const defaultPreferences: Preferences = {
   filePanelOpen: false,
   sidebarOpen: true,
   showTimestamps: true,
-  terminalPalette: 'windterm',
+  terminalPalette: 'soft',
   resourcePanelOpen: true,
   resourceDock: 'right',
   historyDock: 'right',
@@ -37,7 +37,7 @@ export const defaultPreferences: Preferences = {
   defaultDirectory: '~',
   defaultSSHPort: 22,
   defaultUsername: '',
-  paletteVersion: 2,
+  paletteVersion: 3,
   panelLayoutVersion: 2,
   sidebarWidth: 220,
   fileWidth: 240,
@@ -56,7 +56,7 @@ export function readPreferences(): Preferences {
       ...saved,
       sidebarOpen: saved.sidebarOpen ?? window.innerWidth > 860,
     };
-    if (saved.paletteVersion !== 2) { merged.terminalPalette = 'windterm'; merged.paletteVersion = 2; }
+    if (saved.paletteVersion !== 3 || !['soft', 'vivid', 'classic'].includes(merged.terminalPalette)) { merged.terminalPalette = 'soft'; merged.paletteVersion = 3; }
     if (saved.panelLayoutVersion !== 2) {
       if (saved.sidebarWidth === 280) merged.sidebarWidth = 220;
       if (saved.resourceWidth === 320 || saved.resourceWidth === 540) merged.resourceWidth = 300;

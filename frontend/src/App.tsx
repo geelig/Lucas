@@ -22,7 +22,7 @@ import { VersionBadge } from './components/VersionBadge';
 import { HistoryDialog } from './components/HistoryDialog';
 import { TransfersDialog } from './components/TransfersDialog';
 import { AppearanceStudio } from './components/AppearanceStudio';
-import { apply as applyAppearance, load as loadAppearance } from './appearance';
+import { apply as applyAppearance, load as loadAppearance, subscribe as subscribeAppearance } from './appearance';
 import { addHistory } from './commandHistory';
 import { addLocalDataToExport, importLocalData } from './dataExchange';
 import { LucasLogo } from './components/LucasLogo';
@@ -112,7 +112,11 @@ export default function App() {
   }, [notify]);
 
   useEffect(() => { void loadState(); }, [loadState]);
-  useEffect(() => { applyAppearance(loadAppearance()); }, []);
+  useEffect(() => {
+    const refreshAppearance = () => applyAppearance(loadAppearance(preferences.theme, preferences.terminalPalette));
+    refreshAppearance();
+    return subscribeAppearance(refreshAppearance);
+  }, [preferences.theme, preferences.terminalPalette]);
 
   useEffect(() => onSessionState((incoming) => {
     if (!incoming.id) return;
