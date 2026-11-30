@@ -14,9 +14,9 @@
 .file-table-heading button { height: 100%; padding: 0; border: 0; color: inherit; background: transparent; font: inherit; }
 .file-table-heading button:hover { color: var(--text); }
 .file-table .file-row { min-height: 33px; margin: 0; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 0; color: var(--muted); font-size: 12px; }
-.file-table .file-row:hover { background: color-mix(in srgb, var(--surface-3) 55%, transparent); }
-.file-table .file-row.selected { background: color-mix(in srgb, #0a84ff 18%, transparent); }
-.file-table .file-row:focus-visible { outline: 1px solid #0a84ff; outline-offset: -1px; }
+.file-table .file-row:hover { background: var(--hover); }
+.file-table .file-row.selected { background: var(--selected); }
+.file-table .file-row:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
 .file-table .file-name { min-width: 0; display: flex; flex-direction: row; align-items: center; gap: 8px; overflow: hidden; }
 .file-table .file-name strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 12px; font-weight: 500; }
 .file-table .file-kind { flex: none; }

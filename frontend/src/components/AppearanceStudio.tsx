@@ -1,8 +1,8 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Check, Download, Palette, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import type { Preferences, ThemeName } from '../types';
 import { backend } from '../backend';
-import { DEFAULT_APPEARANCE, apply, colorForRole, load, save, type CustomAppearance } from '../appearance';
+import { apply, colorForRole, defaultPalette, load, save, type AppearancePreset, type CustomAppearance } from '../appearance';
 import { fileColorRole } from '../terminalSemantic';
 import { Modal } from './UI';
 
@@ -99,27 +99,60 @@ const studioStyles = `
 `;
 
 export function AppearanceStudio({ preferences, onChange, onClose }: AppearanceStudioProps) {
-  const [appearance, setAppearance] = useState<CustomAppearance>(() => load());
+  const [appearance, setAppearance] = useState<CustomAppearance>(() => ({ ...load(preferences.theme, preferences.terminalPalette) }));
+  const [hexDrafts, setHexDrafts] = useState<Partial<Record<keyof CustomAppearance, string>>>({});
   const [draftPreferences, setDraftPreferences] = useState(preferences);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const paletteKeyRef = useRef(`${preferences.theme}|${preferences.terminalPalette}`);
 
-  useEffect(() => setDraftPreferences(preferences), [preferences]);
+  useEffect(() => {
+    setDraftPreferences(preferences);
+    const key = `${preferences.theme}|${preferences.terminalPalette}`;
+    if (paletteKeyRef.current !== key) {
+      paletteKeyRef.current = key;
+      setAppearance({ ...load(preferences.theme, preferences.terminalPalette) });
+      setHexDrafts({});
+    }
+  }, [preferences]);
 
   const setColor = (role: keyof CustomAppearance, value: string) => {
     setAppearance((current) => ({ ...current, [role]: value.toLowerCase() }));
     setMessage('');
   };
 
+  const setHexDraft = (role: keyof CustomAppearance, value: string) => {
+    setHexDrafts((current) => ({ ...current, [role]: value }));
+    if (/^#[0-9a-fA-F]{6}$/.test(value)) setColor(role, value);
+  };
+
+  const commitHexDraft = (role: keyof CustomAppearance) => {
+    setHexDrafts((current) => { const next = { ...current }; delete next[role]; return next; });
+  };
+
+  // Keep only the roles the user actually changed when switching theme or preset.
+  const rebaseAppearance = (nextPreferences: Preferences) => {
+    const previousDefaults = defaultPalette(draftPreferences.theme, draftPreferences.terminalPalette);
+    const nextDefaults = defaultPalette(nextPreferences.theme, nextPreferences.terminalPalette);
+    const overrides: Partial<CustomAppearance> = {};
+    for (const key of Object.keys(nextDefaults) as (keyof CustomAppearance)[]) {
+      if (appearance[key] !== previousDefaults[key]) overrides[key] = appearance[key];
+    }
+    paletteKeyRef.current = `${nextPreferences.theme}|${nextPreferences.terminalPalette}`;
+    setAppearance({ ...nextDefaults, ...overrides });
+    setHexDrafts({});
+  };
+
   const setPreference = <K extends keyof Preferences>(key: K, value: Preferences[K]) => {
     const next = { ...draftPreferences, [key]: value };
+    if ((key === 'theme' || key === 'terminalPalette') && value !== draftPreferences[key]) rebaseAppearance(next);
     setDraftPreferences(next);
     onChange(next);
   };
 
   const saveAndApply = () => {
-    const next = save(appearance);
+    const next = save(appearance, draftPreferences.theme, draftPreferences.terminalPalette);
     setAppearance(next);
     apply(next);
     onChange(draftPreferences);
@@ -128,9 +161,10 @@ export function AppearanceStudio({ preferences, onChange, onClose }: AppearanceS
   };
 
   const restoreDefaults = () => {
-    setAppearance({ ...DEFAULT_APPEARANCE });
+    setAppearance({ ...defaultPalette(draftPreferences.theme, draftPreferences.terminalPalette) });
+    setHexDrafts({});
     setError('');
-    setMessage('已恢复默认配色，点击“保存应用”后生效。');
+    setMessage('已恢复当前主题的默认配色，点击“保存应用”后生效。');
   };
 
   const exportAppearance = async () => {
@@ -177,13 +211,14 @@ export function AppearanceStudio({ preferences, onChange, onClose }: AppearanceS
             {colorFields.map(({ key, label }) => <label className="appearance-color" key={key}>
               <input type="color" aria-label={`${label}选择器`} value={colorForRole(key, appearance)} onChange={(event) => setColor(key, event.target.value)} />
               <span>{label}</span>
-              <input type="text" aria-label={`${label}色值`} value={colorForRole(key, appearance)} maxLength={7} spellCheck={false} onChange={(event) => setColor(key, event.target.value)} onBlur={(event) => setColor(key, event.target.value)} />
+              <input type="text" aria-label={`${label}色值`} value={hexDrafts[key] ?? colorForRole(key, appearance)} maxLength={7} spellCheck={false} onChange={(event) => setHexDraft(key, event.target.value)} onBlur={() => commitHexDraft(key)} />
             </label>)}
           </div>
         </section>
         <section className="appearance-section">
           <h3 className="appearance-heading"><SlidersHorizontal size={15} />界面与布局</h3>
           <label className="appearance-theme"><span>界面主题</span><select aria-label="界面主题" value={draftPreferences.theme} onChange={(event) => setPreference('theme', event.target.value as ThemeName)}>{themes.map((theme) => <option key={theme.value} value={theme.value}>{theme.label}</option>)}</select></label>
+          <label className="appearance-theme"><span>配色风格</span><select aria-label="配色风格" value={draftPreferences.terminalPalette} onChange={(event) => setPreference('terminalPalette', event.target.value as AppearancePreset)}><option value="soft">柔和（默认）</option><option value="vivid">鲜明</option><option value="classic">经典</option></select></label>
           <div className="appearance-sliders">
             {([
               ['sidebarWidth', '左侧面板宽度', 220, 520, 'px'],

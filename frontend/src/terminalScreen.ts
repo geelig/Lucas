@@ -1,0 +1,130 @@
+const ESC = 0x1b;
+const ALT_MODES = new Set(['?1049', '?1047', '?47']);
+
+export interface ScreenSegment {
+  /** Bytes that must reach xterm untouched (alternate-screen traffic). */
+  direct: boolean;
+  /** First normal segment after leaving the alternate screen. */
+  fresh: boolean;
+  bytes: Uint8Array;
+}
+
+/**
+ * Tracks alternate-screen mode (?47/?1047/?1049) across packet boundaries and
+ * splits output into ordered segments so full-screen programs (vim, top,
+ * less) receive their bytes untouched while shell output keeps timestamps.
+ */
+export class AlternateScreenTracker {
+  private active = false;
+  private exited = false;
+  private pending: number[] = [];
+
+  get isActive() { return this.active; }
+
+  split(data: Uint8Array): ScreenSegment[] {
+    let input = data;
+    if (this.pending.length) {
+      input = new Uint8Array(this.pending.length + data.length);
+      input.set(this.pending);
+      input.set(data, this.pending.length);
+      this.pending = [];
+    }
+    const segments: ScreenSegment[] = [];
+    let segmentStart = 0;
+    const pushSegment = (end: number, direct: boolean) => {
+      if (end <= segmentStart) return;
+      const fresh = !direct && this.exited;
+      if (fresh) this.exited = false;
+      segments.push({ direct, fresh, bytes: input.subarray(segmentStart, end) });
+      segmentStart = end;
+    };
+    let index = 0;
+    let consumed = 0;
+    while (index < input.length) {
+      if (input[index] !== ESC) { index += 1; consumed = index; continue; }
+      if (index + 1 >= input.length) { this.pending = [...input.subarray(index)]; break; }
+      const introducer = input[index + 1];
+      if (introducer === 0x5b) {
+        let end = index + 2;
+        while (end < input.length && !(input[end] >= 0x40 && input[end] <= 0x7e)) end += 1;
+        if (end >= input.length) { this.pending = [...input.subarray(index)]; break; }
+        const final = input[end];
+        const params = String.fromCharCode(...input.subarray(index + 2, end));
+        if (final === 0x68 || final === 0x6c) {
+          const modes = params.split(';').filter((param) => ALT_MODES.has(param));
+          if (modes.length) {
+            if (final === 0x68 && !this.active) {
+              pushSegment(index, false);
+              this.active = true;
+              segmentStart = index;
+            } else if (final === 0x6c && this.active) {
+              pushSegment(end + 1, true);
+              this.active = false;
+              this.exited = true;
+              segmentStart = end + 1;
+            }
+          }
+        }
+        index = end + 1;
+        consumed = index;
+        continue;
+      }
+      if ([0x50, 0x58, 0x5d, 0x5e, 0x5f].includes(introducer)) {
+        let end = index + 2;
+        let complete = false;
+        while (end < input.length) {
+          if (introducer === 0x5d && input[end] === 0x07) { end += 1; complete = true; break; }
+          if (input[end] === ESC) {
+            if (end + 1 >= input.length) break;
+            if (input[end + 1] === 0x5c) { end += 2; complete = true; break; }
+          }
+          end += 1;
+        }
+        if (!complete) { this.pending = [...input.subarray(index)]; break; }
+        index = end;
+        consumed = index;
+        continue;
+      }
+      let end = index + 1;
+      while (end < input.length && input[end] >= 0x20 && input[end] <= 0x2f) end += 1;
+      if (end >= input.length) { this.pending = [...input.subarray(index)]; break; }
+      index = end + 1;
+      consumed = index;
+    }
+    pushSegment(consumed, this.active);
+    return segments;
+  }
+}
+
+interface SemanticLike { push(data: Uint8Array): Uint8Array; flush(): Uint8Array; readonly hasPending: boolean }
+interface TimestampLike { apply(data: Uint8Array): Uint8Array; reset(): void }
+
+/**
+ * Routes terminal output: alternate-screen bytes pass through byte-for-byte,
+ * normal bytes keep semantic colors and timestamps. Buffered shell text is
+ * landed on the normal screen before any full-screen program takes over.
+ */
+export class FullScreenGuard {
+  readonly tracker = new AlternateScreenTracker();
+  constructor(private readonly semantic: SemanticLike, private readonly timestamps: TimestampLike) {}
+
+  get isActive() { return this.tracker.isActive; }
+
+  route(bytes: Uint8Array): Uint8Array[] {
+    const chunks: Uint8Array[] = [];
+    for (const segment of this.tracker.split(bytes)) {
+      if (segment.direct) {
+        if (this.semantic.hasPending) {
+          const flushed = this.timestamps.apply(this.semantic.flush());
+          if (flushed.length) chunks.push(flushed);
+        }
+        chunks.push(segment.bytes);
+        continue;
+      }
+      if (segment.fresh) this.timestamps.reset();
+      const colored = this.semantic.push(segment.bytes);
+      if (colored.length) chunks.push(this.timestamps.apply(colored));
+    }
+    return chunks;
+  }
+}

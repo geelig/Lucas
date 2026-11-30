@@ -128,7 +128,7 @@ export function SettingsDialog({
         </>}
 
         {category === 'terminal' && <SettingsSection icon={Command} title="终端与操作" detail="配色、时间戳和鼠标行为均可独立调整。">
-          <label className="field palette-field"><span>终端配色</span><select value={preferences.terminalPalette} onChange={(event) => set('terminalPalette', event.target.value as Preferences['terminalPalette'])}><option value="windterm">默认配色</option><option value="lucas">柔和配色</option></select></label>
+          <label className="field palette-field"><span>终端配色</span><select value={preferences.terminalPalette} onChange={(event) => set('terminalPalette', event.target.value as Preferences['terminalPalette'])}><option value="soft">柔和（默认）</option><option value="vivid">鲜明</option><option value="classic">经典</option></select></label>
           <div className="preference-list">
             <PreferenceToggle label="语义着色" detail="为未着色的权限、用户、目录和文件输出补充颜色。" value={preferences.semanticColors} onChange={(value) => set('semanticColors', value)} />
             <PreferenceToggle label="显示行时间戳" detail="在每个新终端行前显示本地时间。" value={preferences.showTimestamps} onChange={(value) => set('showTimestamps', value)} />

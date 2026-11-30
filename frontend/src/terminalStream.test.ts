@@ -1,12 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { LineTimestamp } from './terminalStream';
+import { colorForRole, load, type CustomAppearance } from './appearance';
 
 const bytes = (value: string) => new TextEncoder().encode(value);
 const decode = (value: Uint8Array) => new TextDecoder().decode(value);
 const plain = (value: Uint8Array) => decode(value).replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '');
 const time = new Date('2026-11-20T12:34:56');
+const palette = load();
+const ansiFg = (role: keyof CustomAppearance) => {
+  const hex = colorForRole(role, palette);
+  const rgb = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)).join(';');
+  return '\x1b[38;2;' + rgb + 'm';
+};
+const currentStamp = ansiFg('currentTimestamp') + '[12:34:56]';
 
 describe('LineTimestamp', () => {
+  it('reads changed timestamp colors without rebuilding the stream or resetting line state', () => {
+    let palette = { ...load(), historyTimestamp: '#112233', currentTimestamp: '#223344' };
+    const formatter = new LineTimestamp(() => true, () => time, () => palette);
+    expect(decode(formatter.apply(bytes('output')))).toContain('\x1b[38;2;17;34;51m');
+    palette = { ...palette, historyTimestamp: '#445566', currentTimestamp: '#556677' };
+    const next = decode(formatter.apply(bytes(' continued\r\n[root@host ~]$ ')));
+    expect(next.match(/\[12:34:56\]/g)).toHaveLength(1);
+    expect(next).toContain('\x1b[38;2;85;102;119m');
+    expect(decode(formatter.apply(bytes('\r\noutput\r\n')))).toContain('\x1b[38;2;68;85;102m');
+  });
   it('adds one timestamp per line and carries partial lines across packets', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     const first = plain(formatter.apply(bytes('hello')));
@@ -34,7 +52,7 @@ describe('LineTimestamp', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     const control = bytes('\x1b[1m\x1b[7m%\x1b[27m\x1b[0m \r\x1b[Jprompt ');
     const result = decode(formatter.apply(control));
-    expect(result).toContain('\x1b[38;2;249;38;114m[12:34:56]');
+    expect(result).toContain(currentStamp);
     expect(result).not.toContain('\x1b[7m%');
     expect(result).toContain('prompt');
   });
@@ -46,7 +64,7 @@ describe('LineTimestamp', () => {
     const output = decode(formatter.apply(bytes('\x1b[27m\x1b[0m \r\x1b[J[renew@beifen ~]$ ')));
     expect(output).not.toContain('\x1b[7m%');
     expect(output.match(/\[renew@beifen ~\]\$/g)).toHaveLength(1);
-    expect(output).toContain('\x1b[38;2;249;38;114m[12:34:56]');
+    expect(output).toContain(currentStamp);
   });
 
   it('timestamps the exact initial zsh packet sequence', () => {
@@ -55,15 +73,16 @@ describe('LineTimestamp', () => {
     const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jlucas@bogon ~ % \x1b[K\x1b[?2004h';
     expect(formatter.apply(bytes(first))).toEqual(new Uint8Array());
     const output = decode(formatter.apply(bytes(second)));
-    expect(output).toContain('\x1b[38;2;249;38;114m[12:34:56]');
+    expect(output).toContain(currentStamp);
     expect(output.match(/lucas@bogon ~ %/g)).toHaveLength(1);
   });
 
-  it('uses white for output and red for the active prompt', () => {
+  it('uses the history color for output and the current color for the active prompt', () => {
     const formatter = new LineTimestamp(() => true, () => time);
-    expect(decode(formatter.apply(bytes('plain output')))).toContain('\x1b[38;2;248;248;242m');
+    expect(decode(formatter.apply(bytes('plain output')))).toContain(ansiFg('historyTimestamp'));
     const promptFormatter = new LineTimestamp(() => true, () => time);
-    expect(decode(promptFormatter.apply(bytes('[renew@beifen ~]$ ')))).toContain('\x1b[38;2;249;38;114m');
+    expect(decode(promptFormatter.apply(bytes('[renew@beifen ~]$ ')))).toContain(ansiFg('currentTimestamp'));
+    expect(colorForRole('historyTimestamp', palette)).not.toBe(colorForRole('currentTimestamp', palette));
   });
 
   it('keeps timestamping text that follows terminal control packets', () => {
@@ -83,7 +102,7 @@ describe('LineTimestamp', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     formatter.apply(bytes('[renew@beifen ~]$ '));
     const output = decode(formatter.apply(bytes('\r\x1b[K[renew@beifen ~]$ ')));
-    expect(output).toMatch(/^\r\x1b\[K\x1b\[38;2;249;38;114m\[12:34:56\]/);
+    expect(output.startsWith('\r\x1b[K' + currentStamp)).toBe(true);
     expect(output.match(/\[12:34:56\]/g)).toHaveLength(1);
   });
 
@@ -92,7 +111,7 @@ describe('LineTimestamp', () => {
     formatter.apply(bytes('previous prompt $ '));
     const output = decode(formatter.apply(bytes('\x1b[H\x1b[2J\x1b[3J[renew@beifen ~]$ ')));
     expect(output.match(/\[12:34:56\]/g)).toHaveLength(1);
-    expect(output).toContain('\x1b[38;2;249;38;114m[12:34:56]');
+    expect(output).toContain(currentStamp);
   });
 
   it('waits for a split terminal control sequence instead of injecting a timestamp into it', () => {

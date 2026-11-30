@@ -1,6 +1,23 @@
-import { colorForRole, type CustomAppearance } from './appearance';
+import { colorForRole, load, type CustomAppearance } from './appearance';
 
 export interface SyntaxSpan { start: number; end: number; role: keyof CustomAppearance }
+
+export function shellPrompt(text: string): { spans: SyntaxSpan[]; end: number } | undefined {
+  const match = text.match(/^((?:\[\d{2}:\d{2}:\d{2}\][ \t]+)?[ \t]*)(\[?)([\w.-]+)@([\w.-]+)((?::(?:~|\/|\.)[^\s\]$#%]*|[ \t]+[^\s\]$#%]+)?[ \t]*)(\]?)([$#%])(?:[ \t]+|$)/);
+  if (!match) return undefined;
+  if (Boolean(match[2]) !== Boolean(match[6])) return undefined;
+  const userStart = match[1].length + match[2].length;
+  const hostStart = userStart + match[3].length + 1;
+  const pathStart = hostStart + match[4].length;
+  return {
+    end: match[0].length,
+    spans: [
+      { start: userStart, end: userStart + match[3].length, role: 'promptUser' },
+      { start: hostStart, end: pathStart, role: 'promptHost' },
+      { start: pathStart, end: pathStart + match[5].length + match[6].length + match[7].length, role: 'promptPath' },
+    ],
+  };
+}
 
 const commands = new Set([
   'sudo', 'git', 'docker', 'docker-compose', 'podman', 'kubectl', 'helm', 'systemctl', 'service', 'journalctl',
@@ -24,8 +41,11 @@ const infoPattern = /(?:\bINFO\b|\bNOTICE\b|信息|提示)/gi;
 const debugPattern = /(?:\bDEBUG\b|\bTRACE\b|调试)/gi;
 
 export function genericSyntaxSpans(text: string): SyntaxSpan[] {
-  const spans: SyntaxSpan[] = [];
-  const claimed: SyntaxSpan[] = [];
+  const prompt = shellPrompt(text);
+  const spans: SyntaxSpan[] = prompt?.spans.slice() ?? [];
+  const claimed: SyntaxSpan[] = spans.slice();
+  const timestamp = text.match(/^\[\d{2}:\d{2}:\d{2}\]/);
+  if (timestamp) claimed.push({ start: 0, end: timestamp[0].length, role: 'historyTimestamp' });
   const add = (start: number, end: number, role: SyntaxSpan['role'], priority = 0) => {
     if (end <= start) return;
     if (claimed.some((span) => start < span.end && end > span.start)) return;
@@ -59,18 +79,18 @@ export function genericSyntaxSpans(text: string): SyntaxSpan[] {
   match(debugPattern, 'muted');
 
   const promptEnd = text.match(/[$#]\s+/);
-  const commandStart = promptEnd ? (promptEnd.index ?? 0) + promptEnd[0].length
-    : text.match(/^(?:\[\d{2}:\d{2}:\d{2}\]\s+)?\s*/)?.[0].length ?? 0;
+  const commandStart = prompt?.end ?? (promptEnd ? (promptEnd.index ?? 0) + promptEnd[0].length
+    : text.match(/^(?:\[\d{2}:\d{2}:\d{2}\]\s+)?\s*/)?.[0].length ?? 0);
   const firstWord = text.slice(commandStart).match(/^([A-Za-z0-9_.+/-]+)/);
   if (firstWord) {
     const value = firstWord[1].split('/').pop() || '';
-    if (commands.has(value.toLowerCase())) {
+    if (prompt || commands.has(value.toLowerCase())) {
       add(commandStart, commandStart + firstWord[1].length, 'command');
     }
   }
   for (const found of text.matchAll(/(?:\||&&|;|\bsudo)\s+([A-Za-z0-9_.+/-]+)/g)) {
     const value = found[1].split('/').pop() || '';
-    if (!commands.has(value.toLowerCase())) continue;
+    if (!prompt && !commands.has(value.toLowerCase())) continue;
     const start = (found.index ?? 0) + found[0].lastIndexOf(found[1]);
     add(start, start + found[1].length, 'command');
   }
@@ -84,12 +104,12 @@ export function genericSyntaxSpans(text: string): SyntaxSpan[] {
   return spans.sort((a, b) => a.start - b.start || a.end - b.end);
 }
 
-export function colorizeSyntaxText(text: string): string {
+export function colorizeSyntaxText(text: string, appearance: CustomAppearance = load()): string {
   let output = '';
   let cursor = 0;
   for (const span of genericSyntaxSpans(text)) {
     output += text.slice(cursor, span.start);
-    const hex = colorForRole(span.role);
+    const hex = colorForRole(span.role, appearance);
     const rgb = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
     output += `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m${text.slice(span.start, span.end)}\x1b[0m`;
     cursor = span.end;

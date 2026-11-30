@@ -3,14 +3,14 @@ import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
 import { ArrowDown, ArrowUp, CircleAlert, LoaderCircle, RotateCcw, Search, X } from 'lucide-react';
-import type { Preferences, Session, ThemeName } from '../types';
+import type { Preferences, Session } from '../types';
 import { backend, onTerminalData } from '../backend';
 import { decodeBase64, encodeBase64 } from '../utils';
 import { IconButton } from './UI';
 import { Modal } from './UI';
 import { LineTimestamp } from '../terminalStream';
 import { createZmodemHandler } from '../zmodem';
-import { colorForRole } from '../appearance';
+import { load, subscribe, terminalTheme } from '../appearance';
 import { ClipboardGetText, ClipboardSetText } from '../../wailsjs/runtime/runtime';
 import { findHighRiskCommand, isMultiLinePaste } from '../terminalInputGuard';
 import { addHistory } from '../commandHistory';
@@ -18,21 +18,12 @@ import { SemanticTerminalStream } from '../terminalSemantic';
 import { refreshTerminalMetrics } from '../terminalMetrics';
 import { remainingPacketBytes } from '../terminalReplay';
 import { TerminalBufferDecorator } from '../terminalBufferDecoration';
+import { FullScreenGuard } from '../terminalScreen';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
-const terminalThemes: Record<ThemeName, { background: string; foreground: string; cursor: string; selectionBackground: string }> = {
-  midnight: { background: '#0c111e', foreground: '#d6deed', cursor: '#65e6cb', selectionBackground: '#43527880' },
-  graphite: { background: '#14161b', foreground: '#d9dde5', cursor: '#65e6cb', selectionBackground: '#50556380' },
-  daylight: { background: '#f8faff', foreground: '#263249', cursor: '#087f6b', selectionBackground: '#b7c8ef80' },
-};
-
-const windtermTheme = {
-  background: '#1c1c1c', foreground: '#f8f8f2', cursor: '#f8f8f2', cursorAccent: '#1c1c1c', selectionBackground: '#36368d', selectionInactiveBackground: '#2a2a5c',
-  black: '#333333', red: '#c4265e', green: '#86b42b', yellow: '#d0a500', blue: '#3465a4', magenta: '#8c6bc8', cyan: '#56adbc', white: '#e3e3dd',
-  brightBlack: '#666666', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#9e862f', brightBlue: '#819aff', brightMagenta: '#ae81ff', brightCyan: '#66d9ef', brightWhite: '#f8f8f2',
-};
-const paletteFor = (preferences: Preferences) => ({ ...(preferences.terminalPalette === 'windterm' ? windtermTheme : terminalThemes[preferences.theme]), background: colorForRole('background'), foreground: colorForRole('foreground') });
+const appearanceFor = (preferences: Preferences) => load(preferences.theme, preferences.terminalPalette);
+const themeFor = (preferences: Preferences) => terminalTheme(preferences.theme, preferences.terminalPalette);
 
 interface Props { session: Session; preferences: Preferences; active: boolean; onActivate: () => void; onReconnect: () => void }
 
@@ -88,18 +79,27 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const term = new Terminal({
       allowProposedApi: true, cursorBlink: true, cursorStyle: 'bar', scrollback: 10000,
       fontFamily: preferences.fontFamily, fontSize: preferences.fontSize, lineHeight: 1.25,
-      macOptionIsMeta: true, theme: paletteFor(preferences),
+      macOptionIsMeta: true, theme: themeFor(preferences),
     });
-    const semantic = new SemanticTerminalStream(() => preferencesRef.current.semanticColors);
+    const appearanceProvider = () => appearanceFor(preferencesRef.current);
+    const semantic = new SemanticTerminalStream(() => preferencesRef.current.semanticColors, appearanceProvider);
     let semanticTimer: number | undefined;
     const fit = new FitAddon();
     const search = new SearchAddon();
     term.loadAddon(fit); term.loadAddon(search); term.open(host.current);
     terminal.current = term; fitAddon.current = fit; searchAddon.current = search;
-    const bufferDecorator = new TerminalBufferDecorator(term, () => preferencesRef.current.semanticColors);
+    const bufferDecorator = new TerminalBufferDecorator(term, () => preferencesRef.current.semanticColors, appearanceProvider);
     const parsedDecorationDisposable = term.onWriteParsed(() => bufferDecorator.update());
     const renderDecorationDisposable = term.onRender(() => bufferDecorator.update());
+    const unsubscribeAppearance = subscribe(() => {
+      if (terminal.current !== term) return;
+      term.options.theme = themeFor(preferencesRef.current);
+      bufferDecorator.update();
+    });
     fit.fit();
+    // The first fit may fire before onResize is subscribed; tell the PTY the
+    // real size so full-screen apps never render against the default rows.
+    void backend.resize(session.id, term.cols, term.rows).catch(() => undefined);
     const frame = requestAnimationFrame(() => { fit.fit(); if (active) term.focus(); });
     const measureFont = () => {
       if (terminal.current !== term) return;
@@ -108,7 +108,8 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     void document.fonts.ready.then(() => requestAnimationFrame(measureFont));
     const dataDisposable = term.onData((data) => inputHandlerRef.current(data));
     const resizeDisposable = term.onResize(({ cols, rows }) => { void backend.resize(session.id, cols, rows).catch(() => undefined); });
-    const timestamps = new LineTimestamp(() => preferencesRef.current.showTimestamps);
+    const timestamps = new LineTimestamp(() => preferencesRef.current.showTimestamps, () => new Date(), appearanceProvider);
+    const screenGuard = new FullScreenGuard(semantic, timestamps);
     const zmodem = createZmodemHandler({
       enabled: true,
       send: (data) => { void backend.writeBinary(session.id, encodeBase64(data)).catch((reason) => setZmodemNote(`传输失败：${String(reason)}`)); },
@@ -128,14 +129,12 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const pendingPackets: { bytes: Uint8Array; sequence: number }[] = [];
     const writeBytes = (bytes: Uint8Array) => {
       if (preferencesRef.current.zmodemEnabled && zmodem.consume(bytes)) return;
-      const colored = semantic.push(bytes);
-      if (colored.length) {
-        const rendered = timestamps.apply(colored);
-        term.write(rendered);
-      }
+      // Alternate-screen output (vim/top/less) must reach xterm byte-for-byte.
+      for (const chunk of screenGuard.route(bytes)) term.write(chunk);
       if (semantic.hasPending) {
         window.clearTimeout(semanticTimer);
         semanticTimer = window.setTimeout(() => {
+          if (screenGuard.isActive) return;
           const flushed = semantic.flush();
           if (flushed.length) {
             const rendered = timestamps.apply(flushed);
@@ -173,7 +172,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const observer = new ResizeObserver(() => requestAnimationFrame(() => fit.fit()));
     observer.observe(host.current);
     return () => {
-      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); term.dispose();
+      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); term.dispose();
       terminal.current = undefined;
     };
   }, [session.id]);
@@ -182,7 +181,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     if (!terminal.current) return;
     terminal.current.options.fontFamily = preferences.fontFamily;
     terminal.current.options.fontSize = preferences.fontSize;
-    terminal.current.options.theme = paletteFor(preferences);
+    terminal.current.options.theme = themeFor(preferences);
     requestAnimationFrame(() => fitAddon.current?.fit());
   }, [preferences.fontFamily, preferences.fontSize, preferences.theme, preferences.terminalPalette]);
   useEffect(() => { if (active) requestAnimationFrame(() => { fitAddon.current?.fit(); terminal.current?.focus(); }); }, [active]);

@@ -1,10 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { colorizeSyntaxText, genericSyntaxSpans } from './terminalSyntax';
+import { colorizeSyntaxText, genericSyntaxSpans, shellPrompt } from './terminalSyntax';
 import { colorizePlainLine } from './terminalSemantic';
+import { colorForRole, load, type CustomAppearance } from './appearance';
 
 const texts = (text: string) => genericSyntaxSpans(text).map((span) => ({ ...span, value: text.slice(span.start, span.end) }));
+const fg = (role: keyof CustomAppearance, value: string) => {
+  const hex = colorForRole(role, load());
+  const rgb = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)).join(';');
+  return '\x1b[38;2;' + rgb + 'm' + value;
+};
 
 describe('general terminal syntax colors', () => {
+  it.each(['[root@host nginx-1.2]# ', 'root@host:~/path# ', 'lucas@bogon ~ % '])('recognizes %s and unknown commands without consuming brackets', (prompt) => {
+    const text = prompt + 'custom-tool --help && another-tool';
+    expect(shellPrompt(text)?.end).toBe(prompt.length);
+    expect(texts(text)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ role: 'promptUser' }),
+      expect.objectContaining({ role: 'promptHost' }),
+      expect.objectContaining({ role: 'promptPath' }),
+      expect.objectContaining({ value: 'custom-tool', role: 'command' }),
+      expect.objectContaining({ value: 'another-tool', role: 'command' }),
+    ]));
+    expect(colorizeSyntaxText(text).replace(/\x1b\[[0-9;]*m/g, '')).toBe(text);
+  });
+
+  it('does not treat email addresses and prose as shell prompts', () => {
+    expect(shellPrompt('admin@example.com has 50% quota')).toBeUndefined();
+    expect(texts('admin@example.com has 50% quota').some((span) => span.role.startsWith('prompt'))).toBe(false);
+  });
   it('colors commands, options and paths without coloring every word', () => {
     const spans = texts('git status --short /var/log');
     expect(spans).toEqual(expect.arrayContaining([
@@ -35,8 +58,8 @@ describe('general terminal syntax colors', () => {
   });
 
   it('emits ANSI colors for general commands', () => {
-    expect(colorizeSyntaxText('git status --short')).toContain('\x1b[38;2;166;226;46mgit');
-    expect(colorizeSyntaxText('git status --short')).toContain('\x1b[38;2;230;219;116m--short');
+    expect(colorizeSyntaxText('git status --short')).toContain(fg('command', 'git'));
+    expect(colorizeSyntaxText('git status --short')).toContain(fg('option', '--short'));
   });
 
   it('colors commands after shell prompts and command separators', () => {
@@ -50,7 +73,7 @@ describe('general terminal syntax colors', () => {
   });
 
   it('recolors reset-only output but preserves meaningful server colors', () => {
-    expect(colorizePlainLine('\x1b[0mgit status --short')).toContain('\x1b[38;2;166;226;46mgit');
+    expect(colorizePlainLine('\x1b[0mgit status --short')).toContain(fg('command', 'git'));
     expect(colorizePlainLine('\x1b[31malready\x1b[0m')).toBe('\x1b[31malready\x1b[0m');
   });
 });
