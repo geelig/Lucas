@@ -66,5 +66,7 @@ describe('clean session list', () => {
       onGroupMove={() => undefined} systemIcons={false} onDetectGroupOS={() => undefined} detectingGroup={false}
     />);
     expect(html).not.toMatch(/class="(?:profile-row|group-row)[^"]*" style="padding-left:/);
+    expect(html).toContain('<small>1</small>');
+    expect(html).not.toContain('1 项');
   });
 });
