@@ -58,4 +58,11 @@ describe('aligned workbench rhythm', () => {
     expect(block(history, '.resource-history-search input')).toContain('line-height: 16px');
     expect(block(styles, '.workspace-status')).toContain('line-height: 14px');
   });
+
+  it('aligns every session icon and label on one shared vertical axis', () => {
+    expect(block(polish, '.sidebar .group-content')).toContain('margin-left: 0');
+    expect(block(polish, '.sidebar .group-content')).toContain('border-left: 0');
+    expect(block(polish, '.sidebar .group-toggle')).toContain('width: 14px');
+    expect(block(polish, '.sidebar .group-name')).toContain('gap: 8px');
+  });
 });

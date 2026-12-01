@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ArrowRight, Braces, Check, Command, FileJson, Folder, KeyRound, LockKeyhole, Moon, Plus, Search, Settings, ShieldCheck, Upload, X } from 'lucide-react';
 import type { Group, Profile, PromptRequest } from '../types';
-import { displayAddress } from '../utils';
+import { displayAddress, profileDisplayName } from '../utils';
 import { Modal } from './UI';
 
 export function GroupDialog({ group, parentId, onSave, onClose }: { group?: Group; parentId?: string; onSave: (name: string) => Promise<void>; onClose: () => void }) {
@@ -51,13 +51,13 @@ export function CommandPalette(props: PaletteProps) {
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
   const actions = useMemo(() => [
-    { id: 'new', label: '新建连接', detail: '本地终端、SSH、Telnet、串口或 FTP', icon: Plus, run: props.onNew },
-    { id: 'command', label: '打开命令中心', detail: '发送命令到一个或多个会话', icon: Command, run: props.onCommand },
-    { id: 'theme', label: '切换界面主题', detail: '循环切换 Lucas 主题', icon: Moon, run: props.onTheme },
-    { id: 'settings', label: '打开偏好设置', detail: '主题、字体与布局', icon: Settings, run: props.onSettings },
-    { id: 'import', label: '导入连接', detail: 'Lucas JSON 或 SSH 配置', icon: Upload, run: props.onImport },
-    ...props.profiles.map((profile) => ({ id: profile.id, label: profile.name, detail: displayAddress(profile), icon: ArrowRight, run: () => props.onOpen(profile) })),
-  ].filter((item) => `${item.label} ${item.detail}`.toLowerCase().includes(query.toLowerCase())), [props.profiles, query]);
+    { id: 'new', label: '新建连接', detail: '本地终端、SSH、Telnet、串口或 FTP', search: '', icon: Plus, run: props.onNew },
+    { id: 'command', label: '打开命令中心', detail: '发送命令到一个或多个会话', search: '', icon: Command, run: props.onCommand },
+    { id: 'theme', label: '切换界面主题', detail: '循环切换 Lucas 主题', search: '', icon: Moon, run: props.onTheme },
+    { id: 'settings', label: '打开偏好设置', detail: '主题、字体与布局', search: '', icon: Settings, run: props.onSettings },
+    { id: 'import', label: '导入连接', detail: 'Lucas JSON 或 SSH 配置', search: '', icon: Upload, run: props.onImport },
+    ...props.profiles.map((profile) => ({ id: profile.id, label: profileDisplayName(profile), detail: displayAddress(profile), search: profile.name, icon: ArrowRight, run: () => props.onOpen(profile) })),
+  ].filter((item) => `${item.label} ${item.detail} ${item.search}`.toLowerCase().includes(query.toLowerCase())), [props.profiles, query]);
   useEffect(() => setIndex(0), [query]);
   const run = (position: number) => { const item = actions[position]; if (item) { props.onClose(); item.run(); } };
   return <div className="palette-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) props.onClose(); }}><div className="command-palette"><div className="palette-input"><Search size={19} /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); setIndex(Math.min(actions.length - 1, index + 1)); } if (event.key === 'ArrowUp') { event.preventDefault(); setIndex(Math.max(0, index - 1)); } if (event.key === 'Enter') run(index); if (event.key === 'Escape') props.onClose(); }} placeholder="搜索连接或执行操作…" /><kbd>esc</kbd><button onClick={props.onClose} aria-label="关闭快捷操作"><X size={16} /></button></div><div className="palette-results">{actions.slice(0, 9).map((item, position) => { const Icon = item.icon; return <button key={item.id} className={position === index ? 'selected' : ''} onMouseEnter={() => setIndex(position)} onClick={() => run(position)}><span><Icon size={17} /></span><div><strong>{item.label}</strong><small>{item.detail}</small></div>{position === index && <kbd>↵</kbd>}</button>; })}{!actions.length && <div className="palette-empty">没有匹配的连接或操作。</div>}</div><footer><span><kbd>↑</kbd><kbd>↓</kbd> 导航</span><span><kbd>↵</kbd> 选择</span><span className="palette-brand">Lucas 快捷操作</span></footer></div></div>;

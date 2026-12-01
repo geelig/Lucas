@@ -12,6 +12,19 @@
 .sidebar .group-row, .sidebar .profile-row { margin: 1px 4px; border-radius: 6px; }
 .sidebar .profile-row.current { background: var(--current); }
 .sidebar .profile-row.selected { background: var(--selected); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent); }
+.sidebar .profile-row { min-height: 34px; }
+.sidebar .profile-open { gap: 8px; padding: 3px 4px 3px 6px; }
+.sidebar .profile-copy { gap: 0; }
+.sidebar .profile-copy strong { max-width: 100%; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
+.sidebar .profile-copy small { max-width: 100%; font-family: var(--font-mono, ui-monospace, monospace); font-size: 10px; line-height: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sidebar .profile-copy .live-dot, .sidebar .profile-open > .live-dot { flex: none; }
+.sidebar .system-icon, .recent-card .system-icon, .resource-card .system-icon { filter: brightness(1.18) saturate(1.25); }
+.sidebar .finder-folder { filter: none; }
+.sidebar .profile-row { padding-left: 8px; }
+.sidebar .group-row { padding-left: 0; }
+.sidebar .group-content { margin-left: 0; border-left: 0; }
+.sidebar .group-toggle { width: 14px; }
+.sidebar .group-name { gap: 8px; }
 .sidebar .group-copy small { padding: 1px 5px; border-radius: 5px; background: var(--surface-3); font-variant-numeric: tabular-nums; }
 .workspace-header { background: var(--surface-2); border-bottom-color: var(--line); }
 .work-tab { transition: background .16s ease, color .16s ease; }

@@ -5,18 +5,18 @@
 }
 :root, .theme-sample {
   --bg: #000000; --surface: #161616; --surface-2: #242424; --surface-3: #323232; --inset: #0a0a0a;
-  --text: #fafafa; --muted: #f0f0f0; --faint: #dedede;
-  --line: rgba(255, 255, 255, .22); --line-strong: rgba(255, 255, 255, .38);
-  --mint: #90bcaf; --violet: #b0a6cc; --accent: #96adda; --danger: #df9aa4; --warning: #d2b17d;
+  --text: #ffffff; --muted: #e5e5e5; --faint: #c8c8c8;
+  --line: rgba(255, 255, 255, .20); --line-strong: rgba(255, 255, 255, .34);
+  --mint: #a8e6cf; --violet: #d2b4f5; --accent: #b6c8ff; --danger: #ff9dab; --warning: #f2c88f;
   --on-mint: #14221e; --on-accent: #151e2a; --on-danger: #29191c;
-  --scroll-thumb: #777777; --switch-thumb: #f4f4f5; --icon-color-weight: 58%; --hover: #242424;
+  --scroll-thumb: #a28bb5; --switch-thumb: #f4f4f5; --icon-color-weight: 58%; --hover: #514161;
   --shadow-ink: rgba(0, 0, 0, .36); --soft-shadow-ink: rgba(0, 0, 0, .16); --scrim: rgba(0, 0, 0, .62);
 }
 :root[data-theme="graphite"], .theme-preview-graphite .theme-sample {
   --bg: #050505; --surface: #191919; --surface-2: #282828; --surface-3: #383838; --inset: #0e0e0e;
-  --text: #fafafa; --muted: #f2f2f2; --faint: #e2e2e2;
-  --mint: #9dc3b7; --violet: #b9afd1; --accent: #a4b6d6; --danger: #e4a2ab; --warning: #dabc87;
-  --scroll-thumb: #828282; --hover: #292929;
+  --text: #ffffff; --muted: #e5e5e5; --faint: #c8c8c8;
+  --mint: #aee6d4; --violet: #dcc0f5; --accent: #c3c8f5; --danger: #ff9dab; --warning: #f2c88f;
+  --scroll-thumb: #b094ae; --hover: #594457;
 }
 :root[data-theme="daylight"], .theme-preview-daylight .theme-sample {
   --bg: #f5f5f7; --surface: #fafafb; --surface-2: #fff; --surface-3: #e9e9ed; --inset: #efeff2;

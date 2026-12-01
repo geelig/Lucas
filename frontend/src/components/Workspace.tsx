@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Columns2, Plus, Rows2, Search, Square, X } from 'lucide-react';
 import type { Preferences, Profile, SavedCommand, Session, WorkTab } from '../types';
-import { protocolInfo } from '../utils';
+import { protocolInfo, sessionDisplayName } from '../utils';
 import { TerminalView, type TerminalHandle } from './TerminalView';
 import { IconButton } from './UI';
 import { Welcome } from './Welcome';
@@ -30,9 +30,10 @@ export function Workspace(props: Props) {
     <header className="workspace-header">
       <div className="tab-strip" role="tablist">{tabs.map((tab) => {
         const session = sessions.find((item) => item.id === tab.sessionIds[0]);
+        const profile = profiles.find((item) => item.id === session?.profileId);
         if (!session) return null;
         return <div key={tab.id} role="tab" aria-selected={tab.id === activeTabId} tabIndex={0} className={`work-tab ${tab.id === activeTabId ? 'active' : ''}`} onClick={() => props.onTab(tab.id)} onKeyDown={(event) => { if (event.key === 'Enter') props.onTab(tab.id); }} onContextMenu={(event) => { event.preventDefault(); setTabMenu({ id: tab.id, x: event.clientX, y: event.clientY }); }}>
-          <span className={`tab-status status-${session.state}`} /><span className="tab-protocol">{session.protocol.toUpperCase()}</span><strong>{session.name}</strong>{tab.sessionIds.length > 1 && <span className="split-count">{tab.sessionIds.length}</span>}{session.recording && <span className="recording-dot" title="正在录制" />}<IconButton label={`关闭 ${session.name}`} onClick={(event) => { event.stopPropagation(); props.onCloseTab(tab.id); }}><X size={13} /></IconButton>
+          <span className={`tab-status status-${session.state}`} /><span className="tab-protocol">{session.protocol.toUpperCase()}</span><strong title={session.name}>{sessionDisplayName(session, profile)}</strong>{tab.sessionIds.length > 1 && <span className="split-count">{tab.sessionIds.length}</span>}{session.recording && <span className="recording-dot" title="正在录制" />}<IconButton label={`关闭 ${session.name}`} onClick={(event) => { event.stopPropagation(); props.onCloseTab(tab.id); }}><X size={13} /></IconButton>
         </div>;
       })}<IconButton label="新建连接" className="add-tab" onClick={props.onNew}><Plus size={17} /></IconButton></div>
       <div className="workspace-actions">
@@ -49,7 +50,7 @@ export function Workspace(props: Props) {
           if (!session) return null;
           const profile = profiles.find((item) => item.id === session.profileId);
           return <section key={session.id} className={`terminal-pane ${tab.activeSessionId === session.id ? 'active' : ''}`}>
-            <div className="pane-caption" onClick={() => props.onActiveSession(tab.id, session.id)}><span className={`status-pill ${session.state}`}><i />{session.state}</span><span>{session.name}</span><small>{profile?.host || protocolInfo[session.protocol].label}</small><div className="pane-caption-actions">{session.recording && <span className="record-label"><i />REC</span>}<IconButton label="关闭窗格" onClick={() => props.onCloseSession(session.id)}><X size={13} /></IconButton></div></div>
+            <div className="pane-caption" onClick={() => props.onActiveSession(tab.id, session.id)}><span className={`status-pill ${session.state}`}><i />{session.state}</span><span title={session.name}>{sessionDisplayName(session, profile)}</span><small>{profile?.host || protocolInfo[session.protocol].label}</small><div className="pane-caption-actions">{session.recording && <span className="record-label"><i />REC</span>}<IconButton label="关闭窗格" onClick={() => props.onCloseSession(session.id)}><X size={13} /></IconButton></div></div>
             <TerminalView ref={(handle) => { if (handle) terminalRefs.current.set(session.id, handle); else terminalRefs.current.delete(session.id); }} session={session} preferences={preferences} active={tab.id === activeTabId && tab.activeSessionId === session.id} onActivate={() => props.onActiveSession(tab.id, session.id)} onReconnect={() => { if (profile) props.onOpen(profile); }} />
           </section>;
         })}

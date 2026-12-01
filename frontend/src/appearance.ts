@@ -48,15 +48,15 @@ export type AppearancePreset = 'soft' | 'vivid' | 'classic';
 export const APPEARANCE_STORAGE_KEY = 'appearance';
 
 const themeBase: Record<ThemeName, { background: string; foreground: string }> = {
-  midnight: { background: '#050505', foreground: '#fafafa' },
-  graphite: { background: '#0a0a0a', foreground: '#fafafa' },
+  midnight: { background: '#050505', foreground: '#ffffff' },
+  graphite: { background: '#0a0a0a', foreground: '#ffffff' },
   daylight: { background: '#f5f5f7', foreground: '#252529' },
 };
 
 // Reference token colors on black terminal surfaces.
 const classicBase: Record<ThemeName, { background: string; foreground: string }> = {
-  midnight: { background: '#000000', foreground: '#f8f8f2' },
-  graphite: { background: '#000000', foreground: '#f8f8f2' },
+  midnight: { background: '#000000', foreground: '#ffffff' },
+  graphite: { background: '#000000', foreground: '#ffffff' },
   daylight: { background: '#ffffff', foreground: '#333333' },
 };
 
@@ -64,22 +64,22 @@ type SemanticRoles = Omit<CustomAppearance, 'background' | 'foreground' | 'fileN
 
 // Low-saturation roles tuned for the dark surfaces; every role keeps >= 4.5:1 contrast.
 const softDark: SemanticRoles = {
-  permission: '#b78fd6', permissionRead: '#8fb0e8', permissionWrite: '#d4af6e', permissionExecute: '#e08585', permissionDash: '#9ec49a',
-  owner: '#bda4e3', group: '#bda4e3', size: '#bda4e3', date: '#9ec49a', dateDay: '#8fb0e8', dateYear: '#bda4e3',
-  fileDirectory: '#8fb0e8', fileArchive: '#e39aa7', fileExecutable: '#9ec49a', fileSymlink: '#8cc7cf', fileDocument: '#d6c98f', fileSource: '#d4af6e', fileMedia: '#bda4e3',
-  promptUser: '#a3c98f', promptHost: '#8cc7cf', promptPath: '#d6c98f', currentTimestamp: '#e39aa7',
-  command: '#a3c98f', option: '#d6c98f', error: '#e08585', warning: '#d4af6e', success: '#9ec49a', info: '#8cc7cf',
-  number: '#bda4e3', path: '#8fb0e8', url: '#8cc7cf', string: '#d6c98f', keyword: '#b78fd6', muted: '#a0a0a8',
+  permission: '#c9a4e8', permissionRead: '#a9c8ff', permissionWrite: '#ebc680', permissionExecute: '#ff9b9b', permissionDash: '#b7ddb0',
+  owner: '#d4b8f5', group: '#d4b8f5', size: '#d4b8f5', date: '#b7ddb0', dateDay: '#a9c8ff', dateYear: '#d4b8f5',
+  fileDirectory: '#a9c8ff', fileArchive: '#ffa7b5', fileExecutable: '#b7ddb0', fileSymlink: '#a9e5ec', fileDocument: '#e9dda2', fileSource: '#ebc680', fileMedia: '#d4b8f5',
+  promptUser: '#c1e7ad', promptHost: '#a9e5ec', promptPath: '#e9dda2', currentTimestamp: '#ffa7b5',
+  command: '#c1e7ad', option: '#e9dda2', error: '#ff9b9b', warning: '#ebc680', success: '#b7ddb0', info: '#a9e5ec',
+  number: '#d4b8f5', path: '#a9c8ff', url: '#a9e5ec', string: '#e9dda2', keyword: '#c9a4e8', muted: '#b3aab4',
 };
 
 // Higher-energy alternative preset, still contrast-checked on both dark surfaces.
 const vividDark: SemanticRoles = {
-  permission: '#d783f2', permissionRead: '#63a0ee', permissionWrite: '#dda01d', permissionExecute: '#ff7480', permissionDash: '#9ee900',
-  owner: '#c088ff', group: '#c088ff', size: '#c088ff', date: '#9ee900', dateDay: '#63a0ee', dateYear: '#c088ff',
-  fileDirectory: '#63a0ee', fileArchive: '#ff6f9d', fileExecutable: '#9ee900', fileSymlink: '#66d9ef', fileDocument: '#e6db74', fileSource: '#dda01d', fileMedia: '#c088ff',
-  promptUser: '#a6e22e', promptHost: '#66d9ef', promptPath: '#e6db74', currentTimestamp: '#ff6f9d',
-  command: '#a6e22e', option: '#e6db74', error: '#ff6f9d', warning: '#dda01d', success: '#9ee900', info: '#66d9ef',
-  number: '#c088ff', path: '#63a0ee', url: '#66d9ef', string: '#e6db74', keyword: '#bd96ff', muted: '#a0a0a8',
+  permission: '#e38cff', permissionRead: '#7eb4ff', permissionWrite: '#f4b942', permissionExecute: '#ff7b86', permissionDash: '#b5f23c',
+  owner: '#d19bff', group: '#d19bff', size: '#d19bff', date: '#b5f23c', dateDay: '#7eb4ff', dateYear: '#d19bff',
+  fileDirectory: '#7eb4ff', fileArchive: '#ff6f9d', fileExecutable: '#b5f23c', fileSymlink: '#75e7fa', fileDocument: '#f4e68a', fileSource: '#f4b942', fileMedia: '#d19bff',
+  promptUser: '#a9f34c', promptHost: '#75e7fa', promptPath: '#f4e68a', currentTimestamp: '#ff6f9d',
+  command: '#a9f34c', option: '#f4e68a', error: '#ff6f9d', warning: '#f4b942', success: '#b5f23c', info: '#75e7fa',
+  number: '#d19bff', path: '#7eb4ff', url: '#75e7fa', string: '#f4e68a', keyword: '#cba0ff', muted: '#b0a8b5',
 };
 
 const softLight: SemanticRoles = {
@@ -102,12 +102,12 @@ const vividLight: SemanticRoles = {
 
 // Classic preset: token colors copied unchanged from the reference scheme.
 const classicDark: SemanticRoles = {
-  permission: '#b267e6', permissionRead: '#6796e6', permissionWrite: '#cd9731', permissionExecute: '#f44747', permissionDash: '#a6e22e',
-  owner: '#ba55d6', group: '#ba55d6', size: '#ae81ff', date: '#a6e22e', dateDay: '#ae81ff', dateYear: '#ae81ff',
-  fileDirectory: '#e6db74', fileArchive: '#f92672', fileExecutable: '#a6e22e', fileSymlink: '#66d9ef', fileDocument: '#e6db74', fileSource: '#fd971f', fileMedia: '#ba55d6',
-  promptUser: '#f8f8f2', promptHost: '#f8f8f2', promptPath: '#f92672', currentTimestamp: '#f92672',
-  command: '#66d9ef', option: '#fd971f', error: '#f44747', warning: '#cd9731', success: '#32cd32', info: '#6796e6',
-  number: '#ae81ff', path: '#e6db74', url: '#66d9ef', string: '#e6db74', keyword: '#f92672', muted: '#75715e',
+  permission: '#c77ff0', permissionRead: '#82afff', permissionWrite: '#e2ad45', permissionExecute: '#ff6565', permissionDash: '#b8ef62',
+  owner: '#d477ef', group: '#d477ef', size: '#c29bff', date: '#b8ef62', dateDay: '#c29bff', dateYear: '#c29bff',
+  fileDirectory: '#f4e78c', fileArchive: '#ff5f91', fileExecutable: '#b8ef62', fileSymlink: '#7de8f5', fileDocument: '#f4e78c', fileSource: '#ffab61', fileMedia: '#d477ef',
+  promptUser: '#ffffff', promptHost: '#ffffff', promptPath: '#ff5f91', currentTimestamp: '#ff5f91',
+  command: '#7de8f5', option: '#ffab61', error: '#ff6565', warning: '#e2ad45', success: '#74dc74', info: '#82afff',
+  number: '#c29bff', path: '#f4e78c', url: '#7de8f5', string: '#f4e78c', keyword: '#ff5f91', muted: '#aaa58f',
 };
 
 const classicLight: SemanticRoles = {
@@ -120,8 +120,8 @@ const classicLight: SemanticRoles = {
 };
 
 const historyForeground: Record<ThemeName, Record<AppearancePreset, string>> = {
-  midnight: { soft: '#dcdce0', vivid: '#e9e9ec', classic: '#f8f8f2' },
-  graphite: { soft: '#e0e0e4', vivid: '#ededf0', classic: '#f8f8f2' },
+  midnight: { soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
+  graphite: { soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
   daylight: { soft: '#3a3a40', vivid: '#252529', classic: '#333333' },
 };
 
@@ -285,16 +285,16 @@ export function apply(value: unknown = load(), target?: HTMLElement): CustomAppe
 
 const ansiDark: Record<AppearancePreset, Record<string, string>> = {
   soft: {
-    black: '#a0a0a8', red: '#e08585', green: '#9ec49a', yellow: '#d4af6e', blue: '#8fb0e8', magenta: '#b78fd6', cyan: '#8cc7cf', white: '#dcdce0',
-    brightBlack: '#b0b0b8', brightRed: '#eaa3a3', brightGreen: '#b2d4ae', brightYellow: '#e0c48f', brightBlue: '#a9c2ee', brightMagenta: '#c8a8e4', brightCyan: '#a5d5db', brightWhite: '#f4f4f6',
+    black: '#b3aab4', red: '#ff9b9b', green: '#b7ddb0', yellow: '#ebc680', blue: '#a9c8ff', magenta: '#c9a4e8', cyan: '#a9e5ec', white: '#f5f5f5',
+    brightBlack: '#c8bec9', brightRed: '#ffb9c2', brightGreen: '#cbe8c5', brightYellow: '#f2d99e', brightBlue: '#c4d9ff', brightMagenta: '#ddc2f2', brightCyan: '#c2eef2', brightWhite: '#ffffff',
   },
   vivid: {
-    black: '#a0a0a8', red: '#ff7480', green: '#9ee900', yellow: '#dda01d', blue: '#63a0ee', magenta: '#d783f2', cyan: '#66d9ef', white: '#e9e9ec',
-    brightBlack: '#b0b0b8', brightRed: '#ff6f9d', brightGreen: '#a6e22e', brightYellow: '#e6db74', brightBlue: '#819aff', brightMagenta: '#bd96ff', brightCyan: '#8be9fd', brightWhite: '#f8f8f2',
+    black: '#b0a8b5', red: '#ff7b86', green: '#b5f23c', yellow: '#f4b942', blue: '#7eb4ff', magenta: '#e38cff', cyan: '#75e7fa', white: '#f5f5f5',
+    brightBlack: '#c4bdc8', brightRed: '#ff6f9d', brightGreen: '#c1f76a', brightYellow: '#f4e68a', brightBlue: '#a6c8ff', brightMagenta: '#cba0ff', brightCyan: '#a0f0fa', brightWhite: '#ffffff',
   },
   classic: {
-    black: '#333333', red: '#c4265e', green: '#86b42b', yellow: '#d0a500', blue: '#3465a4', magenta: '#8c6bc8', cyan: '#56adbc', white: '#e3e3dd',
-    brightBlack: '#666666', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#9e862f', brightBlue: '#819aff', brightMagenta: '#ae81ff', brightCyan: '#66d9ef', brightWhite: '#f8f8f2',
+    black: '#8b857a', red: '#e35b80', green: '#a8d65c', yellow: '#e5bd45', blue: '#6f9ee8', magenta: '#b38ce0', cyan: '#79cbd8', white: '#f5f5f5',
+    brightBlack: '#aaa58f', brightRed: '#ff5f91', brightGreen: '#b8ef62', brightYellow: '#f4e78c', brightBlue: '#9ab6ff', brightMagenta: '#c29bff', brightCyan: '#7de8f5', brightWhite: '#ffffff',
   },
 };
 
