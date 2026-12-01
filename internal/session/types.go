@@ -70,6 +70,9 @@ type OutputState struct {
 type ConnectOptions struct {
 	Cols int
 	Rows int
+	// VimColors lets local sessions enable Vim syntax highlighting when the
+	// user has no vimrc. User-provided vimrc/VIMINIT always wins.
+	VimColors bool
 }
 
 type Connection interface {

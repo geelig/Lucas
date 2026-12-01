@@ -132,6 +132,8 @@ export interface Preferences {
   resourceMetrics: boolean;
   metricsInterval: number;
   semanticColors: boolean;
+  outputFolding: boolean;
+  vimEnhancedColors: boolean;
 }
 
 export interface SavedCommand {

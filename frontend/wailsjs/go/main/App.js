@@ -162,6 +162,10 @@ export function SetRecording(arg1, arg2) {
   return window['go']['main']['App']['SetRecording'](arg1, arg2);
 }
 
+export function SetVimEnhancedColors(arg1) {
+  return window['go']['main']['App']['SetVimEnhancedColors'](arg1);
+}
+
 export function TerminateProcess(arg1, arg2) {
   return window['go']['main']['App']['TerminateProcess'](arg1, arg2);
 }

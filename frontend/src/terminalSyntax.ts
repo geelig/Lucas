@@ -104,10 +104,12 @@ export function genericSyntaxSpans(text: string): SyntaxSpan[] {
   return spans.sort((a, b) => a.start - b.start || a.end - b.end);
 }
 
-export function colorizeSyntaxText(text: string, appearance: CustomAppearance = load()): string {
+/** Paint pre-computed spans onto text; shared by whole-line and segment coloring. */
+export function paintSyntaxSpans(text: string, spans: SyntaxSpan[], appearance: CustomAppearance = load()): string {
   let output = '';
   let cursor = 0;
-  for (const span of genericSyntaxSpans(text)) {
+  for (const span of spans) {
+    if (span.start < cursor || span.end <= span.start) continue;
     output += text.slice(cursor, span.start);
     const hex = colorForRole(span.role, appearance);
     const rgb = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
@@ -115,4 +117,8 @@ export function colorizeSyntaxText(text: string, appearance: CustomAppearance = 
     cursor = span.end;
   }
   return output + text.slice(cursor);
+}
+
+export function colorizeSyntaxText(text: string, appearance: CustomAppearance = load()): string {
+  return paintSyntaxSpans(text, genericSyntaxSpans(text), appearance);
 }

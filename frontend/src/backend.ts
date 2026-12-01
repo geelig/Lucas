@@ -98,6 +98,7 @@ export const backend = {
   },
   write: (id: string, data: string) => App.Write(id, data),
   writeBinary: (id: string, data: string) => App.WriteBinary(id, data),
+  setVimEnhancedColors: async (enabled: boolean) => App.SetVimEnhancedColors(enabled),
   saveBinaryFile: (name: string, data: string) => App.SaveBinaryFile(name, data),
   getOutput: (id: string) => App.GetOutput(id),
   getOutputState: (id: string) => App.GetOutputState(id),

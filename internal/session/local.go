@@ -57,7 +57,7 @@ func (c *localConnector) Connect(ctx context.Context, options ConnectOptions, _ 
 		}
 		command.Dir = directory
 	}
-	command.Env = append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor")
+	command.Env = localEnvironment(options.VimColors)
 	cols, rows, err := terminalSize(options)
 	if err != nil {
 		return nil, nil, err
@@ -72,6 +72,27 @@ func (c *localConnector) Connect(ctx context.Context, options ConnectOptions, _ 
 		close(connection.waitDone)
 	}()
 	return connection, NewLocalFS(), nil
+}
+
+// vimInitWithoutConfig only applies when the user has no vimrc: VIMINIT would
+// otherwise replace vimrc discovery entirely, so source the user's file first.
+const vimInitWithoutConfig = `if filereadable($HOME."/.vimrc") | source $HOME/.vimrc | elseif filereadable($HOME."/.vim/vimrc") | source $HOME/.vim/vimrc | else | set background=dark | syntax on | endif`
+
+func localEnvironment(vimColors bool) []string {
+	env := append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor")
+	if vimColors {
+		configured := false
+		for _, entry := range env {
+			if strings.HasPrefix(entry, "VIMINIT=") {
+				configured = true
+				break
+			}
+		}
+		if !configured {
+			env = append(env, "VIMINIT="+vimInitWithoutConfig)
+		}
+	}
+	return env
 }
 
 func terminalSize(options ConnectOptions) (int, int, error) {

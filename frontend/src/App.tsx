@@ -157,6 +157,10 @@ export default function App() {
   }, [preferences]);
 
   useEffect(() => {
+    void backend.setVimEnhancedColors(preferences.vimEnhancedColors).catch(() => undefined);
+  }, [preferences.vimEnhancedColors]);
+
+  useEffect(() => {
     writeStored('commands', JSON.stringify(savedCommands));
   }, [savedCommands]);
 
