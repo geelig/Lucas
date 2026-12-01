@@ -186,7 +186,7 @@ const styles = `
 .resource-recording { display: inline-flex; align-items: center; gap: 4px; color: var(--danger, #ff453a); font-size: 9px; }
 .resource-recording i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .resource-live { padding: 0 10px 10px; }
-.resource-live-heading { display: flex; align-items: center; justify-content: space-between; min-height: 25px; padding-top: 7px; border-top: 1px solid var(--line, rgba(255,255,255,.07)); color: var(--muted, #9898a0); font-size: 9px; font-weight: 600; }
+.resource-live-heading { display: flex; align-items: center; justify-content: space-between; height: 32px; min-height: 32px; padding-top: 0; border-top: 1px solid var(--line, rgba(255,255,255,.07)); color: var(--muted, #9898a0); font-size: 9px; line-height: 16px; font-weight: 600; }
 .resource-refresh { width: 24px; height: 24px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 6px; color: var(--muted, #9898a0); background: transparent; cursor: pointer; }
 .resource-refresh:hover { color: var(--resource-accent); background: color-mix(in srgb, var(--resource-accent) 8%, transparent); }
 .resource-peer { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 6px; margin: 3px 0 7px; }

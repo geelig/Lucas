@@ -16,8 +16,8 @@
 .panel-dock .resource-panel .resource-heading span { display: none; }
 .panel-dock .resource-panel .resource-heading h2 { font-size: 12px; letter-spacing: 0; }
 .panel-dock .resource-panel .resource-stats { display: none; }
-.panel-dock .resource-panel .resource-filter { display: block; padding: 0 8px; border-bottom: 1px solid var(--line); }
-.panel-dock .resource-panel .resource-filter input { width: 100%; height: 29px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 11px; }
+.panel-dock .resource-panel .resource-filter { display: flex; flex: none; align-items: center; height: 32px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.panel-dock .resource-panel .resource-filter input { width: 100%; height: 32px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 11px; line-height: 16px; }
 .panel-dock .resource-panel .resource-list { gap: 0; padding: 0; }
 .panel-dock .resource-panel .resource-card, .panel-dock .resource-panel .resource-card.active { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .panel-dock .resource-panel .resource-card.active { box-shadow: inset 2px 0 var(--mint); background: var(--current); }

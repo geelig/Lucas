@@ -108,9 +108,9 @@ describe('custom appearance', () => {
     }
   });
 
-  it('copies the reference scheme unchanged for the classic preset', () => {
+  it('keeps reference token colors on the black classic surface', () => {
     const dark = defaultPalette('midnight', 'classic');
-    expect(dark.background).toBe('#1c1c1c');
+    expect(dark.background).toBe('#000000');
     expect(dark.foreground).toBe('#f8f8f2');
     expect(dark.permission).toBe('#b267e6');
     expect(dark.permissionRead).toBe('#6796e6');
@@ -134,7 +134,7 @@ describe('custom appearance', () => {
     expect(light.command).toBe('#1e90ff');
     expect(light.fileDirectory).toBe('#ff8c00');
     expect(terminalTheme('midnight', 'classic')).toMatchObject({
-      background: '#1c1c1c', foreground: '#f8f8f2',
+      background: '#000000', foreground: '#f8f8f2',
       black: '#333333', red: '#c4265e', green: '#86b42b', yellow: '#d0a500', blue: '#3465a4', magenta: '#8c6bc8', cyan: '#56adbc', white: '#e3e3dd',
       brightBlack: '#666666', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#9e862f', brightBlue: '#819aff', brightMagenta: '#ae81ff', brightCyan: '#66d9ef', brightWhite: '#f8f8f2',
     });
