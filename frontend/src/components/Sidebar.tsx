@@ -140,7 +140,7 @@ export function Sidebar(props: Props) {
         }}
       >
         <button className="group-toggle" onClick={() => toggle(group.id)} aria-label={`${isCollapsed ? '展开' : '折叠'}${group.name}`}>{isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}</button>
-        <button className="group-name" title={`${group.name}；右键编辑`} onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-lucas-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><FinderFolder size={16} /><span className="group-copy"><strong>{group.name}</strong><small>{groupCount(group.id)} 项</small></span></button>
+        <button className="group-name" title={`${group.name}；右键编辑`} onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-lucas-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><FinderFolder size={16} /><span className="group-copy"><strong>{group.name}</strong><small>{groupCount(group.id)}</small></span></button>
       </div>
       {!isCollapsed && <div className="group-content">{children.map((child) => renderGroup(child, depth + 1))}{members.map((profile) => profileRow(profile))}</div>}
     </div>;

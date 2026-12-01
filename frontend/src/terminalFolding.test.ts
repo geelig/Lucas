@@ -64,18 +64,24 @@ describe('terminal output folding', () => {
     terminal.dispose();
   });
 
-  it('collapses output behind a full-width summary and expands again', async () => {
+  it('compacts following rows behind a one-line summary and restores them on expand', async () => {
     const { terminal, registrations } = await setup('[root@host ~]$ ls\r\na.txt\r\nb.txt\r\nc.txt\r\n[root@host ~]$ ');
     const folding = new TerminalOutputFolding(terminal, () => true, load);
     folding.update();
+    const before = snapshot(terminal);
     const id = folding.promptAt(0)!;
     expect(id).toBeTypeOf('number');
-    folding.toggle(id);
+    await folding.toggle(id);
     expect(folding.collapsedCount).toBe(1);
     const fold = registrations.find((item) => item.width === 80 && !item.disposed);
-    expect(fold).toEqual(expect.objectContaining({ height: 3, row: 1, layer: 'top' }));
-    folding.toggle(id);
+    expect(fold).toEqual(expect.objectContaining({ height: 1, row: 1, layer: 'top' }));
+    expect(terminal.buffer.active.getLine(2)?.translateToString(true)).toBe('[root@host ~]$ ');
+    expect(terminal.buffer.active.baseY + terminal.buffer.active.cursorY).toBe(2);
+    await folding.toggle(id);
     expect(folding.collapsedCount).toBe(0);
+    expect(snapshot(terminal)).toEqual(before);
+    const internal = (terminal as unknown as { _core: { _bufferService: { buffer: { lines: { get: (row: number) => { getNoBgTrimmedLength: unknown } } } } } })._core._bufferService.buffer;
+    expect(internal.lines.get(2).getNoBgTrimmedLength).toBeTypeOf('function');
     expect(registrations.filter((item) => item.width === 80).every((item) => item.disposed)).toBe(true);
     folding.dispose();
     terminal.dispose();
@@ -86,7 +92,7 @@ describe('terminal output folding', () => {
     const folding = new TerminalOutputFolding(terminal, () => true, load);
     folding.update();
     const id = folding.promptAt(3)!;
-    folding.toggle(id);
+    await folding.toggle(id);
     for (let index = 0; index < 20; index += 1) await write(terminal, 'line-' + index + '\r\n');
     folding.update();
     expect(folding.collapsedCount).toBe(1);
@@ -103,7 +109,7 @@ describe('terminal output folding', () => {
     const folding = new TerminalOutputFolding(terminal, () => true, load);
     folding.update();
     const id = folding.promptAt(0)!;
-    folding.toggle(id);
+    await folding.toggle(id);
     await write(terminal, '\x1b[H\x1b[2J[root@host ~]$ ');
     folding.update();
     expect(folding.collapsedCount).toBe(0);
@@ -160,9 +166,58 @@ describe('terminal output folding', () => {
     const folding = new TerminalOutputFolding(terminal, () => true, load);
     folding.update();
     const id = folding.promptAt(0)!;
-    folding.toggle(id);
+    await folding.toggle(id);
     const fold = registrations.find((item) => item.width === 80 && !item.disposed);
-    expect(fold).toEqual(expect.objectContaining({ height: 2, row: 1 }));
+    expect(fold).toEqual(expect.objectContaining({ height: 1, row: 1 }));
+    expect(terminal.buffer.active.getLine(terminal.buffer.active.baseY + terminal.buffer.active.cursorY)?.translateToString(true)).toBe('partial');
+    folding.dispose();
+    terminal.dispose();
+  });
+
+  it('restores multiple independently folded blocks in their original order', async () => {
+    const { terminal } = await setup('[root@host ~]$ ls\r\na.txt\r\nb.txt\r\n[root@host ~]$ uptime\r\nc.txt\r\nd.txt\r\n[root@host ~]$ ');
+    const folding = new TerminalOutputFolding(terminal, () => true, load);
+    folding.update();
+    const before = snapshot(terminal);
+    const first = folding.promptAt(0)!;
+    await folding.toggle(first);
+    const second = folding.promptAt(2)!;
+    await folding.toggle(second);
+    await folding.toggle(first);
+    await folding.toggle(second);
+    expect(snapshot(terminal)).toEqual(before);
+    folding.dispose();
+    terminal.dispose();
+  });
+
+  it('restores hidden rows when folding is disabled', async () => {
+    const { terminal } = await setup('[root@host ~]$ ls\r\na.txt\r\nb.txt\r\n[root@host ~]$ ');
+    let enabled = true;
+    const folding = new TerminalOutputFolding(terminal, () => enabled, load);
+    folding.update();
+    const before = snapshot(terminal);
+    await folding.toggle(folding.promptAt(0)!);
+    enabled = false;
+    folding.update();
+    expect(snapshot(terminal)).toEqual(before);
+    expect(folding.collapsedCount).toBe(0);
+    folding.dispose();
+    terminal.dispose();
+  });
+
+  it('keeps new output produced while folded and restores it together with old output', async () => {
+    const { terminal } = await setup('[root@host ~]$ ls\r\na.txt\r\nb.txt\r\n[root@host ~]$ ');
+    const folding = new TerminalOutputFolding(terminal, () => true, load);
+    folding.update();
+    const id = folding.promptAt(0)!;
+    await folding.toggle(id);
+    await write(terminal, 'echo new\r\nnew-line\r\n[root@host ~]$ ');
+    folding.update();
+    await folding.toggle(id);
+    const text = Array.from({ length: terminal.buffer.active.length }, (_, row) => terminal.buffer.active.getLine(row)?.translateToString(true)).join('\n');
+    expect(text.indexOf('a.txt')).toBeLessThan(text.indexOf('b.txt'));
+    expect(text.indexOf('b.txt')).toBeLessThan(text.indexOf('new-line'));
+    expect(text).toContain('[root@host ~]$ echo new');
     folding.dispose();
     terminal.dispose();
   });

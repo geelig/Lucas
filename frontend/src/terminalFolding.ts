@@ -1,7 +1,7 @@
 import type { CustomAppearance } from './appearance';
 import { colorForRole, load } from './appearance';
 import { shellPrompt } from './terminalSyntax';
-import type { IDecoration, IMarker, Terminal } from '@xterm/xterm';
+import type { IBufferLine, IDecoration, IMarker, Terminal } from '@xterm/xterm';
 
 /** A logical row group: a prompt line plus the output rows it produced. */
 export interface PromptBlock { start: number; end: number; outputRows: number }
@@ -38,6 +38,9 @@ interface PromptEntry {
   foldMarker?: IMarker;
   foldAnchorRow?: number;
   foldEnd?: number;
+  foldedLines?: IBufferLine[];
+  foldedFillCount?: number;
+  foldedRowCount?: number;
 }
 
 const cellHeight = (terminal: Terminal): number => {
@@ -45,12 +48,77 @@ const cellHeight = (terminal: Terminal): number => {
   return dimensions?.css?.cell?.height ?? 0;
 };
 
+type MutableFoldBuffer = {
+  lines: { readonly length: number; get: (row: number) => IBufferLine; splice: (start: number, deleteCount: number, ...items: IBufferLine[]) => void; push: (line: IBufferLine) => void; pop: () => void };
+  ybase: number; ydisp: number; y: number; savedY: number;
+  getBlankLine: (attr: unknown) => IBufferLine;
+  getNullCell: () => unknown;
+};
+
+function mutableFoldBuffer(terminal: Terminal): MutableFoldBuffer | undefined {
+  return (terminal as unknown as { _core?: { _bufferService?: { buffer?: MutableFoldBuffer } } })._core?._bufferService?.buffer;
+}
+
+function redrawFoldRows(terminal: Terminal) {
+  if (!terminal.element) return;
+  terminal.refresh(0, terminal.rows - 1);
+}
+
+/** Remove completed output as real buffer rows, keeping all terminal coordinates consistent. */
+function removeFoldRows(terminal: Terminal, start: number, end: number): { lines: IBufferLine[]; fill: number } | undefined {
+  const buffer = mutableFoldBuffer(terminal);
+  if (!buffer || end <= start) return buffer ? { lines: [], fill: 0 } : undefined;
+  const amount = end - start;
+  const lines = Array.from({ length: amount }, (_, index) => buffer.lines.get(start + index)).filter((line): line is IBufferLine => Boolean(line));
+  if (lines.length !== amount) return undefined;
+  const cursor = buffer.ybase + buffer.y;
+  const oldYbase = buffer.ybase;
+  const shift = (position: number) => position <= start ? position : Math.max(start, position - amount);
+  buffer.lines.splice(start, amount);
+  buffer.ybase = shift(oldYbase);
+  buffer.ydisp = shift(buffer.ydisp);
+  buffer.savedY = shift(buffer.savedY);
+  buffer.y = Math.max(0, Math.min(terminal.rows - 1, shift(cursor) - buffer.ybase));
+  let fill = 0;
+  while (buffer.lines.length < buffer.ybase + terminal.rows) {
+    buffer.lines.push(buffer.getBlankLine(buffer.getNullCell()));
+    fill += 1;
+  }
+  terminal.clearSelection();
+  redrawFoldRows(terminal);
+  return { lines, fill };
+}
+
+function restoreFoldRows(terminal: Terminal, start: number, lines: IBufferLine[], fill: number): boolean {
+  const buffer = mutableFoldBuffer(terminal);
+  if (!buffer || !lines.length) return Boolean(buffer);
+  const amount = lines.length;
+  const cursor = buffer.ybase + buffer.y;
+  const oldYbase = buffer.ybase;
+  const shift = (position: number) => position >= start ? position + amount : position;
+  buffer.lines.splice(start, 0, ...lines);
+  buffer.ybase = shift(oldYbase);
+  buffer.ydisp = shift(buffer.ydisp);
+  buffer.savedY = shift(buffer.savedY);
+  buffer.y = Math.max(0, Math.min(terminal.rows - 1, shift(cursor) - buffer.ybase));
+  let remainingFill = fill;
+  while (remainingFill > 0 && buffer.lines.length > 0) {
+    const last = terminal.buffer.active.getLine(buffer.lines.length - 1);
+    if (last?.translateToString(true).trim()) break;
+    buffer.lines.pop();
+    remainingFill -= 1;
+  }
+  terminal.clearSelection();
+  redrawFoldRows(terminal);
+  return true;
+}
+
 /**
  * Command folding: every prompt with output gets a −/+ toggle in the left
  * gutter. Collapsing covers only the output rows with a clickable summary
- * strip — prompt lines and the live prompt stay visible, and folding never
- * rewrites the buffer, so PTY echo and cursor math stay exact. Prompts are
- * tracked with markers so scrollback trimming never mixes up blocks.
+ * strip. Completed output rows are removed as a reversible display compaction;
+ * the cursor, selection and markers stay in the same coordinate system.
+ * Resize restores rows before reflow, and PTY input is never rewritten.
  */
 export class TerminalOutputFolding {
   private entries: PromptEntry[] = [];
@@ -59,6 +127,7 @@ export class TerminalOutputFolding {
   private paletteKey = '';
   private wasAlternate = false;
   private wasEnabled = true;
+  private disposed = false;
 
   constructor(
     private readonly terminal: Terminal,
@@ -76,16 +145,57 @@ export class TerminalOutputFolding {
     return this.entries.find((entry) => !entry.marker.isDisposed && entry.marker.line === row)?.marker.id;
   }
 
-  toggle(id: number) {
-    if (this.collapsed.has(id)) this.collapsed.delete(id);
-    else this.collapsed.add(id);
+  async toggle(id: number) {
+    // Drain xterm's asynchronous parser before changing row positions.
+    await new Promise<void>((resolve) => this.terminal.write('', resolve));
+    if (this.disposed) return;
     const entry = this.entries.find((item) => item.marker.id === id);
+    if (!entry || entry.marker.isDisposed) return;
+    const collapsing = !this.collapsed.has(id);
+    if (collapsing) this.collapsed.add(id); else this.collapsed.delete(id);
+    if (collapsing) this.compactEntry(entry); else this.restoreEntry(entry);
     const element = entry?.toggle?.element;
     if (element) {
       element.textContent = this.collapsed.has(id) ? '+' : '−';
       element.title = this.collapsed.has(id) ? '展开该命令输出' : '折叠该命令输出';
     }
     this.update();
+    if (this.terminal.element) requestAnimationFrame(() => { if (!this.disposed) redrawFoldRows(this.terminal); });
+  }
+
+  /** Restore hidden rows before reflow; columns and wrapped rows may change. */
+  prepareResize() {
+    for (const entry of this.entries) this.restoreEntry(entry);
+    this.collapsed.clear();
+  }
+
+  private compactEntry(entry: PromptEntry) {
+    if (entry.foldedLines) return;
+    const buffer = this.terminal.buffer.active;
+    const index = this.entries.indexOf(entry);
+    const next = this.entries[index + 1];
+    const start = entry.marker.line;
+    const isBlank = (row: number) => !(buffer.getLine(row)?.translateToString(true) ?? '').trim();
+    const block = blocksFromPrompts(next && !next.marker.isDisposed ? [start, next.marker.line] : [start], buffer.length, isBlank)[0];
+    if (!block || block.outputRows <= 0) return;
+    const cursorRow = buffer.baseY + buffer.cursorY;
+    const foldEnd = cursorRow > block.start && cursorRow < block.end ? cursorRow : block.end;
+    entry.foldedRowCount = Math.max(0, foldEnd - block.start - 1);
+    const removal = removeFoldRows(this.terminal, block.start + 2, foldEnd);
+    if (removal) {
+      entry.foldedLines = removal.lines;
+      entry.foldedFillCount = removal.fill;
+    }
+  }
+
+  private restoreEntry(entry: PromptEntry) {
+    if (!entry.foldedLines || entry.marker.isDisposed) return;
+    if (restoreFoldRows(this.terminal, entry.marker.line + 2, entry.foldedLines, entry.foldedFillCount ?? 0)) {
+      entry.foldedLines = undefined;
+      entry.foldedFillCount = undefined;
+      entry.foldedRowCount = undefined;
+      this.disposeFold(entry);
+    }
   }
 
   update() {
@@ -96,6 +206,7 @@ export class TerminalOutputFolding {
     const appearance = this.appearance();
     const paletteKey = Object.values(appearance).join('|');
     if (!enabled || paletteKey !== this.paletteKey || this.wasAlternate) {
+      if (!enabled) this.prepareResize();
       this.wasAlternate = false;
       this.paletteKey = paletteKey;
       for (const entry of this.entries) this.disposeDecorations(entry);
@@ -135,6 +246,9 @@ export class TerminalOutputFolding {
       const entry: PromptEntry = { marker, text: line.translateToString(true) };
       marker.onDispose(() => {
         this.collapsed.delete(marker.id);
+        entry.foldedLines = undefined;
+        entry.foldedFillCount = undefined;
+        entry.foldedRowCount = undefined;
         this.disposeDecorations(entry);
         const index = this.entries.indexOf(entry);
         if (index >= 0) this.entries.splice(index, 1);
@@ -189,7 +303,7 @@ export class TerminalOutputFolding {
       element.style.userSelect = 'none';
       element.style.opacity = '.75';
       element.title = collapsed ? '展开该命令输出' : '折叠该命令输出';
-      element.onclick = (event) => { event.stopPropagation(); this.toggle(id); };
+      element.onclick = (event) => { event.stopPropagation(); void this.toggle(id); };
     });
   }
 
@@ -206,7 +320,7 @@ export class TerminalOutputFolding {
     entry.foldMarker = marker;
     entry.foldAnchorRow = anchorRow;
     entry.foldEnd = block.end;
-    const rows = Math.max(0, block.end - block.start - 1);
+    const rows = entry.foldedRowCount ?? Math.max(0, block.end - block.start - 1);
     const id = entry.marker.id;
     const endRow = block.end;
     const anchor = anchorRow;
@@ -228,7 +342,7 @@ export class TerminalOutputFolding {
       element.style.boxSizing = 'border-box';
       element.textContent = '⋯ 已折叠 ' + rows + ' 行输出 · 点击展开';
       element.title = '点击展开该命令输出';
-      element.onclick = (event) => { event.stopPropagation(); this.toggle(id); };
+      element.onclick = (event) => { event.stopPropagation(); void this.toggle(id); };
     });
   }
 
@@ -258,5 +372,5 @@ export class TerminalOutputFolding {
     this.resetEntries();
   }
 
-  dispose() { this.clear(); }
+  dispose() { this.disposed = true; this.clear(); }
 }

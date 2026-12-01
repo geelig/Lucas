@@ -102,6 +102,8 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const fitAndResize = () => {
       const bounds = host.current?.getBoundingClientRect();
       if (!bounds || !canFitTerminal(bounds.width, bounds.height)) return;
+      const proposed = fit.proposeDimensions();
+      if (proposed && (proposed.cols !== term.cols || proposed.rows !== term.rows)) folding.prepareResize();
       fit.fit();
       syncPtySize();
     };
