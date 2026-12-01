@@ -15,10 +15,11 @@ import { ClipboardGetText, ClipboardSetText } from '../../wailsjs/runtime/runtim
 import { findHighRiskCommand, isMultiLinePaste } from '../terminalInputGuard';
 import { addHistory } from '../commandHistory';
 import { SemanticTerminalStream } from '../terminalSemantic';
-import { refreshTerminalMetrics } from '../terminalMetrics';
+import { canFitTerminal, refreshTerminalMetrics, TerminalPtySizeSync, terminalPtyColumns } from '../terminalMetrics';
 import { remainingPacketBytes } from '../terminalReplay';
 import { TerminalBufferDecorator } from '../terminalBufferDecoration';
-import { FullScreenGuard } from '../terminalScreen';
+import { TerminalOutputFolding } from '../terminalFolding';
+import { FullScreenGuard, oscColorResponse } from '../terminalScreen';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -31,7 +32,9 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   const host = useRef<HTMLDivElement>(null);
   const terminal = useRef<Terminal | undefined>(undefined);
   const fitAddon = useRef<FitAddon | undefined>(undefined);
+  const syncSize = useRef<(() => void) | undefined>(undefined);
   const searchAddon = useRef<SearchAddon | undefined>(undefined);
+  const foldingRef = useRef<TerminalOutputFolding | undefined>(undefined);
   const preferencesRef = useRef(preferences);
   preferencesRef.current = preferences;
   const [searchOpen, setSearchOpen] = useState(false);
@@ -71,7 +74,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   useImperativeHandle(ref, () => ({
     focus: () => terminal.current?.focus(),
     search: () => setSearchOpen(true),
-    fit: () => fitAddon.current?.fit(),
+    fit: () => syncSize.current?.(),
   }));
 
   useEffect(() => {
@@ -88,26 +91,39 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const search = new SearchAddon();
     term.loadAddon(fit); term.loadAddon(search); term.open(host.current);
     terminal.current = term; fitAddon.current = fit; searchAddon.current = search;
+    let alternateActive = false;
+    const ptySizes = new TerminalPtySizeSync((columns, rows) => backend.resize(session.id, columns, rows));
+    const syncPtySize = () => {
+      const cols = terminalPtyColumns(term.cols, preferencesRef.current.showTimestamps && !alternateActive);
+      ptySizes.sync(cols, term.rows);
+    };
+    const fitAndResize = () => {
+      const bounds = host.current?.getBoundingClientRect();
+      if (!bounds || !canFitTerminal(bounds.width, bounds.height)) return;
+      fit.fit();
+      syncPtySize();
+    };
+    syncSize.current = fitAndResize;
     const bufferDecorator = new TerminalBufferDecorator(term, () => preferencesRef.current.semanticColors, appearanceProvider);
-    const parsedDecorationDisposable = term.onWriteParsed(() => bufferDecorator.update());
-    const renderDecorationDisposable = term.onRender(() => bufferDecorator.update());
+    const folding = new TerminalOutputFolding(term, () => preferencesRef.current.outputFolding, appearanceProvider);
+    foldingRef.current = folding;
+    const parsedDecorationDisposable = term.onWriteParsed(() => { bufferDecorator.update(); folding.update(); });
+    const renderDecorationDisposable = term.onRender(() => { bufferDecorator.update(); folding.update(); });
     const unsubscribeAppearance = subscribe(() => {
       if (terminal.current !== term) return;
       term.options.theme = themeFor(preferencesRef.current);
       bufferDecorator.update();
+      folding.update();
     });
-    fit.fit();
-    // The first fit may fire before onResize is subscribed; tell the PTY the
-    // real size so full-screen apps never render against the default rows.
-    void backend.resize(session.id, term.cols, term.rows).catch(() => undefined);
-    const frame = requestAnimationFrame(() => { fit.fit(); if (active) term.focus(); });
+    fitAndResize();
+    const frame = requestAnimationFrame(() => { fitAndResize(); if (active) term.focus(); });
     const measureFont = () => {
       if (terminal.current !== term) return;
-      refreshTerminalMetrics(term, preferencesRef.current.fontSize, () => fit.fit());
+      refreshTerminalMetrics(term, preferencesRef.current.fontSize, fitAndResize);
     };
     void document.fonts.ready.then(() => requestAnimationFrame(measureFont));
     const dataDisposable = term.onData((data) => inputHandlerRef.current(data));
-    const resizeDisposable = term.onResize(({ cols, rows }) => { void backend.resize(session.id, cols, rows).catch(() => undefined); });
+    const resizeDisposable = term.onResize(syncPtySize);
     const timestamps = new LineTimestamp(() => preferencesRef.current.showTimestamps, () => new Date(), appearanceProvider);
     const screenGuard = new FullScreenGuard(semantic, timestamps);
     const zmodem = createZmodemHandler({
@@ -131,6 +147,16 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       if (preferencesRef.current.zmodemEnabled && zmodem.consume(bytes)) return;
       // Alternate-screen output (vim/top/less) must reach xterm byte-for-byte.
       for (const chunk of screenGuard.route(bytes)) term.write(chunk);
+      if (alternateActive !== screenGuard.isActive) {
+        alternateActive = screenGuard.isActive;
+        syncPtySize();
+      }
+      // Vim asks for the terminal colors (OSC 10/11) to pick a dark palette.
+      // Replay must never re-answer old queries: vim is no longer listening.
+      const colorQueries = screenGuard.tracker.takeQueries();
+      if (replayFinished && preferencesRef.current.vimEnhancedColors) {
+        for (const query of colorQueries) void backend.write(session.id, oscColorResponse(query, appearanceProvider())).catch(() => undefined);
+      }
       if (semantic.hasPending) {
         window.clearTimeout(semanticTimer);
         semanticTimer = window.setTimeout(() => {
@@ -169,22 +195,28 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       replayFinished = true;
       flushPending();
     }).catch(() => { replayFinished = true; flushPending(); });
-    const observer = new ResizeObserver(() => requestAnimationFrame(() => fit.fit()));
+    const observer = new ResizeObserver(() => requestAnimationFrame(fitAndResize));
     observer.observe(host.current);
     return () => {
-      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); term.dispose();
+      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); folding.dispose(); term.dispose();
+      ptySizes.dispose();
+      foldingRef.current = undefined;
+      syncSize.current = undefined;
       terminal.current = undefined;
     };
   }, [session.id]);
+
+  useEffect(() => { foldingRef.current?.update(); }, [preferences.outputFolding]);
+  useEffect(() => { syncSize.current?.(); }, [preferences.showTimestamps]);
 
   useEffect(() => {
     if (!terminal.current) return;
     terminal.current.options.fontFamily = preferences.fontFamily;
     terminal.current.options.fontSize = preferences.fontSize;
     terminal.current.options.theme = themeFor(preferences);
-    requestAnimationFrame(() => fitAddon.current?.fit());
+    requestAnimationFrame(() => syncSize.current?.());
   }, [preferences.fontFamily, preferences.fontSize, preferences.theme, preferences.terminalPalette]);
-  useEffect(() => { if (active) requestAnimationFrame(() => { fitAddon.current?.fit(); terminal.current?.focus(); }); }, [active]);
+  useEffect(() => { if (active) requestAnimationFrame(() => { syncSize.current?.(); terminal.current?.focus(); }); }, [active]);
 
   useEffect(() => {
     if (!zmodemPath) return;
@@ -209,7 +241,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   }}>
     {pendingPaste && <Modal title="确认多行粘贴" subtitle={`${pendingPaste.split(/\r\n|\r|\n/).length} 行内容将发送到当前终端。`} onClose={() => setPendingPaste('')} size="medium" footer={<><button className="button secondary" onClick={() => setPendingPaste('')}>取消</button><button className="button primary" onClick={() => { const value = pendingPaste; setPendingPaste(''); value.split(/\r\n|\r|\n/).filter((line) => line.trim()).forEach((line) => addHistory(line, session.name)); void backend.write(session.id, value); }}>确认粘贴</button></>}><pre className="paste-preview">{pendingPaste.slice(0, 2000)}</pre></Modal>}
     {guardWarning && <Modal title="高风险命令已拦截" subtitle="该命令没有发送到终端。请确认影响后再使用其他安全方式。" onClose={() => setGuardWarning('')} size="small" footer={<button className="button primary" onClick={() => setGuardWarning('')}>知道了</button>}><div className="blocked-command"><code>{guardWarning}</code><p>命令命中了当前高风险规则，可在偏好设置中修改规则。</p></div></Modal>}
-    <div className="terminal-host" ref={host} />
+    <div className={`terminal-host ${preferences.outputFolding ? 'folding' : ''}`} ref={host} />
     {zmodemNote && <div className="zmodem-status"><span>{zmodemNote}</span>{zmodemPath && <button className="zmodem-reveal" onClick={() => void backend.revealInFinder(zmodemPath)}>在 Finder 中显示</button>}<button aria-label="关闭传输提示" onClick={() => { setZmodemNote(''); setZmodemPath(''); }}><X size={13} /></button></div>}
     {searchOpen && <div className="terminal-search" onMouseDown={(event) => event.stopPropagation()}>
       <Search size={15} /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); find(event.shiftKey); } if (event.key === 'Escape') setSearchOpen(false); }} placeholder="在终端中查找" />

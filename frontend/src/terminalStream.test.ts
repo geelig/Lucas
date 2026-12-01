@@ -125,4 +125,30 @@ describe('LineTimestamp', () => {
     expect(formatter.apply(bytes('\x1b]0;window\n'))).toEqual(new Uint8Array());
     expect(plain(formatter.apply(bytes('title\x07real output')))).toMatch(/\[12:34:56\] real output$/);
   });
+
+  it('replays the server color after the injected timestamp instead of resetting it', () => {
+    const formatter = new LineTimestamp(() => true, () => time);
+    const output = decode(formatter.apply(bytes('\x1b[31mRED-SERVER\x1b[0m plain-tail 42\r\n')));
+    expect(output).toContain('\x1b[39m \x1b[31mRED-SERVER');
+    expect(plain(bytes(output))).toContain('[12:34:56] RED-SERVER plain-tail 42');
+  });
+
+  it('replays SGR state that started on an earlier line', () => {
+    const formatter = new LineTimestamp(() => true, () => time);
+    formatter.apply(bytes('\x1b[32mgreen start'));
+    const output = decode(formatter.apply(bytes('\r\nstill green\r\n')));
+    expect(output).toContain('\x1b[39m \x1b[32mstill green');
+  });
+
+  it('does not leak zsh prompt bold into later output after the marker is replaced', () => {
+    const formatter = new LineTimestamp(() => true, () => time);
+    const first = '\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m   \r \r';
+    const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jlucas@bogon ~ % \x1b[K\x1b[?2004h';
+    formatter.apply(bytes(first));
+    const prompt = decode(formatter.apply(bytes(second)));
+    expect(prompt).toContain('\x1b[0m');
+    const output = decode(formatter.apply(bytes('\r\n\x1b[31mRED\x1b[0m tail\r\n')));
+    expect(output).toContain('\x1b[31mRED');
+    expect(output).not.toContain('\x1b[1m');
+  });
 });

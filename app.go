@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -31,10 +32,12 @@ type App struct {
 	store    *store.Store
 	sessions *session.Manager
 	prompts  *appkit.PromptBroker
+	vimColors atomic.Bool
 }
 
 func NewApp() *App {
 	a := &App{sessions: session.NewManager()}
+	a.vimColors.Store(true)
 	a.prompts = appkit.NewPromptBroker(func(request appkit.PromptRequest) {
 		if a.ctx != nil {
 			wruntime.EventsEmit(a.ctx, "lucas:prompt", request)
@@ -76,6 +79,10 @@ func (a *App) SaveGroup(group store.Group) error { return a.store.SaveGroup(grou
 func (a *App) DeleteGroup(id string) error       { return a.store.DeleteGroup(id) }
 func (a *App) SetGroupOrder(ids []string) error  { return a.store.SetGroupOrder(ids) }
 
+// SetVimEnhancedColors mirrors the frontend preference so new local sessions
+// know whether to provide the fallback Vim color configuration.
+func (a *App) SetVimEnhancedColors(enabled bool) { a.vimColors.Store(enabled) }
+
 func (a *App) hooks() session.Hooks {
 	return session.Hooks{
 		Sequence: func(id string, sequence uint64, data []byte) {
@@ -101,7 +108,7 @@ func (a *App) OpenSession(profileID string, cols, rows int) (session.Info, error
 	if !ok {
 		return session.Info{}, fmt.Errorf("连接配置不存在或已删除")
 	}
-	info, err := a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows}, a.hooks())
+	info, err := a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows, VimColors: a.vimColors.Load()}, a.hooks())
 	if err == nil && info.OS != "" && info.OS != p.OS {
 		p.OS = info.OS
 		_ = a.store.SaveProfile(p)
@@ -118,7 +125,7 @@ func (a *App) OpenAdHoc(p store.Profile, save bool, cols, rows int) (session.Inf
 			return session.Info{}, err
 		}
 	}
-	info, err := a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows}, a.hooks())
+	info, err := a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows, VimColors: a.vimColors.Load()}, a.hooks())
 	if save && err == nil && info.OS != "" && info.OS != p.OS {
 		p.OS = info.OS
 		_ = a.store.SaveProfile(p)

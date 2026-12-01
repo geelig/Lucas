@@ -84,6 +84,8 @@ export function SetGroupOrder(arg1:Array<string>):Promise<void>;
 
 export function SetRecording(arg1:string,arg2:boolean):Promise<void>;
 
+export function SetVimEnhancedColors(arg1:boolean):Promise<void>;
+
 export function TerminateProcess(arg1:string,arg2:number):Promise<void>;
 
 export function Upload(arg1:string,arg2:string,arg3:string):Promise<void>;

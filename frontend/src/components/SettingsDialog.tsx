@@ -131,6 +131,8 @@ export function SettingsDialog({
           <label className="field palette-field"><span>终端配色</span><select value={preferences.terminalPalette} onChange={(event) => set('terminalPalette', event.target.value as Preferences['terminalPalette'])}><option value="soft">柔和（默认）</option><option value="vivid">鲜明</option><option value="classic">经典</option></select></label>
           <div className="preference-list">
             <PreferenceToggle label="语义着色" detail="为未着色的权限、用户、目录和文件输出补充颜色。" value={preferences.semanticColors} onChange={(value) => set('semanticColors', value)} />
+            <PreferenceToggle label="Vim 增强着色" detail="本地会话没有 .vimrc 时自动开启 Vim 语法高亮，并回应 Vim 的终端背景色查询；已有 .vimrc 时保持原配置。" value={preferences.vimEnhancedColors} onChange={(value) => set('vimEnhancedColors', value)} />
+            <PreferenceToggle label="命令输出折叠" detail="在提示符左侧显示 −/+，点击折叠或展开该命令的输出。" value={preferences.outputFolding} onChange={(value) => set('outputFolding', value)} />
             <PreferenceToggle label="显示行时间戳" detail="在每个新终端行前显示本地时间。" value={preferences.showTimestamps} onChange={(value) => set('showTimestamps', value)} />
             <PreferenceToggle label="选择即复制" detail="鼠标左键选择文本后自动复制。" value={preferences.selectCopy} onChange={(value) => set('selectCopy', value)} />
             <PreferenceToggle label="右键粘贴" detail="终端内单击鼠标右键直接粘贴。" value={preferences.rightClickPaste} onChange={(value) => set('rightClickPaste', value)} />

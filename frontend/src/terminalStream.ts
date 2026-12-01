@@ -75,6 +75,10 @@ export class LineTimestamp {
   private lineStart = true;
   private afterCarriageReturn = false;
   private pendingControl: number[] = [];
+  // Server SGR sequences since the last full reset. The injected timestamp
+  // ends with ESC[39m (default fg), which would wipe a server color that was
+  // set before the first visible byte of a line, so replay them after it.
+  private activeSgr: number[] = [];
   constructor(private readonly enabled: () => boolean, private readonly now: () => Date = () => new Date(), private readonly appearance: () => CustomAppearance = load) {}
 
   /** Forget partial-line state after leaving the alternate screen. */
@@ -82,10 +86,12 @@ export class LineTimestamp {
     this.lineStart = true;
     this.afterCarriageReturn = false;
     this.pendingControl = [];
+    this.activeSgr = [];
   }
 
   apply(data: Uint8Array): Uint8Array {
     if (!this.enabled()) {
+      this.activeSgr = [];
       if (!this.pendingControl.length) return data;
       const pending = Uint8Array.from(this.pendingControl);
       this.pendingControl = [];
@@ -105,10 +111,30 @@ export class LineTimestamp {
       if (this.lineStart) {
         const marker = zshMarkerRange(input, index);
         if (marker) {
-          if (marker.start > index) chunks.push(input.subarray(index, marker.start));
+          if (marker.start > index) {
+            const lead = input.subarray(index, marker.start);
+            for (const match of decoder.decode(lead).matchAll(/\x1b\[([0-9;]*)m/g)) {
+              if (match[1] === '' || match[1] === '0') this.activeSgr = [];
+              else this.activeSgr.push(...encoder.encode(match[0]));
+            }
+            chunks.push(lead);
+          }
           chunks.push(encoder.encode('\r\x1b[J'));
+          // The discarded marker range carries SGR resets (e.g. ESC[27m ESC[0m)
+          // that must still reach the terminal, otherwise prompt bold leaks
+          // into every later output line. Replay them, minus the marker itself.
+          const rangeText = decoder.decode(input.subarray(marker.start + 5, marker.end));
+          for (const match of rangeText.matchAll(/\x1b\[[0-9;]*m/g)) {
+            if (match[0] === '\x1b[m' || match[0] === '\x1b[0m') this.activeSgr = [];
+            else {
+              this.activeSgr.push(...encoder.encode(match[0]));
+              if (this.activeSgr.length > 8192) this.activeSgr = [];
+            }
+            chunks.push(encoder.encode(match[0]));
+          }
           index = marker.end;
           chunks.push(encoder.encode(colorText(colorForRole('currentTimestamp', this.appearance()), `[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]`) + ' '));
+          if (this.activeSgr.length) chunks.push(Uint8Array.from(this.activeSgr));
           this.lineStart = false;
           this.afterCarriageReturn = false;
           continue;
@@ -123,6 +149,14 @@ export class LineTimestamp {
         this.pendingControl.push(...input.subarray(index));
         break;
       }
+      if (input[index] === 27 && input[index + 1] === 91 && input[token.end - 1] === 109) {
+        const parameters = decoder.decode(input.subarray(index + 2, token.end - 1));
+        if (parameters === '' || parameters === '0') this.activeSgr = [];
+        else {
+          for (let byte = index; byte < token.end; byte += 1) this.activeSgr.push(input[byte]);
+          if (this.activeSgr.length > 8192) this.activeSgr = [];
+        }
+      }
       const freshLine = startsFreshLine(input, index, token.end, this.afterCarriageReturn);
       const carriageReturn = token.end === index + 1 && input[index] === 13;
       if (carriageReturn) this.afterCarriageReturn = true;
@@ -136,6 +170,7 @@ export class LineTimestamp {
         }
         const role = isPromptAt(input, index) ? 'currentTimestamp' : 'historyTimestamp';
         chunks.push(encoder.encode(colorText(colorForRole(role, this.appearance()), `[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]`) + ' '));
+        if (this.activeSgr.length) chunks.push(Uint8Array.from(this.activeSgr));
         this.lineStart = false;
       }
       chunks.push(input.subarray(index, token.end));

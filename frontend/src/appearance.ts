@@ -48,8 +48,8 @@ export type AppearancePreset = 'soft' | 'vivid' | 'classic';
 export const APPEARANCE_STORAGE_KEY = 'appearance';
 
 const themeBase: Record<ThemeName, { background: string; foreground: string }> = {
-  midnight: { background: '#141416', foreground: '#e9e9ec' },
-  graphite: { background: '#1d1e21', foreground: '#ededf0' },
+  midnight: { background: '#1b1b1e', foreground: '#f0f0f2' },
+  graphite: { background: '#202124', foreground: '#f1f1f3' },
   daylight: { background: '#f5f5f7', foreground: '#252529' },
 };
 

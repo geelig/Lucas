@@ -1,6 +1,6 @@
 const encoder = new TextEncoder();
 import { colorForRole, load, type CustomAppearance } from './appearance';
-import { colorizeSyntaxText } from './terminalSyntax';
+import { colorizeSyntaxText, genericSyntaxSpans, paintSyntaxSpans } from './terminalSyntax';
 
 const rgbColor = (hex: string, value: string) => {
   const rgb = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
@@ -51,6 +51,76 @@ function colorizePermissionBits(value: string, appearance: CustomAppearance): st
   }).join('');
 }
 
+interface SgrState { fg: boolean; bg: boolean; inverse: boolean }
+
+/** Track whether the server selected an explicit foreground/background. */
+function applySgr(params: string, state: SgrState): void {
+  const codes = (params || '0').split(';').map((value) => parseInt(value || '0', 10));
+  for (let index = 0; index < codes.length; index += 1) {
+    const code = codes[index];
+    if (code === 0) { state.fg = false; state.bg = false; state.inverse = false; }
+    else if (code === 7) state.inverse = true;
+    else if (code === 27) state.inverse = false;
+    else if (code === 39) state.fg = false;
+    else if (code === 49) state.bg = false;
+    else if ((code >= 31 && code <= 36) || (code >= 90 && code <= 96)) state.fg = true;
+    else if (code === 30 || code === 37 || code === 97) state.fg = false;
+    else if (code === 38) {
+      if (codes[index + 1] === 5) { state.fg = ![7, 15, 253, 255].includes(codes[index + 2]); index += 2; }
+      else if (codes[index + 1] === 2) { state.fg = true; index += 4; }
+    }
+    else if ((code >= 40 && code <= 47) || (code >= 100 && code <= 107)) state.bg = true;
+    else if (code === 48) { state.bg = true; index += codes[index + 1] === 5 ? 2 : codes[index + 1] === 2 ? 4 : 0; }
+  }
+}
+
+interface MixedRun { source: string; text: string; start: number; keep: boolean }
+
+/**
+ * Color the uncoloured parts of a line that already carries server ANSI
+ * colors. Server-colored runs stay byte-for-byte intact; default-colored
+ * runs receive the same semantic spans as plain output.
+ */
+function colorizeMixedContent(content: string, plain: string, appearance: CustomAppearance): string | undefined {
+  const runs: MixedRun[] = [];
+  const state: SgrState = { fg: false, bg: false, inverse: false };
+  let sourceCursor = 0;
+  let textEnd = 0;
+  let plainOffset = 0;
+  let emitted = 0;
+  const keepNow = () => state.fg || state.bg || state.inverse;
+  for (const match of content.matchAll(/\x1b\[([0-9;]*)m/g)) {
+    const text = content.slice(textEnd, match.index);
+    if (text) {
+      runs.push({ source: content.slice(sourceCursor, match.index), text, start: plainOffset, keep: keepNow() });
+      plainOffset += text.length;
+      sourceCursor = match.index;
+      emitted = match.index;
+    }
+    applySgr(match[1], state);
+    textEnd = (match.index ?? 0) + match[0].length;
+  }
+  const tail = content.slice(textEnd);
+  if (tail) {
+    runs.push({ source: content.slice(sourceCursor), text: tail, start: plainOffset, keep: keepNow() });
+    emitted = content.length;
+  }
+  if (!runs.length) return content;
+  if (runs.every((run) => !run.keep)) return undefined;
+  if (runs.every((run) => run.keep)) return content;
+  const spans = genericSyntaxSpans(plain);
+  let output = '';
+  for (const run of runs) {
+    if (run.keep) { output += run.source; continue; }
+    const end = run.start + run.text.length;
+    const local = spans
+      .filter((span) => span.start >= run.start && span.end <= end)
+      .map((span) => ({ start: span.start - run.start, end: span.end - run.start, role: span.role }));
+    output += run.source.slice(0, run.source.length - run.text.length) + paintSyntaxSpans(run.text, local, appearance);
+  }
+  return output + content.slice(emitted);
+}
+
 export function colorizePlainLine(line: string, appearance: CustomAppearance = load()): string {
   if (!line) return line;
   // Never drop clear/home controls: `clear` depends on them.
@@ -69,8 +139,13 @@ export function colorizePlainLine(line: string, appearance: CustomAppearance = l
   const plain = stripControls(content);
   // Preserve meaningful server-selected colors, but do not let reset/white
   // sequences suppress semantic command highlighting.
-  const hasServerColor = /\x1b\[[0-9;]*(?:3[1-6]|9[0-6]|38;5;(?!7\b|15\b|253\b|255\b)\d+|48;)/.test(core);
-  if (hasServerColor && !listingPattern.test(plain)) return original;
+  const hasServerColor = /\x1b\[[0-9;]*(?:3[1-6]|9[0-6]|38;5;(?!7\b|15\b|253\b|255\b)\d+|38;2;\d|48;|4[0-7](?!\d)|10[0-7](?!\d))/.test(core);
+  if (hasServerColor && !listingPattern.test(plain)) {
+    // Parse the full core so leading SGR sequences keep their state; runs the
+    // server left uncoloured fall through to normal semantic coloring below.
+    const mixed = colorizeMixedContent(core, plain, appearance);
+    if (mixed !== undefined) return mixed + suffix;
+  }
   line = plain;
 
   const listing = line.match(listingPattern);

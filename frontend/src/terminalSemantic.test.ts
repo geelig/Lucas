@@ -72,6 +72,43 @@ describe('semantic terminal colors', () => {
     expect(colorizePlainLine(existing)).toBe(existing);
   });
 
+  it('colors the uncoloured tail of a line that carries server colors', () => {
+    const input = '\x1b[31mERROR\x1b[0m connection failed after 30 seconds';
+    const result = colorizePlainLine(input);
+    expect(result.startsWith('\x1b[31mERROR\x1b[0m')).toBe(true);
+    expect(result).toContain(fg('error', 'failed'));
+    expect(result).toContain(fg('number', '30'));
+  });
+
+  it('colors the uncoloured head before a server-colored run', () => {
+    const input = 'git status --short \x1b[32mclean\x1b[0m';
+    const result = colorizePlainLine(input);
+    expect(result).toContain(fg('command', 'git'));
+    expect(result).toContain(fg('option', '--short'));
+    expect(result).toContain('\x1b[32mclean\x1b[0m');
+  });
+
+  it('keeps 256-color and truecolor server runs intact while coloring the rest', () => {
+    const input = '\x1b[38;5;208morange\x1b[0m https://example.com and \x1b[38;2;10;20;3mtrue\x1b[0m';
+    const result = colorizePlainLine(input);
+    expect(result).toContain('\x1b[38;5;208morange\x1b[0m');
+    expect(result).toContain('\x1b[38;2;10;20;3mtrue\x1b[0m');
+    expect(result).toContain(fg('url', 'https://example.com'));
+  });
+
+  it('colors output after a background-colored run resets', () => {
+    const input = '\x1b[41m banner \x1b[0m service OK on 192.168.1.2';
+    const result = colorizePlainLine(input);
+    expect(result).toContain('\x1b[41m banner \x1b[0m');
+    expect(result).toContain(fg('success', 'OK'));
+    expect(result).toContain(fg('info', '192.168.1.2'));
+  });
+
+  it('never rewrites a fully server-colored line', () => {
+    const input = '\x1b[1;32mhost\x1b[0m:\x1b[1;34mpath\x1b[0m\x1b[31m!\x1b[0m';
+    expect(colorizePlainLine(input)).toBe(input);
+  });
+
   it('colors the whole ls row even when the filename already has ANSI colors', () => {
     const result = colorizePlainLine('\x1b[0mdrwxrwxr-x 7 renew renew 46 1月  29 2021 \x1b[01;34mtest\x1b[0m');
     expect(result).toContain(fg('permission', 'd'));

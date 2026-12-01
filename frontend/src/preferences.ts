@@ -46,6 +46,8 @@ export const defaultPreferences: Preferences = {
   resourceMetrics: true,
   metricsInterval: 5,
   semanticColors: true,
+  outputFolding: true,
+  vimEnhancedColors: true,
 };
 
 export function readPreferences(): Preferences {

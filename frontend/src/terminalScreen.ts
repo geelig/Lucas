@@ -18,8 +18,16 @@ export class AlternateScreenTracker {
   private active = false;
   private exited = false;
   private pending: number[] = [];
+  private queries: OscColorQuery[] = [];
 
   get isActive() { return this.active; }
+
+  /** Drains OSC 10/11/12 color queries seen since the last call. */
+  takeQueries(): OscColorQuery[] {
+    const found = this.queries;
+    this.queries = [];
+    return found;
+  }
 
   split(data: Uint8Array): ScreenSegment[] {
     let input = data;
@@ -81,6 +89,12 @@ export class AlternateScreenTracker {
           end += 1;
         }
         if (!complete) { this.pending = [...input.subarray(index)]; break; }
+        if (introducer === 0x5d && end - index <= 32) {
+          const terminatorLength = input[end - 1] === 0x07 ? 1 : 2;
+          const payload = String.fromCharCode(...input.subarray(index + 2, end - terminatorLength));
+          const query = /^(10|11|12);\?$/.exec(payload);
+          if (query) this.queries.push({ code: Number(query[1]), st: terminatorLength === 2 });
+        }
         index = end;
         consumed = index;
         continue;
@@ -127,4 +141,29 @@ export class FullScreenGuard {
     }
     return chunks;
   }
+}
+
+export interface OscColorQuery {
+  /** OSC color slot: 10 foreground, 11 background, 12 cursor. */
+  code: number;
+  /** True when the query used ST (ESC \) instead of BEL as terminator. */
+  st: boolean;
+}
+
+const oscChannel = (hex: string): string => {
+  const value = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(hex.trim());
+  if (!value) return '0000';
+  const digits = value[1].length === 3 ? value[1].replace(/./g, (ch) => ch + ch) : value[1];
+  return digits.toLowerCase();
+};
+
+/**
+ * Answers a Vim/terminal OSC color query with the current appearance so Vim
+ * detects the real background instead of falling back to light colors.
+ */
+export function oscColorResponse(query: OscColorQuery, colors: { foreground: string; background: string }): string {
+  const hex = query.code === 11 ? colors.background : colors.foreground;
+  const channel = oscChannel(hex);
+  const rgb = `${channel.slice(0, 2).repeat(2)}/${channel.slice(2, 4).repeat(2)}/${channel.slice(4, 6).repeat(2)}`;
+  return `\x1b]${query.code};rgb:${rgb}${query.st ? '\x1b\\' : '\x07'}`;
 }
