@@ -65,7 +65,7 @@ describe('custom appearance', () => {
     expect(load()).toEqual({ ...DEFAULT_APPEARANCE, owner: '#123abc' });
     const vivid = defaultPalette('midnight', 'vivid');
     expect(load('midnight', 'vivid')).toEqual({ ...vivid, owner: '#123abc' });
-    expect(vivid.permissionRead).toBe('#63a0ee');
+    expect(vivid.permissionRead).toBe('#7eb4ff');
     expect(load('daylight').background).toBe(defaultPalette('daylight', 'soft').background);
   });
 
@@ -99,7 +99,8 @@ describe('custom appearance', () => {
       const channel = parseInt(hex.slice(offset, offset + 2), 16) / 255;
       return result + [0.2126, 0.7152, 0.0722][index] * (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
     }, 0);
-    for (const preset of ['soft', 'vivid'] as const) {
+    const presets = theme === 'daylight' ? ['soft', 'vivid'] as const : ['soft', 'vivid', 'classic'] as const;
+    for (const preset of presets) {
       const { background, ...roles } = defaultPalette(theme, preset);
       for (const [role, color] of Object.entries(roles)) {
         const pair = [luminance(background), luminance(color)].sort((a, b) => b - a);
@@ -108,22 +109,22 @@ describe('custom appearance', () => {
     }
   });
 
-  it('keeps reference token colors on the black classic surface', () => {
+  it('uses brighter classic token colors without changing the black surface', () => {
     const dark = defaultPalette('midnight', 'classic');
     expect(dark.background).toBe('#000000');
-    expect(dark.foreground).toBe('#f8f8f2');
-    expect(dark.permission).toBe('#b267e6');
-    expect(dark.permissionRead).toBe('#6796e6');
-    expect(dark.permissionWrite).toBe('#cd9731');
-    expect(dark.permissionExecute).toBe('#f44747');
-    expect(dark.permissionDash).toBe('#a6e22e');
-    expect(dark.command).toBe('#66d9ef');
-    expect(dark.option).toBe('#fd971f');
-    expect(dark.number).toBe('#ae81ff');
-    expect(dark.string).toBe('#e6db74');
-    expect(dark.muted).toBe('#75715e');
+    expect(dark.foreground).toBe('#ffffff');
+    expect(dark.permission).toBe('#c77ff0');
+    expect(dark.permissionRead).toBe('#82afff');
+    expect(dark.permissionWrite).toBe('#e2ad45');
+    expect(dark.permissionExecute).toBe('#ff6565');
+    expect(dark.permissionDash).toBe('#b8ef62');
+    expect(dark.command).toBe('#7de8f5');
+    expect(dark.option).toBe('#ffab61');
+    expect(dark.number).toBe('#c29bff');
+    expect(dark.string).toBe('#f4e78c');
+    expect(dark.muted).toBe('#aaa58f');
     // Graphite must not apply the vivid contrast override to classic colors.
-    expect(defaultPalette('graphite', 'classic').currentTimestamp).toBe('#f92672');
+    expect(defaultPalette('graphite', 'classic').currentTimestamp).toBe('#ff5f91');
     const light = defaultPalette('daylight', 'classic');
     expect(light.background).toBe('#ffffff');
     expect(light.foreground).toBe('#333333');
@@ -134,15 +135,15 @@ describe('custom appearance', () => {
     expect(light.command).toBe('#1e90ff');
     expect(light.fileDirectory).toBe('#ff8c00');
     expect(terminalTheme('midnight', 'classic')).toMatchObject({
-      background: '#000000', foreground: '#f8f8f2',
-      black: '#333333', red: '#c4265e', green: '#86b42b', yellow: '#d0a500', blue: '#3465a4', magenta: '#8c6bc8', cyan: '#56adbc', white: '#e3e3dd',
-      brightBlack: '#666666', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#9e862f', brightBlue: '#819aff', brightMagenta: '#ae81ff', brightCyan: '#66d9ef', brightWhite: '#f8f8f2',
+      background: '#000000', foreground: '#ffffff',
+      black: '#8b857a', red: '#e35b80', green: '#a8d65c', yellow: '#e5bd45', blue: '#6f9ee8', magenta: '#b38ce0', cyan: '#79cbd8', white: '#f5f5f5',
+      brightBlack: '#aaa58f', brightRed: '#ff5f91', brightGreen: '#b8ef62', brightYellow: '#f4e78c', brightBlue: '#9ab6ff', brightMagenta: '#c29bff', brightCyan: '#7de8f5', brightWhite: '#ffffff',
     });
     expect(terminalTheme('daylight', 'classic')).toMatchObject({
       background: '#ffffff', foreground: '#333333',
       black: '#272822', red: '#dc322f', green: '#32cd32', yellow: '#ffd700', blue: '#3465a4', magenta: '#d33682', cyan: '#3a96dd', white: '#d3d3d3',
       brightBlack: '#333333', brightRed: '#ff7882', brightGreen: '#3cb371', brightYellow: '#d2691e', brightBlue: '#80baff', brightMagenta: '#d778ff', brightCyan: '#78ffff', brightWhite: '#708090',
     });
-    expect(load('midnight', 'classic').permission).toBe('#b267e6');
+    expect(load('midnight', 'classic').permission).toBe('#c77ff0');
   });
 });

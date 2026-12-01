@@ -38,17 +38,17 @@ const expected = {
   midnight: {
     selector: ':root, .theme-sample',
     background: '#000000', inset: '#0a0a0a', surface: '#161616', surface2: '#242424', surface3: '#323232',
-    text: '#fafafa', muted: '#f0f0f0', faint: '#dedede', sample: '#161616',
+    text: '#ffffff', muted: '#e5e5e5', faint: '#c8c8c8', sample: '#161616',
   },
   graphite: {
     selector: ':root[data-theme="graphite"], .theme-preview-graphite .theme-sample',
     background: '#050505', inset: '#0e0e0e', surface: '#191919', surface2: '#282828', surface3: '#383838',
-    text: '#fafafa', muted: '#f2f2f2', faint: '#e2e2e2', sample: '#191919',
+    text: '#ffffff', muted: '#e5e5e5', faint: '#c8c8c8', sample: '#191919',
   },
 } as const;
 
 describe('legible dark UI themes', () => {
-  it.each(Object.entries(expected))('uses black and near-black surfaces without a colored background for %s', (_theme, theme) => {
+  it.each(Object.entries(expected))('keeps black surfaces while increasing foreground clarity for %s', (_theme, theme) => {
     const values = variables(theme.selector);
     expect(values).toMatchObject({
       '--bg': theme.background,
@@ -63,7 +63,7 @@ describe('legible dark UI themes', () => {
     expect(css).toContain(`background: ${theme.sample};`);
     for (const surface of [theme.background, theme.inset, theme.surface, theme.surface2, theme.surface3]) {
       const channels = Object.values(rgb(surface));
-      expect(Math.max(...channels) - Math.min(...channels), `${surface} must stay neutral black`).toBe(0);
+      expect(Math.max(...channels) - Math.min(...channels), `${surface} must stay black`).toBe(0);
     }
   });
 
@@ -81,17 +81,16 @@ describe('legible dark UI themes', () => {
         expect(contrast(text, surface), `${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
       }
     }
-    expect(theme.text).not.toBe('#ffffff');
+    expect(theme.text).toBe('#ffffff');
   });
 
-  it('uses black terminal surfaces without altering daylight', () => {
+  it('keeps black terminal backgrounds without altering daylight', () => {
     for (const preset of ['soft', 'vivid'] as const) {
-      expect(defaultPalette('midnight', preset)).toMatchObject({ background: '#050505', foreground: '#fafafa' });
-      expect(defaultPalette('graphite', preset)).toMatchObject({ background: '#0a0a0a', foreground: '#fafafa' });
+      expect(defaultPalette('midnight', preset)).toMatchObject({ background: '#050505', foreground: '#ffffff' });
+      expect(defaultPalette('graphite', preset)).toMatchObject({ background: '#0a0a0a', foreground: '#ffffff' });
     }
-    for (const theme of ['midnight', 'graphite'] as const) {
-      expect(defaultPalette(theme, 'classic')).toMatchObject({ background: '#000000', foreground: '#f8f8f2' });
-    }
+    expect(defaultPalette('midnight', 'classic')).toMatchObject({ background: '#000000', foreground: '#ffffff' });
+    expect(defaultPalette('graphite', 'classic')).toMatchObject({ background: '#000000', foreground: '#ffffff' });
     expect(defaultPalette('daylight', 'soft')).toMatchObject({ background: '#f5f5f7', foreground: '#252529' });
   });
 
@@ -99,7 +98,7 @@ describe('legible dark UI themes', () => {
     const roles = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white',
       'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightMagenta', 'brightCyan', 'brightWhite'] as const;
     for (const theme of ['midnight', 'graphite'] as const) {
-      for (const preset of ['soft', 'vivid'] as const) {
+      for (const preset of ['soft', 'vivid', 'classic'] as const) {
         const colors = terminalTheme(theme, preset);
         for (const role of roles) {
           expect(contrast(colors[role]!, colors.background!), `${theme}/${preset}/${role}`).toBeGreaterThanOrEqual(4.5);

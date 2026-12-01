@@ -1,11 +1,11 @@
-import type { FileEntry, Profile, Protocol } from './types';
+import type { FileEntry, Profile, Protocol, Session } from './types';
 
 export const protocolInfo: Record<Protocol, { label: string; description: string; color: string }> = {
-  local: { label: '本地终端', description: '在这台 Mac 上打开全新 Shell', color: '#52dbc1' },
-  ssh: { label: 'SSH', description: '安全远程终端与 SFTP 文件传输', color: '#70a7ff' },
-  telnet: { label: 'Telnet', description: '连接交换机、路由器等网络设备', color: '#f5bc6b' },
-  serial: { label: '串口', description: '连接 USB、Console 与串口设备', color: '#c4a1ff' },
-  ftp: { label: 'FTP', description: '浏览、上传与下载远程文件', color: '#ff8fab' },
+  local: { label: '本地终端', description: '在这台 Mac 上打开全新 Shell', color: '#72e8c8' },
+  ssh: { label: 'SSH', description: '安全远程终端与 SFTP 文件传输', color: '#82b8ff' },
+  telnet: { label: 'Telnet', description: '连接交换机、路由器等网络设备', color: '#ffd18a' },
+  serial: { label: '串口', description: '连接 USB、Console 与串口设备', color: '#d4b7ff' },
+  ftp: { label: 'FTP', description: '浏览、上传与下载远程文件', color: '#ffa8bd' },
 };
 
 export function defaultPort(protocol: Protocol) {
@@ -66,4 +66,35 @@ export function displayAddress(profile: Profile) {
   if (profile.protocol === 'local') return '这台设备';
   if (profile.protocol === 'serial') return profile.serialPort || '串口设备';
   return `${profile.username ? `${profile.username}@` : ''}${profile.host || '尚未配置'}${profile.port ? `:${profile.port}` : ''}`;
+}
+
+function cleanConnectionName(name: string, host: string, username = '', inferUser = false): string {
+  const original = name.trim();
+  const marker = `-${host}`;
+  const index = original.lastIndexOf(marker);
+  if (!host || index <= 0) return original;
+  const cleaned = original.slice(0, index).trim();
+  const suffix = original.slice(index + marker.length);
+  if (!suffix || (username && suffix === `-${username}`)) return cleaned || original;
+  if (!username && inferUser && /^-[A-Za-z_][A-Za-z0-9_.-]*$/.test(suffix)) return cleaned || original;
+  return original;
+}
+
+/** Shared display-only cleanup; saved names and connection records stay intact. */
+export function profileDisplayName(profile: Pick<Profile, 'name' | 'host' | 'username'>): string {
+  return cleanConnectionName(profile.name, profile.host?.trim() || '', profile.username?.trim());
+}
+
+export function sessionDisplayName(session: Pick<Session, 'name' | 'address'>, profile?: Pick<Profile, 'name' | 'host' | 'username'>): string {
+  if (profile) return profileDisplayName(profile);
+  let authority = session.address?.trim() || '';
+  let username = '';
+  const at = authority.lastIndexOf('@');
+  if (at >= 0) { username = authority.slice(0, at); authority = authority.slice(at + 1); }
+  let host = '';
+  if (authority.startsWith('[')) {
+    const end = authority.indexOf(']');
+    if (end > 0) host = authority.slice(1, end);
+  } else host = authority.replace(/:\d+$/, '');
+  return cleanConnectionName(session.name, host, username, true);
 }
