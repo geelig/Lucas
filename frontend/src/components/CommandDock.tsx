@@ -5,8 +5,8 @@ import { uid } from '../utils';
 
 const styles = `
 .command-dock { flex: none; border-top: 1px solid var(--line); background: var(--surface); }
-.command-dock-single { display: flex; align-items: center; gap: 5px; height: 31px; padding: 0 5px; }
-.command-dock-reopen { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 25px; border: 0; border-top: 1px solid var(--line); color: var(--muted); background: var(--surface); }
+.command-dock-single { display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px; }
+.command-dock-reopen { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 32px; padding: 0 10px; border: 0; border-top: 1px solid var(--line); color: var(--muted); background: var(--surface); }
 .command-dock-reopen:hover { color: var(--text); background: var(--surface-2); }
 .command-dock-close, .command-dock-add { display: grid; flex: none; place-items: center; width: 25px; height: 25px; border: 0; color: var(--muted); background: transparent; }
 .command-dock-close { margin-left: auto; }

@@ -4,10 +4,10 @@ import { listHistory, type HistoryEntry } from '../commandHistory';
 
 const styles = `
 .resource-history { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: transparent; }
-.resource-history-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 9px 7px; }
-.resource-history-search { flex: none; display: flex; align-items: center; gap: 6px; height: 29px; padding: 0 7px; border: 1px solid var(--line, rgba(255,255,255,.07)); border-radius: 7px; color: var(--faint, #7c7c84); background: color-mix(in srgb, var(--surface, #1c1c1e) 65%, transparent); }
+.resource-history-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 9px 7px; }
+.resource-history-search { flex: none; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 7px; border: 1px solid var(--line, rgba(255,255,255,.07)); border-radius: 7px; color: var(--faint, #7c7c84); background: color-mix(in srgb, var(--surface, #1c1c1e) 65%, transparent); }
 .resource-history-search:focus-within { border-color: color-mix(in srgb, var(--resource-accent) 45%, transparent); }
-.resource-history-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; color: var(--text, #f5f5f7); background: transparent; font-size: 10px; }
+.resource-history-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; color: var(--text, #f5f5f7); background: transparent; font-size: 11px; line-height: 16px; }
 .resource-history-search input::placeholder { color: var(--faint, #7c7c84); }
 .resource-history-list { flex: 1; min-height: 0; margin-top: 5px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .resource-history-row { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 37px; padding: 4px 5px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--line, rgba(255,255,255,.07)) 65%, transparent); border-radius: 5px; color: var(--muted, #9898a0); background: transparent; text-align: left; cursor: pointer; }

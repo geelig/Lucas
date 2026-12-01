@@ -20,6 +20,7 @@ import { remainingPacketBytes } from '../terminalReplay';
 import { TerminalBufferDecorator } from '../terminalBufferDecoration';
 import { TerminalOutputFolding } from '../terminalFolding';
 import { FullScreenGuard, oscColorResponse } from '../terminalScreen';
+import { TerminalVimDecoration } from '../terminalVimDecoration';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -35,6 +36,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   const syncSize = useRef<(() => void) | undefined>(undefined);
   const searchAddon = useRef<SearchAddon | undefined>(undefined);
   const foldingRef = useRef<TerminalOutputFolding | undefined>(undefined);
+  const vimDecorationRef = useRef<TerminalVimDecoration | undefined>(undefined);
   const preferencesRef = useRef(preferences);
   preferencesRef.current = preferences;
   const [searchOpen, setSearchOpen] = useState(false);
@@ -105,14 +107,17 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     };
     syncSize.current = fitAndResize;
     const bufferDecorator = new TerminalBufferDecorator(term, () => preferencesRef.current.semanticColors, appearanceProvider);
+    const vimDecoration = new TerminalVimDecoration(term, () => preferencesRef.current.vimEnhancedColors, appearanceProvider);
     const folding = new TerminalOutputFolding(term, () => preferencesRef.current.outputFolding, appearanceProvider);
     foldingRef.current = folding;
-    const parsedDecorationDisposable = term.onWriteParsed(() => { bufferDecorator.update(); folding.update(); });
-    const renderDecorationDisposable = term.onRender(() => { bufferDecorator.update(); folding.update(); });
+    vimDecorationRef.current = vimDecoration;
+    const parsedDecorationDisposable = term.onWriteParsed(() => { bufferDecorator.update(); vimDecoration.update(); folding.update(); });
+    const renderDecorationDisposable = term.onRender(() => { bufferDecorator.update(); vimDecoration.update(); folding.update(); });
     const unsubscribeAppearance = subscribe(() => {
       if (terminal.current !== term) return;
       term.options.theme = themeFor(preferencesRef.current);
       bufferDecorator.update();
+      vimDecoration.update();
       folding.update();
     });
     fitAndResize();
@@ -198,15 +203,17 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const observer = new ResizeObserver(() => requestAnimationFrame(fitAndResize));
     observer.observe(host.current);
     return () => {
-      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); folding.dispose(); term.dispose();
+      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); vimDecoration.dispose(); folding.dispose(); term.dispose();
       ptySizes.dispose();
       foldingRef.current = undefined;
+      vimDecorationRef.current = undefined;
       syncSize.current = undefined;
       terminal.current = undefined;
     };
   }, [session.id]);
 
   useEffect(() => { foldingRef.current?.update(); }, [preferences.outputFolding]);
+  useEffect(() => { vimDecorationRef.current?.update(); }, [preferences.vimEnhancedColors]);
   useEffect(() => { syncSize.current?.(); }, [preferences.showTimestamps]);
 
   useEffect(() => {

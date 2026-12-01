@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { defaultPalette } from './appearance';
+import { defaultPalette, terminalTheme } from './appearance';
 
 const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
 
@@ -37,18 +37,18 @@ function variables(selector: string): Record<string, string> {
 const expected = {
   midnight: {
     selector: ':root, .theme-sample',
-    background: '#242428', inset: '#2a2a30', surface: '#303036', surface2: '#3a3a41', surface3: '#45454e',
-    text: '#f0f0f2', muted: '#d2d2d8', faint: '#bcbcc5', sample: '#303036',
+    background: '#000000', inset: '#0a0a0a', surface: '#161616', surface2: '#242424', surface3: '#323232',
+    text: '#fafafa', muted: '#f0f0f0', faint: '#dedede', sample: '#161616',
   },
   graphite: {
     selector: ':root[data-theme="graphite"], .theme-preview-graphite .theme-sample',
-    background: '#292a2e', inset: '#303137', surface: '#35363c', surface2: '#404248', surface3: '#4b4e56',
-    text: '#f1f1f3', muted: '#d4d5da', faint: '#c0c2ca', sample: '#35363c',
+    background: '#050505', inset: '#0e0e0e', surface: '#191919', surface2: '#282828', surface3: '#383838',
+    text: '#fafafa', muted: '#f2f2f2', faint: '#e2e2e2', sample: '#191919',
   },
 } as const;
 
 describe('legible dark UI themes', () => {
-  it.each(Object.entries(expected))('uses the elevated macOS-style gray scale for %s', (_theme, theme) => {
+  it.each(Object.entries(expected))('uses black and near-black surfaces without a colored background for %s', (_theme, theme) => {
     const values = variables(theme.selector);
     expect(values).toMatchObject({
       '--bg': theme.background,
@@ -61,6 +61,10 @@ describe('legible dark UI themes', () => {
       '--faint': theme.faint,
     });
     expect(css).toContain(`background: ${theme.sample};`);
+    for (const surface of [theme.background, theme.inset, theme.surface, theme.surface2, theme.surface3]) {
+      const channels = Object.values(rgb(surface));
+      expect(Math.max(...channels) - Math.min(...channels), `${surface} must stay neutral black`).toBe(0);
+    }
   });
 
   it.each(Object.entries(expected))('separates background and panel layers in %s', (_theme, theme) => {
@@ -80,14 +84,27 @@ describe('legible dark UI themes', () => {
     expect(theme.text).not.toBe('#ffffff');
   });
 
-  it('lifts only soft and vivid terminal surfaces, preserving classic and daylight', () => {
+  it('uses black terminal surfaces without altering daylight', () => {
     for (const preset of ['soft', 'vivid'] as const) {
-      expect(defaultPalette('midnight', preset)).toMatchObject({ background: '#1b1b1e', foreground: '#f0f0f2' });
-      expect(defaultPalette('graphite', preset)).toMatchObject({ background: '#202124', foreground: '#f1f1f3' });
+      expect(defaultPalette('midnight', preset)).toMatchObject({ background: '#050505', foreground: '#fafafa' });
+      expect(defaultPalette('graphite', preset)).toMatchObject({ background: '#0a0a0a', foreground: '#fafafa' });
     }
     for (const theme of ['midnight', 'graphite'] as const) {
-      expect(defaultPalette(theme, 'classic')).toMatchObject({ background: '#1c1c1c', foreground: '#f8f8f2' });
+      expect(defaultPalette(theme, 'classic')).toMatchObject({ background: '#000000', foreground: '#f8f8f2' });
     }
     expect(defaultPalette('daylight', 'soft')).toMatchObject({ background: '#f5f5f7', foreground: '#252529' });
+  });
+
+  it('keeps server ANSI colors legible on lifted soft and vivid terminal surfaces', () => {
+    const roles = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white',
+      'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightMagenta', 'brightCyan', 'brightWhite'] as const;
+    for (const theme of ['midnight', 'graphite'] as const) {
+      for (const preset of ['soft', 'vivid'] as const) {
+        const colors = terminalTheme(theme, preset);
+        for (const role of roles) {
+          expect(contrast(colors[role]!, colors.background!), `${theme}/${preset}/${role}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
   });
 });

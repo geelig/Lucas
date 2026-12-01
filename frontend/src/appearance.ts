@@ -48,15 +48,15 @@ export type AppearancePreset = 'soft' | 'vivid' | 'classic';
 export const APPEARANCE_STORAGE_KEY = 'appearance';
 
 const themeBase: Record<ThemeName, { background: string; foreground: string }> = {
-  midnight: { background: '#1b1b1e', foreground: '#f0f0f2' },
-  graphite: { background: '#202124', foreground: '#f1f1f3' },
+  midnight: { background: '#050505', foreground: '#fafafa' },
+  graphite: { background: '#0a0a0a', foreground: '#fafafa' },
   daylight: { background: '#f5f5f7', foreground: '#252529' },
 };
 
-// Verbatim reference terminal surface, kept separate from the tuned themes.
+// Reference token colors on black terminal surfaces.
 const classicBase: Record<ThemeName, { background: string; foreground: string }> = {
-  midnight: { background: '#1c1c1c', foreground: '#f8f8f2' },
-  graphite: { background: '#1c1c1c', foreground: '#f8f8f2' },
+  midnight: { background: '#000000', foreground: '#f8f8f2' },
+  graphite: { background: '#000000', foreground: '#f8f8f2' },
   daylight: { background: '#ffffff', foreground: '#333333' },
 };
 
@@ -69,17 +69,17 @@ const softDark: SemanticRoles = {
   fileDirectory: '#8fb0e8', fileArchive: '#e39aa7', fileExecutable: '#9ec49a', fileSymlink: '#8cc7cf', fileDocument: '#d6c98f', fileSource: '#d4af6e', fileMedia: '#bda4e3',
   promptUser: '#a3c98f', promptHost: '#8cc7cf', promptPath: '#d6c98f', currentTimestamp: '#e39aa7',
   command: '#a3c98f', option: '#d6c98f', error: '#e08585', warning: '#d4af6e', success: '#9ec49a', info: '#8cc7cf',
-  number: '#bda4e3', path: '#8fb0e8', url: '#8cc7cf', string: '#d6c98f', keyword: '#b78fd6', muted: '#9a9aa2',
+  number: '#bda4e3', path: '#8fb0e8', url: '#8cc7cf', string: '#d6c98f', keyword: '#b78fd6', muted: '#a0a0a8',
 };
 
 // Higher-energy alternative preset, still contrast-checked on both dark surfaces.
 const vividDark: SemanticRoles = {
-  permission: '#c76cee', permissionRead: '#63a0ee', permissionWrite: '#dda01d', permissionExecute: '#ff4149', permissionDash: '#9ee900',
+  permission: '#d783f2', permissionRead: '#63a0ee', permissionWrite: '#dda01d', permissionExecute: '#ff7480', permissionDash: '#9ee900',
   owner: '#c088ff', group: '#c088ff', size: '#c088ff', date: '#9ee900', dateDay: '#63a0ee', dateYear: '#c088ff',
-  fileDirectory: '#63a0ee', fileArchive: '#f92672', fileExecutable: '#9ee900', fileSymlink: '#66d9ef', fileDocument: '#e6db74', fileSource: '#dda01d', fileMedia: '#c088ff',
-  promptUser: '#a6e22e', promptHost: '#66d9ef', promptPath: '#e6db74', currentTimestamp: '#f92672',
-  command: '#a6e22e', option: '#e6db74', error: '#f92672', warning: '#dda01d', success: '#9ee900', info: '#66d9ef',
-  number: '#c088ff', path: '#63a0ee', url: '#66d9ef', string: '#e6db74', keyword: '#ae81ff', muted: '#888888',
+  fileDirectory: '#63a0ee', fileArchive: '#ff6f9d', fileExecutable: '#9ee900', fileSymlink: '#66d9ef', fileDocument: '#e6db74', fileSource: '#dda01d', fileMedia: '#c088ff',
+  promptUser: '#a6e22e', promptHost: '#66d9ef', promptPath: '#e6db74', currentTimestamp: '#ff6f9d',
+  command: '#a6e22e', option: '#e6db74', error: '#ff6f9d', warning: '#dda01d', success: '#9ee900', info: '#66d9ef',
+  number: '#c088ff', path: '#63a0ee', url: '#66d9ef', string: '#e6db74', keyword: '#bd96ff', muted: '#a0a0a8',
 };
 
 const softLight: SemanticRoles = {
@@ -142,12 +142,6 @@ export function defaultPalette(theme: ThemeName = 'midnight', preset: Appearance
     fileName: base.foreground,
     historyTimestamp: historyForeground[theme][preset],
   };
-  if (theme === 'graphite' && preset === 'vivid') {
-    // #f92672 only reaches 4.4:1 on graphite; lift the red family to keep it legible.
-    palette.fileArchive = '#ff4d8d';
-    palette.currentTimestamp = '#ff4d8d';
-    palette.error = '#ff4d8d';
-  }
   const frozen = Object.freeze(palette);
   paletteCache.set(key, frozen);
   return frozen;
@@ -291,12 +285,12 @@ export function apply(value: unknown = load(), target?: HTMLElement): CustomAppe
 
 const ansiDark: Record<AppearancePreset, Record<string, string>> = {
   soft: {
-    black: '#8a8a92', red: '#e08585', green: '#9ec49a', yellow: '#d4af6e', blue: '#8fb0e8', magenta: '#b78fd6', cyan: '#8cc7cf', white: '#dcdce0',
-    brightBlack: '#a0a0a8', brightRed: '#eaa3a3', brightGreen: '#b2d4ae', brightYellow: '#e0c48f', brightBlue: '#a9c2ee', brightMagenta: '#c8a8e4', brightCyan: '#a5d5db', brightWhite: '#f4f4f6',
+    black: '#a0a0a8', red: '#e08585', green: '#9ec49a', yellow: '#d4af6e', blue: '#8fb0e8', magenta: '#b78fd6', cyan: '#8cc7cf', white: '#dcdce0',
+    brightBlack: '#b0b0b8', brightRed: '#eaa3a3', brightGreen: '#b2d4ae', brightYellow: '#e0c48f', brightBlue: '#a9c2ee', brightMagenta: '#c8a8e4', brightCyan: '#a5d5db', brightWhite: '#f4f4f6',
   },
   vivid: {
-    black: '#888888', red: '#ff4149', green: '#9ee900', yellow: '#dda01d', blue: '#63a0ee', magenta: '#c76cee', cyan: '#66d9ef', white: '#e9e9ec',
-    brightBlack: '#9a9a9a', brightRed: '#ff4d8d', brightGreen: '#a6e22e', brightYellow: '#e6db74', brightBlue: '#819aff', brightMagenta: '#ae81ff', brightCyan: '#8be9fd', brightWhite: '#f8f8f2',
+    black: '#a0a0a8', red: '#ff7480', green: '#9ee900', yellow: '#dda01d', blue: '#63a0ee', magenta: '#d783f2', cyan: '#66d9ef', white: '#e9e9ec',
+    brightBlack: '#b0b0b8', brightRed: '#ff6f9d', brightGreen: '#a6e22e', brightYellow: '#e6db74', brightBlue: '#819aff', brightMagenta: '#bd96ff', brightCyan: '#8be9fd', brightWhite: '#f8f8f2',
   },
   classic: {
     black: '#333333', red: '#c4265e', green: '#86b42b', yellow: '#d0a500', blue: '#3465a4', magenta: '#8c6bc8', cyan: '#56adbc', white: '#e3e3dd',
