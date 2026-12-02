@@ -21,6 +21,7 @@ import { TerminalBufferDecorator } from '../terminalBufferDecoration';
 import { TerminalOutputFolding } from '../terminalFolding';
 import { FullScreenGuard, oscColorResponse } from '../terminalScreen';
 import { TerminalVimDecoration } from '../terminalVimDecoration';
+import { updateTerminalRowGuides } from '../terminalRowGuides';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -83,7 +84,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     if (!host.current) return;
     const term = new Terminal({
       allowProposedApi: true, cursorBlink: true, cursorStyle: 'bar', scrollback: 10000,
-      fontFamily: preferences.fontFamily, fontSize: preferences.fontSize, lineHeight: 1.55, letterSpacing: 0.4,
+      fontFamily: preferences.fontFamily, fontSize: preferences.fontSize, lineHeight: 1.55, letterSpacing: 1,
       macOptionIsMeta: true, theme: themeFor(preferences),
     });
     const appearanceProvider = () => appearanceFor(preferencesRef.current);
@@ -113,8 +114,8 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const folding = new TerminalOutputFolding(term, () => preferencesRef.current.outputFolding, appearanceProvider);
     foldingRef.current = folding;
     vimDecorationRef.current = vimDecoration;
-    const parsedDecorationDisposable = term.onWriteParsed(() => { bufferDecorator.update(); vimDecoration.update(); folding.update(); });
-    const renderDecorationDisposable = term.onRender(() => { bufferDecorator.update(); vimDecoration.update(); folding.update(); });
+    const parsedDecorationDisposable = term.onWriteParsed(() => { bufferDecorator.update(); vimDecoration.update(); folding.update(); updateTerminalRowGuides(host.current!); });
+    const renderDecorationDisposable = term.onRender(() => { bufferDecorator.update(); vimDecoration.update(); folding.update(); updateTerminalRowGuides(host.current!); });
     const unsubscribeAppearance = subscribe(() => {
       if (terminal.current !== term) return;
       term.options.theme = themeFor(preferencesRef.current);

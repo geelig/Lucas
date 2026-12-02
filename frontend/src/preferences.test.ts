@@ -56,4 +56,12 @@ describe('panel preferences', () => {
     expect(dockModules(preferences, 'right', true)).toEqual(['sessions', 'files']);
     expect(dockModules(preferences, 'right', false)).toEqual(['sessions']);
   });
+
+  it('upgrades the legacy terminal font size while preserving custom sizes', () => {
+    expect(defaultPreferences.fontSize).toBe(14);
+    localStorage.setItem('lucas.preferences', JSON.stringify({ fontSize: 13 }));
+    expect(readPreferences().fontSize).toBe(14);
+    localStorage.setItem('lucas.preferences', JSON.stringify({ fontSize: 16 }));
+    expect(readPreferences().fontSize).toBe(16);
+  });
 });
