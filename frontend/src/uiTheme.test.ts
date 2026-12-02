@@ -37,13 +37,13 @@ function variables(selector: string): Record<string, string> {
 const expected = {
   midnight: {
     selector: ':root, .theme-sample',
-    background: '#000000', inset: '#0a0a0a', surface: '#161616', surface2: '#242424', surface3: '#323232',
-    text: '#ffffff', muted: '#ececec', faint: '#d8d8d8', sample: '#161616',
+    background: '#000000', inset: '#0a0a0a', surface: '#202020', surface2: '#2e2e2e', surface3: '#3c3c3c',
+    text: '#ffffff', muted: '#f5f5f5', faint: '#e4e4e4', sample: '#202020',
   },
   graphite: {
     selector: ':root[data-theme="graphite"], .theme-preview-graphite .theme-sample',
-    background: '#050505', inset: '#0e0e0e', surface: '#191919', surface2: '#282828', surface3: '#383838',
-    text: '#ffffff', muted: '#ececec', faint: '#d8d8d8', sample: '#191919',
+    background: '#050505', inset: '#0e0e0e', surface: '#232323', surface2: '#303030', surface3: '#3c3c3c',
+    text: '#ffffff', muted: '#f5f5f5', faint: '#e4e4e4', sample: '#232323',
   },
 } as const;
 
