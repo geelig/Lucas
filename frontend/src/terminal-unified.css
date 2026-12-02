@@ -7,9 +7,6 @@
 .terminal-pane + .terminal-pane { border-left: 1px solid var(--line); }
 .terminal-host { inset: 0 8px 0 4px; }
 .terminal-host.folding { left: 14px; }
-.terminal-host:not(.alternate-screen) .xterm-rows > div.terminal-row-used { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .045); }
-.terminal-host:not(.alternate-screen) .xterm-rows > div.terminal-row-used:nth-child(even) { background-color: rgba(255, 255, 255, .012); }
-.terminal-host:not(.alternate-screen) .xterm-rows > div.terminal-row-used:has(.xterm-cursor) { background-color: color-mix(in srgb, var(--violet) 10%, transparent); box-shadow: inset 2px 0 0 var(--violet), inset 0 -1px 0 rgba(255, 255, 255, .045); }
 .pane-caption { height: 32px; padding: 0 10px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 11px; line-height: 16px; }
 .pane-caption small { font-size: 10px; line-height: 14px; }
 .left-panel-tabs { height: 31px; padding: 0; gap: 0; }

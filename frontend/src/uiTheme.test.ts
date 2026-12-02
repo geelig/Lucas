@@ -38,12 +38,12 @@ const expected = {
   midnight: {
     selector: ':root, .theme-sample',
     background: '#000000', inset: '#0a0a0a', surface: '#161616', surface2: '#242424', surface3: '#323232',
-    text: '#ffffff', muted: '#e5e5e5', faint: '#c8c8c8', sample: '#161616',
+    text: '#ffffff', muted: '#ececec', faint: '#d8d8d8', sample: '#161616',
   },
   graphite: {
     selector: ':root[data-theme="graphite"], .theme-preview-graphite .theme-sample',
     background: '#050505', inset: '#0e0e0e', surface: '#191919', surface2: '#282828', surface3: '#383838',
-    text: '#ffffff', muted: '#e5e5e5', faint: '#c8c8c8', sample: '#191919',
+    text: '#ffffff', muted: '#ececec', faint: '#d8d8d8', sample: '#191919',
   },
 } as const;
 

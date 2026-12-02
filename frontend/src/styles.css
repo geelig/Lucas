@@ -5,8 +5,8 @@
 }
 :root, .theme-sample {
   --bg: #000000; --surface: #161616; --surface-2: #242424; --surface-3: #323232; --inset: #0a0a0a;
-  --text: #ffffff; --muted: #e5e5e5; --faint: #c8c8c8;
-  --line: rgba(255, 255, 255, .20); --line-strong: rgba(255, 255, 255, .34);
+  --text: #ffffff; --muted: #ececec; --faint: #d8d8d8;
+  --line: rgba(255, 255, 255, .30); --line-strong: rgba(255, 255, 255, .45);
   --mint: #a8e6cf; --violet: #d2b4f5; --accent: #b6c8ff; --danger: #ff9dab; --warning: #f2c88f;
   --address-user: #93c7d4; --address-host: #93a9d2; --address-port: #b3a3cf;
   --on-mint: #14221e; --on-accent: #151e2a; --on-danger: #29191c;
@@ -15,7 +15,7 @@
 }
 :root[data-theme="graphite"], .theme-preview-graphite .theme-sample {
   --bg: #050505; --surface: #191919; --surface-2: #282828; --surface-3: #383838; --inset: #0e0e0e;
-  --text: #ffffff; --muted: #e5e5e5; --faint: #c8c8c8;
+  --text: #ffffff; --muted: #ececec; --faint: #d8d8d8;
   --mint: #aee6d4; --violet: #dcc0f5; --accent: #c3c8f5; --danger: #ff9dab; --warning: #f2c88f;
   --scroll-thumb: #b094ae; --hover: #594457;
 }
@@ -122,7 +122,7 @@ kbd { font-family: inherit; font-size: 10px; color: var(--muted); border: 1px so
 .workspace-status { height: 32px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; color: var(--faint); font-size: 10px; line-height: 14px; border-top: 1px solid var(--line); }.workspace-status > div { display: flex; align-items: center; gap: 12px; }.workspace-status .icon-button { width: 23px; height: 23px; }.status-recording { display: flex; gap: 5px; align-items: center; color: var(--danger); border: 0; background: none; }.status-recording i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 
 .welcome-workspace { overflow: hidden; }.welcome-scroll { flex: 1; overflow: auto; padding: 18px; }
-.welcome-hero { position: relative; min-height: 280px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; overflow: hidden; padding: 36px 42px; border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(125deg, color-mix(in srgb, var(--mint) 14%, transparent), color-mix(in srgb, var(--violet) 16%, transparent) 55%, var(--surface)); }
+.welcome-hero { position: relative; min-height: 280px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; overflow: hidden; padding: 36px 42px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
 .hero-copy { position: relative; z-index: 2; }.hero-kicker { display: flex; align-items: center; gap: 7px; color: var(--mint); font-size: 9px; letter-spacing: .12em; font-weight: 700; }.hero-copy h2 { margin: 14px 0 12px; font-size: clamp(28px, 3vw, 43px); line-height: 1.08; letter-spacing: -.05em; font-weight: 650; }.hero-copy h2 em { color: var(--mint); font-style: normal; }.hero-copy p { color: var(--muted); line-height: 1.7; }
 .button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 15px; border-radius: 10px; border: 1px solid transparent; font-weight: 600; font-size: 12px; transition: transform .15s, background .15s, border-color .15s; }.button:active:not(:disabled) { transform: translateY(1px); }.button.primary { color: var(--bg); background: var(--mint); box-shadow: 0 8px 24px color-mix(in srgb, var(--mint) 14%, transparent); }.button.primary:hover { background: color-mix(in srgb, var(--mint) 87%, white); }.button.secondary { color: var(--text); background: var(--surface-3); border-color: var(--line); }.button.secondary:hover { border-color: var(--line-strong); }.button.danger { color: var(--bg); background: var(--danger); }.hero-button { margin-top: 8px; min-height: 40px; }
 .hero-visual { position: relative; z-index: 1; transform: rotate(-2deg); }.visual-window { overflow: hidden; border: 1px solid var(--line-strong); border-radius: 15px; background: var(--inset); box-shadow: var(--shadow); }.visual-top { height: 34px; display: flex; align-items: center; gap: 5px; padding: 0 12px; border-bottom: 1px solid var(--line); }.visual-top i { width: 6px; height: 6px; border-radius: 50%; background: var(--danger); }.visual-top i:nth-child(2) { background: var(--warning); }.visual-top i:nth-child(3) { background: var(--mint); }.visual-top span { margin-left: 6px; color: var(--faint); font-size: 8px; }

@@ -40,8 +40,8 @@
 .resource-history-search { border-radius: 8px; }
 .resource-history-row { border-radius: 6px; }
 .resource-history-row:hover:not(:disabled) { background: var(--hover); }
-.panel-dock .resource-panel .resource-live { border-color: var(--line); border-radius: 10px; background: var(--surface-2); box-shadow: none; }
-.panel-dock .resource-panel .resource-metric { background: color-mix(in srgb, var(--surface-3) 55%, var(--surface-2)); }
+.panel-dock .resource-panel .resource-live { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.panel-dock .resource-panel .resource-metric { padding: 4px 2px; border-radius: 0; background: transparent; }
 .panel-menu, .context-menu { border-color: var(--line-strong); background: color-mix(in srgb, var(--surface-2) 97%, transparent); box-shadow: 0 18px 50px var(--shadow-ink); }
 .panel-menu-item { transition: background .12s ease, color .12s ease; }
 .app-status-bar { background: var(--surface); border-top-color: var(--line); }
