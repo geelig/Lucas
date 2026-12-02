@@ -70,6 +70,19 @@ function hasPartialZshMarker(data: Uint8Array, offset: number): boolean {
   return decoder.decode(data.subarray(offset)).includes('\x1b[7m');
 }
 
+/** Preserve characters echoed after zsh's padding, before its final erase. */
+function realZshInputEcho(rangeText: string): string {
+  const paddingEnd = rangeText.lastIndexOf('\r \r');
+  if (paddingEnd < 0) return '';
+  const tail = rangeText.slice(paddingEnd + 3)
+    .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '')
+    .replace(/\x1b\][^\x07]*\x07/g, '');
+  return [...tail].filter((character) => {
+    const code = character.codePointAt(0) ?? 0;
+    return code >= 32 && code !== 127;
+  }).join('');
+}
+
 /** Adds historical timestamps and a red timestamp on the active prompt. */
 export class LineTimestamp {
   private lineStart = true;
@@ -106,6 +119,7 @@ export class LineTimestamp {
       this.pendingControl = [];
     }
     const chunks: Uint8Array[] = [];
+    let zshEcho = '';
     let index = 0;
     while (index < input.length) {
       if (this.lineStart) {
@@ -124,6 +138,7 @@ export class LineTimestamp {
           // that must still reach the terminal, otherwise prompt bold leaks
           // into every later output line. Replay them, minus the marker itself.
           const rangeText = decoder.decode(input.subarray(marker.start + 5, marker.end));
+          zshEcho = realZshInputEcho(rangeText);
           for (const match of rangeText.matchAll(/\x1b\[[0-9;]*m/g)) {
             if (match[0] === '\x1b[m' || match[0] === '\x1b[0m') this.activeSgr = [];
             else {
@@ -181,6 +196,12 @@ export class LineTimestamp {
     const output = new Uint8Array(length);
     let offset = 0;
     for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.length; }
+    if (zshEcho) {
+      const echo = encoder.encode(zshEcho);
+      const withEcho = new Uint8Array(output.length + echo.length);
+      withEcho.set(output); withEcho.set(echo, output.length);
+      return withEcho;
+    }
     return output;
   }
 }

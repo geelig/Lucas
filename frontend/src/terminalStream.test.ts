@@ -77,6 +77,16 @@ describe('LineTimestamp', () => {
     expect(output.match(/lucas@bogon ~ %/g)).toHaveLength(1);
   });
 
+  it('preserves real input echoed inside the zsh padding erase sequence', () => {
+    const formatter = new LineTimestamp(() => true, () => time);
+    const first = '\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m   \r \r';
+    const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jlucas@bogon ~ % \x1b[K\x1b[?2004h';
+    formatter.apply(bytes(first));
+    const output = decode(formatter.apply(bytes('ls' + second)));
+    expect(plain(bytes(output))).toContain('lucas@bogon ~ % ls');
+    expect(output.match(/lucas@bogon ~ %/g)).toHaveLength(1);
+  });
+
   it('uses the history color for output and the current color for the active prompt', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     expect(decode(formatter.apply(bytes('plain output')))).toContain(ansiFg('historyTimestamp'));
