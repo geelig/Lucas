@@ -10,10 +10,10 @@ describe('comfortable terminal typography', () => {
     expect(view).toContain('letterSpacing: 0,');
   });
 
-  it('adds subtle row guides and a current-row band outside full-screen apps', () => {
-    expect(css).toContain('.terminal-host:not(.alternate-screen) .xterm-rows > div.terminal-row-used');
-    expect(css).toContain('box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .045)');
-    expect(css).toContain('.terminal-host:not(.alternate-screen) .xterm-rows > div.terminal-row-used:has(.xterm-cursor)');
+  it('keeps every row on one uniform black grid without stripes or cursor bands', () => {
+    expect(css).not.toContain('terminal-row-used:nth-child');
+    expect(css).not.toContain('inset 0 -1px 0');
+    expect(css).not.toContain(':has(.xterm-cursor)');
     expect(view).toContain("classList.toggle('alternate-screen', screenGuard.isActive)");
     expect(view).toContain('updateTerminalRowGuides');
   });

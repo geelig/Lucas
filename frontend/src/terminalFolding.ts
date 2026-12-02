@@ -61,6 +61,10 @@ function mutableFoldBuffer(terminal: Terminal): MutableFoldBuffer | undefined {
 
 function redrawFoldRows(terminal: Terminal) {
   if (!terminal.element) return;
+  // Folding splices real buffer rows, so the viewport must rebuild its scroll
+  // area height and scrollTop immediately; otherwise wheel scrolling stays
+  // stuck on stale bounds and history cannot be reached.
+  (terminal as unknown as { _core?: { viewport?: { syncScrollArea?: (immediate?: boolean) => void } } })._core?.viewport?.syncScrollArea?.(true);
   terminal.refresh(0, terminal.rows - 1);
 }
 
