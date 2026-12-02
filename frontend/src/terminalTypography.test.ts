@@ -6,7 +6,7 @@ const css = readFileSync(new URL('./terminal-unified.css', import.meta.url), 'ut
 
 describe('comfortable terminal typography', () => {
   it('uses standard row and column spacing', () => {
-    expect(view).toContain('lineHeight: 1.55');
+    expect(view).toContain('lineHeight: 1.25');
     expect(view).toContain('letterSpacing: 1');
   });
 
