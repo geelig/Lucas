@@ -31,6 +31,30 @@ describe('semantic terminal colors', () => {
     expect(result).toContain(fg('fileDirectory', 'test'));
   });
 
+  it('keeps the server column padding so ll columns stay aligned', () => {
+    const rows = [
+      'drwxrwxr-x   7 renew  renew       46 1月  29  2021 cloud',
+      '-rw-r--r--   1 root   root   1048576 11月  3 10:12 backup.tar.gz',
+      '-rwxr-xr-x  12 tomcat tomcat    4096 7月  16  2024 server',
+    ];
+    const stripSgr = (value: string) => value.replace(/\x1b\[[0-9;]*m/g, '');
+    const painted = rows.map((row) => stripSgr(colorizePlainLine(row)));
+    // Coloring must not move a single character: every column keeps its
+    // original cell position, exactly like the raw server output.
+    expect(painted).toEqual(rows);
+    const nameColumn = rows[0].indexOf('cloud');
+    expect(painted[1].indexOf('backup.tar.gz')).toBe(nameColumn);
+    expect(painted[2].indexOf('server')).toBe(nameColumn);
+    // Sizes stay right-aligned on the same cell column.
+    expect(painted[0].indexOf('46') + 2).toBe(painted[1].indexOf('1048576') + 7);
+  });
+
+  it('preserves padding even when the filename already carries server colors', () => {
+    const input = '\x1b[0mdrwxrwxr-x   7 renew  renew       46 1月  29  2021 \x1b[01;34mcloud\x1b[0m';
+    const result = colorizePlainLine(input).replace(/\x1b\[[0-9;]*m/g, '');
+    expect(result).toBe('drwxrwxr-x   7 renew  renew       46 1月  29  2021 cloud');
+  });
+
   it.each([
     ['drwxr-xr-x', 'projects', 'fileDirectory'],
     ['-rw-r--r--', 'backup.rar', 'fileArchive'],

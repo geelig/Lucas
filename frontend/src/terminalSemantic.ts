@@ -1,12 +1,7 @@
 const encoder = new TextEncoder();
 import { colorForRole, load, type CustomAppearance } from './appearance';
-import { colorizeSyntaxText, genericSyntaxSpans, paintSyntaxSpans } from './terminalSyntax';
+import { colorizeSyntaxText, genericSyntaxSpans, paintSyntaxSpans, type SyntaxSpan } from './terminalSyntax';
 
-const rgbColor = (hex: string, value: string) => {
-  const rgb = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
-  return `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m${value}\x1b[0m`;
-};
-const color = (value: string, role: keyof CustomAppearance, appearance: CustomAppearance) => rgbColor(colorForRole(role, appearance), value);
 const stripControls = (value: string) => value
   .replace(/\x1b\][^\x07]*(?:\x07|\x1b\\)/g, '')
   .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '')
@@ -44,11 +39,31 @@ export function permissionRole(character: string, index: number): Parameters<typ
   return 'permissionExecute';
 }
 
-function colorizePermissionBits(value: string, appearance: CustomAppearance): string {
-  return [...value].map((character, index) => {
-    const hex = colorForRole(permissionRole(character, index), appearance);
-    return rgbColor(hex, character);
-  }).join('');
+/** Field spans over the original text; server padding between columns is kept intact. */
+export function listingSpans(text: string): SyntaxSpan[] {
+  const prefix = text.match(/^(?:\[\d{2}:\d{2}:\d{2}\]\s+)?/)?.[0].length ?? 0;
+  const match = listingPattern.exec(text.slice(prefix));
+  if (!match) return [];
+  const spans: SyntaxSpan[] = [];
+  let cursor = prefix + match[1].length;
+  const permissions = match[2];
+  [...permissions].forEach((character, index) => spans.push({ start: cursor + index, end: cursor + index + 1, role: permissionRole(character, index) }));
+  cursor += permissions.length;
+  const field = (value: string, role?: SyntaxSpan['role']) => {
+    const start = text.indexOf(value, cursor);
+    if (start < 0) return;
+    if (role) spans.push({ start, end: start + value.length, role });
+    cursor = start + value.length;
+  };
+  field(match[3]);
+  field(match[4], 'owner');
+  field(match[5], 'group');
+  field(match[6], 'size');
+  field(match[7], 'date');
+  field(match[8], 'dateDay');
+  field(match[9], 'dateYear');
+  field(match[10], fileColorRole(match[2], match[10]));
+  return spans;
 }
 
 interface SgrState { fg: boolean; bg: boolean; inverse: boolean }
@@ -150,13 +165,9 @@ export function colorizePlainLine(line: string, appearance: CustomAppearance = l
 
   const listing = line.match(listingPattern);
   if (listing) {
-    const [, indent, permissions, links, owner, group, size, month, day, year, name] = listing;
-    return prefix + indent
-      + colorizePermissionBits(permissions, appearance) + ' ' + links + ' '
-      + color(owner, 'owner', appearance) + ' ' + color(group, 'group', appearance) + ' '
-      + color(size, 'size', appearance) + ' ' + color(month, 'date', appearance) + ' '
-      + color(day, 'dateDay', appearance) + ' ' + color(year, 'dateYear', appearance) + ' '
-      + color(name, fileColorRole(permissions, name), appearance) + suffix;
+    // Paint colors onto the original row so the server's column padding
+    // (right-aligned sizes, padded owner/group names) keeps every column aligned.
+    return prefix + paintSyntaxSpans(line, listingSpans(line), appearance) + suffix;
   }
 
   return prefix + colorizeSyntaxText(line, appearance) + suffix;
