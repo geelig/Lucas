@@ -94,6 +94,20 @@ describe('legible dark UI themes', () => {
     expect(defaultPalette('daylight', 'soft')).toMatchObject({ background: '#f5f5f7', foreground: '#252529' });
   });
 
+  it('uses three legible accent colors for usernames, hosts and ports', () => {
+    const colors = { '--address-user': '#93c7d4', '--address-host': '#93a9d2', '--address-port': '#b3a3cf' };
+    for (const theme of Object.values(expected)) {
+      const values = { ...variables(':root, .theme-sample'), ...variables(theme.selector) };
+      expect(values).toMatchObject(colors);
+      for (const surface of [theme.background, theme.inset, theme.surface, theme.surface2, theme.surface3]) {
+        for (const color of Object.values(colors)) expect(contrast(color, surface)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    expect(css).toContain('--address-user: #2e6a75');
+    expect(css).toContain('--address-host: #405b8c');
+    expect(css).toContain('--address-port: #6b5686');
+  });
+
   it('keeps server ANSI colors legible on lifted soft and vivid terminal surfaces', () => {
     const roles = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white',
       'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightMagenta', 'brightCyan', 'brightWhite'] as const;
