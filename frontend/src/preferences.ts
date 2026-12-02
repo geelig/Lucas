@@ -58,8 +58,9 @@ export function readPreferences(): Preferences {
       ...saved,
       sidebarOpen: saved.sidebarOpen ?? window.innerWidth > 860,
     };
-    // The short-lived 14px migration increased vertical density; horizontal
-    // spacing is handled separately by the terminal's letterSpacing option.
+    // The short-lived 14px migration increased vertical density. The terminal
+    // uses the standard cell grid; ll column alignment comes from preserving
+    // the server's own padding, not from extra letter spacing.
     if (saved.fontSize === 14) merged.fontSize = 13;
     if (saved.paletteVersion !== 3 || !['soft', 'vivid', 'classic'].includes(merged.terminalPalette)) { merged.terminalPalette = 'soft'; merged.paletteVersion = 3; }
     if (saved.panelLayoutVersion !== 2) {

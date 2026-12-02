@@ -84,7 +84,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     if (!host.current) return;
     const term = new Terminal({
       allowProposedApi: true, cursorBlink: true, cursorStyle: 'bar', scrollback: 10000,
-      fontFamily: preferences.fontFamily, fontSize: preferences.fontSize, lineHeight: 1.25, letterSpacing: 3,
+      fontFamily: preferences.fontFamily, fontSize: preferences.fontSize, lineHeight: 1, letterSpacing: 0,
       macOptionIsMeta: true, theme: themeFor(preferences),
     });
     const appearanceProvider = () => appearanceFor(preferencesRef.current);

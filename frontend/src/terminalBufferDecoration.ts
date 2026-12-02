@@ -1,38 +1,11 @@
 import type { CustomAppearance } from './appearance';
 import { colorForRole, load } from './appearance';
-import { fileColorRole, listingPattern, permissionRole } from './terminalSemantic';
+import { listingSpans } from './terminalSemantic';
 import { genericSyntaxSpans, shellPrompt } from './terminalSyntax';
 import type { IBuffer, IBufferLine, IDecoration, Terminal } from '@xterm/xterm';
 
-type Role = keyof CustomAppearance;
-export interface ListingSpan { start: number; end: number; role: Role }
+export { listingSpans };
 interface LineEntry { text: string; currentPrompt: boolean; decorations: IDecoration[] }
-
-export function listingSpans(text: string): ListingSpan[] {
-  const prefix = text.match(/^(?:\[\d{2}:\d{2}:\d{2}\]\s+)?/)?.[0].length ?? 0;
-  const match = listingPattern.exec(text.slice(prefix));
-  if (!match) return [];
-  const spans: ListingSpan[] = [];
-  let cursor = prefix + match[1].length;
-  const permissions = match[2];
-  [...permissions].forEach((character, index) => spans.push({ start: cursor + index, end: cursor + index + 1, role: permissionRole(character, index) }));
-  cursor += permissions.length;
-  const field = (value: string, role?: Role) => {
-    const start = text.indexOf(value, cursor);
-    if (start < 0) return;
-    if (role) spans.push({ start, end: start + value.length, role });
-    cursor = start + value.length;
-  };
-  field(match[3]);
-  field(match[4], 'owner');
-  field(match[5], 'group');
-  field(match[6], 'size');
-  field(match[7], 'date');
-  field(match[8], 'dateDay');
-  field(match[9], 'dateYear');
-  field(match[10], fileColorRole(match[2], match[10]));
-  return spans;
-}
 
 function cellColumn(line: IBufferLine, text: string, index: number): number {
   let column = 0;
