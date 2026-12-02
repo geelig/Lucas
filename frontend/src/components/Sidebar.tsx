@@ -130,6 +130,7 @@ export function Sidebar(props: Props) {
     return <div className="group-block" key={group.id}>
       <div
         className={`group-row ${dragOver === group.id ? 'drag-over' : ''}`}
+        style={{ paddingLeft: `${depth * 12}px` }}
         onContextMenu={(event) => showMenu(event, 'group', group.id)}
         onDragOver={(event) => { event.preventDefault(); setDragOver(group.id); }}
         onDragLeave={() => setDragOver('')}
