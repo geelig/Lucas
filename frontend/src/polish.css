@@ -5,8 +5,8 @@
 .panel-dock-tabs .panel-dock-tab-scroll > button:hover { color: var(--text); background: var(--hover); }
 .panel-dock-tabs .panel-dock-tab-scroll > button.active,
 .terminal-unified .left-panel-tabs button.active { color: var(--text); background: var(--surface-3); box-shadow: inset 0 -2px var(--accent); }
-.left-panel-settings { transition: color .16s ease, background .16s ease, transform .16s ease; }
-.left-panel-settings:hover { color: var(--text); transform: rotate(12deg); }
+.left-panel-settings { transition: color .16s ease, background .16s ease; }
+.left-panel-settings:hover { color: var(--text); }
 .sidebar .search-box { height: 32px; margin: 0 8px 8px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--inset); }
 .sidebar .search-box:focus-within { border-color: var(--accent); background: var(--surface-2); }
 .sidebar .group-row, .sidebar .profile-row { margin: 1px 4px; border-radius: 6px; }
@@ -18,7 +18,7 @@
 .sidebar .profile-copy strong { max-width: 100%; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; }
 .sidebar .profile-copy small { max-width: 100%; font-family: var(--font-mono, ui-monospace, monospace); font-size: 10px; line-height: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sidebar .profile-copy .live-dot, .sidebar .profile-open > .live-dot { flex: none; }
-.sidebar .system-icon, .recent-card .system-icon, .resource-card .system-icon { filter: brightness(1.18) saturate(1.25); }
+.sidebar .system-icon, .recent-card .system-icon, .resource-card .system-icon { filter: brightness(1.08) saturate(1.12); }
 .sidebar .finder-folder { filter: none; }
 .connection-address .address-user { color: var(--address-user); }
 .connection-address .address-host { color: var(--address-host); }
@@ -33,20 +33,20 @@
 .work-tab { transition: background .16s ease, color .16s ease; }
 .work-tab:hover { background: var(--hover); }
 .work-tab.active { background: var(--surface-3); }
-.work-tab.active::after { background: linear-gradient(90deg, var(--mint), var(--accent)); }
+.work-tab.active::after { background: var(--accent); }
 .workspace-actions .icon-button, .pane-caption .icon-button { border-radius: 7px; transition: color .15s ease, background .15s ease; }
 .workspace-actions .icon-button:hover:not(:disabled), .pane-caption .icon-button:hover:not(:disabled) { color: var(--text); background: var(--hover); }
 .pane-caption { background: var(--surface); border-bottom-color: var(--line); }
 .resource-history-search { border-radius: 8px; }
 .resource-history-row { border-radius: 6px; }
 .resource-history-row:hover:not(:disabled) { background: var(--hover); }
-.panel-dock .resource-panel .resource-live { border-color: var(--line); border-radius: 10px; background: var(--surface-2); box-shadow: 0 4px 16px var(--soft-shadow-ink); }
+.panel-dock .resource-panel .resource-live { border-color: var(--line); border-radius: 10px; background: var(--surface-2); box-shadow: none; }
 .panel-dock .resource-panel .resource-metric { background: color-mix(in srgb, var(--surface-3) 55%, var(--surface-2)); }
 .panel-menu, .context-menu { border-color: var(--line-strong); background: color-mix(in srgb, var(--surface-2) 97%, transparent); box-shadow: 0 18px 50px var(--shadow-ink); }
 .panel-menu-item { transition: background .12s ease, color .12s ease; }
 .app-status-bar { background: var(--surface); border-top-color: var(--line); }
-.status-settings-button { transition: transform .16s ease, background .16s ease; }
-.status-settings-button:hover { transform: translateY(-1px); background: var(--hover); }
+.status-settings-button { transition: background .16s ease; }
+.status-settings-button:hover { background: var(--hover); }
 .modal { box-shadow: 0 28px 90px var(--shadow-ink); }
 .field input, .field select, .field textarea { transition: border-color .15s ease, background .15s ease, box-shadow .15s ease; }
 .field input:focus, .field select:focus, .field textarea:focus { box-shadow: 0 0 0 3px var(--focus-halo); }

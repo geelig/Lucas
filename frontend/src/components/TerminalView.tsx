@@ -83,7 +83,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     if (!host.current) return;
     const term = new Terminal({
       allowProposedApi: true, cursorBlink: true, cursorStyle: 'bar', scrollback: 10000,
-      fontFamily: preferences.fontFamily, fontSize: preferences.fontSize, lineHeight: 1.25,
+      fontFamily: preferences.fontFamily, fontSize: preferences.fontSize, lineHeight: 1.55, letterSpacing: 0.4,
       macOptionIsMeta: true, theme: themeFor(preferences),
     });
     const appearanceProvider = () => appearanceFor(preferencesRef.current);
@@ -154,6 +154,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       if (preferencesRef.current.zmodemEnabled && zmodem.consume(bytes)) return;
       // Alternate-screen output (vim/top/less) must reach xterm byte-for-byte.
       for (const chunk of screenGuard.route(bytes)) term.write(chunk);
+      host.current?.classList.toggle('alternate-screen', screenGuard.isActive);
       if (alternateActive !== screenGuard.isActive) {
         alternateActive = screenGuard.isActive;
         syncPtySize();

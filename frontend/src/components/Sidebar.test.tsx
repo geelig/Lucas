@@ -55,9 +55,9 @@ describe('clean session list', () => {
     expect(html).toContain('双击连接 备份服务器-192.168.30.35-renew');
   });
 
-  it('uses identical inline alignment for grouped and ungrouped rows', () => {
-    const groups: Group[] = [{ id: 'g1', name: 'IMC', order: 0 }];
-    const profiles = [{ ...profile, id: 'child', groupId: 'g1' }, { ...profile, id: 'root', groupId: '' }];
+  it('keeps session rows aligned while indenting nested folders', () => {
+    const groups: Group[] = [{ id: 'g1', name: 'IMC', order: 0 }, { id: 'g2', name: 'Nested', parentId: 'g1', order: 0 }];
+    const profiles = [{ ...profile, id: 'child', groupId: 'g2' }, { ...profile, id: 'root', groupId: '' }];
     const html = renderToStaticMarkup(<Sidebar
       profiles={profiles} groups={groups} sessions={[]} collapseGroups={false}
       onOpen={() => undefined} onNew={() => undefined} onEdit={() => undefined}
@@ -65,7 +65,8 @@ describe('clean session list', () => {
       onGroupNew={() => undefined} onGroupEdit={() => undefined} onGroupDelete={() => undefined}
       onGroupMove={() => undefined} systemIcons={false} onDetectGroupOS={() => undefined} detectingGroup={false}
     />);
-    expect(html).not.toMatch(/class="(?:profile-row|group-row)[^"]*" style="padding-left:/);
+    expect(html).not.toMatch(/class="profile-row[^"]*" style="padding-left:/);
+    expect(html).toContain('class="group-row " style="padding-left:12px"');
     expect(html).toContain('<small>1</small>');
     expect(html).not.toContain('1 项');
   });
