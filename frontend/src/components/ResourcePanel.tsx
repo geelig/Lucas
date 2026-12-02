@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Activity, ArrowDown, ArrowUp, Clock3, Disc3, Folder, Link2, Radio, RefreshCw, X } from 'lucide-react';
 import type { Protocol, Session, SessionState } from '../types';
 import { sessionDisplayName } from '../utils';
+import { ConnectionAddress } from './ConnectionAddress';
 import { SystemIcon } from './SystemIcon';
 import { HorizontalScrollbar } from './HorizontalScrollbar';
 import { ResourceHistory } from './ResourceHistory';
@@ -301,7 +302,7 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, met
                     <span className="resource-system" style={cardStyle}><SystemIcon os={system} protocol={session.protocol} size={16} /></span>
                     <div className="resource-card-identity">
                       <div className="resource-card-title"><strong title={session.name}>{sessionDisplayName(session)}</strong><span className="resource-protocol">{protocolLabels[session.protocol]}</span></div>
-                      <span className="resource-address" title={address}>{address}</span>
+                      <ConnectionAddress address={address} className="resource-address" />
                     </div>
                   </div>
                   <div className="resource-meta">

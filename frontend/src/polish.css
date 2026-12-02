@@ -20,6 +20,9 @@
 .sidebar .profile-copy .live-dot, .sidebar .profile-open > .live-dot { flex: none; }
 .sidebar .system-icon, .recent-card .system-icon, .resource-card .system-icon { filter: brightness(1.18) saturate(1.25); }
 .sidebar .finder-folder { filter: none; }
+.connection-address .address-user { color: var(--address-user); }
+.connection-address .address-host { color: var(--address-host); }
+.connection-address .address-port { color: var(--address-port); }
 .sidebar .profile-row { padding-left: 8px; }
 .sidebar .group-row { padding-left: 0; }
 .sidebar .group-content { margin-left: 0; border-left: 0; }
