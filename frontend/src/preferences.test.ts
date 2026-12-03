@@ -65,16 +65,23 @@ describe('panel preferences', () => {
     expect(readPreferences().fontSize).toBe(16);
   });
 
-  it('relaxes the old default line height once and preserves explicit picks', () => {
-    expect(defaultPreferences.terminalLineHeight).toBe(1.25);
-    expect(readPreferences().terminalLineHeight).toBe(1.25);
-    localStorage.setItem('lucas.preferences', JSON.stringify({ terminalLineHeight: 1.15 }));
-    expect(readPreferences()).toMatchObject({ spacingVersion: 1, terminalLineHeight: 1.25 });
-    localStorage.setItem('lucas.preferences', JSON.stringify({ spacingVersion: 1, terminalLineHeight: 1.15 }));
-    expect(readPreferences().terminalLineHeight).toBe(1.15);
-    localStorage.setItem('lucas.preferences', JSON.stringify({ spacingVersion: 1, terminalLineHeight: 1.3 }));
+  it('relaxes the old default spacing on both axes once and preserves explicit picks', () => {
+    expect(defaultPreferences.terminalLineHeight).toBe(1.3);
+    expect(defaultPreferences.terminalLetterSpacing).toBe(0.5);
     expect(readPreferences().terminalLineHeight).toBe(1.3);
-    localStorage.setItem('lucas.preferences', JSON.stringify({ spacingVersion: 1, terminalLineHeight: 2 }));
-    expect(readPreferences().terminalLineHeight).toBe(1.25);
+    expect(readPreferences().terminalLetterSpacing).toBe(0.5);
+    localStorage.setItem('lucas.preferences', JSON.stringify({ terminalLineHeight: 1.15 }));
+    expect(readPreferences()).toMatchObject({ spacingVersion: 2, terminalLineHeight: 1.3, terminalLetterSpacing: 0.5 });
+    localStorage.setItem('lucas.preferences', JSON.stringify({ spacingVersion: 1, terminalLineHeight: 1.25 }));
+    expect(readPreferences()).toMatchObject({ spacingVersion: 2, terminalLineHeight: 1.3, terminalLetterSpacing: 0.5 });
+    localStorage.setItem('lucas.preferences', JSON.stringify({ spacingVersion: 2, terminalLineHeight: 1.15, terminalLetterSpacing: 0 }));
+    expect(readPreferences().terminalLineHeight).toBe(1.15);
+    expect(readPreferences().terminalLetterSpacing).toBe(0);
+    localStorage.setItem('lucas.preferences', JSON.stringify({ spacingVersion: 2, terminalLineHeight: 1.3, terminalLetterSpacing: 1 }));
+    expect(readPreferences().terminalLineHeight).toBe(1.3);
+    expect(readPreferences().terminalLetterSpacing).toBe(1);
+    localStorage.setItem('lucas.preferences', JSON.stringify({ spacingVersion: 2, terminalLineHeight: 2, terminalLetterSpacing: 3 }));
+    expect(readPreferences().terminalLineHeight).toBe(1.3);
+    expect(readPreferences().terminalLetterSpacing).toBe(0.5);
   });
 });

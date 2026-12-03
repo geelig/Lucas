@@ -129,7 +129,8 @@ export function SettingsDialog({
 
         {category === 'terminal' && <SettingsSection icon={Command} title="终端与操作" detail="配色、时间戳和鼠标行为均可独立调整。">
           <label className="field palette-field"><span>终端配色</span><select value={preferences.terminalPalette} onChange={(event) => set('terminalPalette', event.target.value as Preferences['terminalPalette'])}><option value="soft">柔和（默认）</option><option value="vivid">鲜明</option><option value="classic">经典</option></select></label>
-          <label className="field"><span>终端行距</span><select aria-label="终端行距" value={preferences.terminalLineHeight} onChange={(event) => set('terminalLineHeight', Number(event.target.value))}><option value={1}>紧凑</option><option value={1.15}>标准</option><option value={1.25}>舒适（默认）</option><option value={1.3}>宽松</option></select></label>
+          <label className="field"><span>终端行距</span><select aria-label="终端行距" value={preferences.terminalLineHeight} onChange={(event) => set('terminalLineHeight', Number(event.target.value))}><option value={1}>紧凑</option><option value={1.15}>标准</option><option value={1.25}>舒适</option><option value={1.3}>宽松（默认）</option></select></label>
+          <label className="field"><span>终端字距</span><select aria-label="终端字距" value={preferences.terminalLetterSpacing} onChange={(event) => set('terminalLetterSpacing', Number(event.target.value))}><option value={0}>紧凑</option><option value={0.5}>舒适（默认）</option><option value={1}>宽松</option></select></label>
           <div className="preference-list">
             <PreferenceToggle label="语义着色" detail="为未着色的权限、用户、目录和文件输出补充颜色。" value={preferences.semanticColors} onChange={(value) => set('semanticColors', value)} />
             <PreferenceToggle label="清屏保留回滚历史" detail="执行 clear 后仍可向上滚动查看之前的输出；关闭则按标准行为清除历史。" value={preferences.preserveScrollback} onChange={(value) => set('preserveScrollback', value)} />

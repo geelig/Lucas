@@ -141,6 +141,7 @@ export interface Preferences {
   compactBlankLines: boolean;
   preserveScrollback: boolean;
   terminalLineHeight: number;
+  terminalLetterSpacing: number;
 }
 
 export interface SavedCommand {

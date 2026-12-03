@@ -39,7 +39,7 @@ export const defaultPreferences: Preferences = {
   defaultUsername: '',
   paletteVersion: 3,
   panelLayoutVersion: 2,
-  spacingVersion: 1,
+  spacingVersion: 2,
   sidebarWidth: 220,
   fileWidth: 240,
   resourceWidth: 300,
@@ -54,7 +54,8 @@ export const defaultPreferences: Preferences = {
   vimEnhancedColors: true,
   compactBlankLines: true,
   preserveScrollback: true,
-  terminalLineHeight: 1.25,
+  terminalLineHeight: 1.3,
+  terminalLetterSpacing: 0.5,
 };
 
 export function readPreferences(): Preferences {
@@ -65,9 +66,9 @@ export function readPreferences(): Preferences {
       ...saved,
       sidebarOpen: saved.sidebarOpen ?? window.innerWidth > 860,
     };
-    // The short-lived 14px migration increased vertical density. The terminal
-    // uses the standard cell grid; ll column alignment comes from preserving
-    // the server's own padding, not from extra letter spacing.
+    // The short-lived 14px migration increased vertical density. ll column
+    // alignment comes from preserving the server's own padding; uniform
+    // letter spacing widens every cell equally, so the grid stays exact.
     if (saved.fontSize === 14) merged.fontSize = 13;
     if (saved.paletteVersion !== 3 || !['soft', 'vivid', 'classic'].includes(merged.terminalPalette)) { merged.terminalPalette = 'soft'; merged.paletteVersion = 3; }
     if (saved.panelLayoutVersion !== 2) {
@@ -77,13 +78,16 @@ export function readPreferences(): Preferences {
     }
     merged.sidebarWidth = Math.max(220, merged.sidebarWidth || 220);
     merged.resourceWidth = Math.max(300, merged.resourceWidth || 300);
-    if (saved.spacingVersion !== 1) {
-      // The old 1.15 default felt cramped; move it to the relaxed 1.25 tier
-      // once. Explicit picks made after this migration are preserved.
-      if (merged.terminalLineHeight === 1.15) merged.terminalLineHeight = 1.25;
-      merged.spacingVersion = 1;
+    if (saved.spacingVersion !== 2) {
+      // The 1.15/1.25 line-height tiers with zero letter spacing still felt
+      // cramped on both axes. Relax both once; explicit picks made after
+      // this migration are preserved.
+      if (merged.terminalLineHeight === 1.15 || merged.terminalLineHeight === 1.25) merged.terminalLineHeight = 1.3;
+      merged.terminalLetterSpacing = 0.5;
+      merged.spacingVersion = 2;
     }
-    if (![1, 1.15, 1.25, 1.3].includes(merged.terminalLineHeight)) merged.terminalLineHeight = 1.25;
+    if (![1, 1.15, 1.25, 1.3].includes(merged.terminalLineHeight)) merged.terminalLineHeight = 1.3;
+    if (![0, 0.5, 1].includes(merged.terminalLetterSpacing)) merged.terminalLetterSpacing = 0.5;
     return merged;
   } catch {
     return { ...defaultPreferences, sidebarOpen: window.innerWidth > 860 };
