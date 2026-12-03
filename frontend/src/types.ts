@@ -135,6 +135,8 @@ export interface Preferences {
   outputFolding: boolean;
   vimEnhancedColors: boolean;
   compactBlankLines: boolean;
+  preserveScrollback: boolean;
+  terminalLineHeight: number;
 }
 
 export interface SavedCommand {

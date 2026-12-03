@@ -13,7 +13,7 @@
 .file-table-heading > * { min-width: 0; text-align: left; white-space: nowrap; }
 .file-table-heading button { height: 100%; padding: 0; border: 0; color: inherit; background: transparent; font: inherit; }
 .file-table-heading button:hover { color: var(--text); }
-.file-table .file-row { min-height: 32px; margin: 0; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 0; color: var(--muted); font-size: 12px; }
+.file-table .file-row { min-height: 36px; margin: 0; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 0; color: var(--muted); font-size: 12px; }
 .file-table .file-row:hover { background: var(--hover); }
 .file-table .file-row.selected { background: var(--selected); }
 .file-table .file-row:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }

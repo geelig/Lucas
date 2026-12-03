@@ -23,6 +23,7 @@ import { FullScreenGuard, oscColorResponse } from '../terminalScreen';
 import { TerminalVimDecoration } from '../terminalVimDecoration';
 import { updateTerminalRowGuides } from '../terminalRowGuides';
 import { BlankLineCompactor } from '../terminalBlankLines';
+import { installScrollbackPreserver } from '../terminalScrollback';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -85,7 +86,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     if (!host.current) return;
     const term = new Terminal({
       allowProposedApi: true, cursorBlink: true, cursorStyle: 'bar', scrollback: 10000,
-      fontFamily: preferences.fontFamily, fontSize: preferences.fontSize, lineHeight: 1, letterSpacing: 0,
+      fontFamily: preferences.fontFamily, fontSize: preferences.fontSize, lineHeight: preferences.terminalLineHeight, letterSpacing: 0,
       macOptionIsMeta: true, theme: themeFor(preferences),
     });
     const appearanceProvider = () => appearanceFor(preferencesRef.current);
@@ -94,6 +95,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const fit = new FitAddon();
     const search = new SearchAddon();
     term.loadAddon(fit); term.loadAddon(search); term.open(host.current);
+    const scrollbackPreserver = installScrollbackPreserver(term, () => preferencesRef.current.preserveScrollback);
     terminal.current = term; fitAddon.current = fit; searchAddon.current = search;
     let alternateActive = false;
     const ptySizes = new TerminalPtySizeSync((columns, rows) => backend.resize(session.id, columns, rows));
@@ -205,7 +207,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const observer = new ResizeObserver(() => requestAnimationFrame(fitAndResize));
     observer.observe(host.current);
     return () => {
-      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); vimDecoration.dispose(); folding.dispose(); term.dispose();
+      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); vimDecoration.dispose(); folding.dispose(); scrollbackPreserver.dispose(); term.dispose();
       ptySizes.dispose();
       foldingRef.current = undefined;
       vimDecorationRef.current = undefined;
@@ -222,9 +224,10 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     if (!terminal.current) return;
     terminal.current.options.fontFamily = preferences.fontFamily;
     terminal.current.options.fontSize = preferences.fontSize;
+    terminal.current.options.lineHeight = preferences.terminalLineHeight;
     terminal.current.options.theme = themeFor(preferences);
     requestAnimationFrame(() => syncSize.current?.());
-  }, [preferences.fontFamily, preferences.fontSize, preferences.theme, preferences.terminalPalette]);
+  }, [preferences.fontFamily, preferences.fontSize, preferences.terminalLineHeight, preferences.theme, preferences.terminalPalette]);
   useEffect(() => { if (active) requestAnimationFrame(() => { syncSize.current?.(); terminal.current?.focus(); }); }, [active]);
 
   useEffect(() => {

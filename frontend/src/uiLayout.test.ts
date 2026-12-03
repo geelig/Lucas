@@ -33,7 +33,7 @@ describe('aligned workbench rhythm', () => {
     expect(block(files, '.file-toolbar')).toContain('height: 32px');
     expect(block(files, '.file-panel .path-bar')).toContain('height: 32px');
     expect(block(files, '.file-panel .breadcrumbs')).toContain('height: 32px');
-    expect(block(files, '.file-table .file-row')).toContain('min-height: 32px');
+    expect(block(files, '.file-table .file-row')).toContain('min-height: 36px');
     expect(block(polish, '.sidebar .search-box')).toContain('height: 32px');
     expect(block(polish, '.sidebar .search-box')).toContain('margin: 0 8px 8px');
     expect(block(reference, '.panel-dock .resource-panel .resource-filter')).toContain('height: 32px');
@@ -64,5 +64,13 @@ describe('aligned workbench rhythm', () => {
     expect(block(polish, '.sidebar .group-content')).toContain('border-left: 0');
     expect(block(polish, '.sidebar .group-toggle')).toContain('width: 14px');
     expect(block(polish, '.sidebar .group-name')).toContain('gap: 8px');
+  });
+
+  it('gives tree rows and content a relaxed but uniform rhythm', () => {
+    const flat = read('./flat-workbench.css');
+    expect(flat).toMatch(/\.sidebar \.group-row, \.sidebar \.profile-row \{[^}]*min-height: 38px/);
+    expect(flat).toMatch(/\.resource-history-row \{[^}]*min-height: 40px/);
+    expect(block(flat, '.preference-row')).toContain('padding: 12px 0');
+    expect(block(polish, '.sidebar .profile-row')).toContain('min-height: 38px');
   });
 });

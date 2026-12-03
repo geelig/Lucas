@@ -5,8 +5,8 @@ const view = readFileSync(new URL('./components/TerminalView.tsx', import.meta.u
 const css = readFileSync(new URL('./terminal-unified.css', import.meta.url), 'utf8');
 
 describe('comfortable terminal typography', () => {
-  it('uses the standard cell grid without extra row or column spacing', () => {
-    expect(view).toContain('lineHeight: 1,');
+  it('uses a configurable line height while columns keep the exact cell grid', () => {
+    expect(view).toContain('lineHeight: preferences.terminalLineHeight,');
     expect(view).toContain('letterSpacing: 0,');
   });
 
