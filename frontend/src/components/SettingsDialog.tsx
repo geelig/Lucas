@@ -129,8 +129,10 @@ export function SettingsDialog({
 
         {category === 'terminal' && <SettingsSection icon={Command} title="终端与操作" detail="配色、时间戳和鼠标行为均可独立调整。">
           <label className="field palette-field"><span>终端配色</span><select value={preferences.terminalPalette} onChange={(event) => set('terminalPalette', event.target.value as Preferences['terminalPalette'])}><option value="soft">柔和（默认）</option><option value="vivid">鲜明</option><option value="classic">经典</option></select></label>
+          <label className="field"><span>终端行距</span><select aria-label="终端行距" value={preferences.terminalLineHeight} onChange={(event) => set('terminalLineHeight', Number(event.target.value))}><option value={1}>紧凑</option><option value={1.15}>舒适（默认）</option><option value={1.3}>宽松</option></select></label>
           <div className="preference-list">
             <PreferenceToggle label="语义着色" detail="为未着色的权限、用户、目录和文件输出补充颜色。" value={preferences.semanticColors} onChange={(value) => set('semanticColors', value)} />
+            <PreferenceToggle label="清屏保留回滚历史" detail="执行 clear 后仍可向上滚动查看之前的输出；关闭则按标准行为清除历史。" value={preferences.preserveScrollback} onChange={(value) => set('preserveScrollback', value)} />
             <PreferenceToggle label="Vim 增强着色" detail="本地会话没有 .vimrc 时自动开启 Vim 语法高亮，并回应 Vim 的终端背景色查询；已有 .vimrc 时保持原配置。" value={preferences.vimEnhancedColors} onChange={(value) => set('vimEnhancedColors', value)} />
             <PreferenceToggle label="命令输出折叠" detail="在提示符左侧显示 −/+，点击折叠或展开该命令的输出。" value={preferences.outputFolding} onChange={(value) => set('outputFolding', value)} />
             <PreferenceToggle label="显示行时间戳" detail="在每个新终端行前显示本地时间。" value={preferences.showTimestamps} onChange={(value) => set('showTimestamps', value)} />

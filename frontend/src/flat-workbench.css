@@ -42,6 +42,20 @@ input, select, textarea { border-radius: 3px; }
 .fingerprint { border-radius: 3px; }
 .form-error { border-radius: 3px; }
 
+/* Relaxed rhythm: same flat chrome, slightly taller rows and breathing room. */
+.sidebar .group-row, .sidebar .profile-row { min-height: 38px; }
+.sidebar .profile-row { padding-left: 10px; }
+.sidebar .connection-tree { padding: 2px 0 12px; }
+.file-table .file-row { min-height: 36px; }
+.file-row, .file-row:hover, .file-row.selected { padding: 8px 10px; }
+.file-name > span:nth-child(2) { gap: 3px; }
+.panel-dock .resource-panel .resource-card-focus { padding: 8px 25px 8px 9px; }
+.panel-dock .resource-panel .resource-live { padding: 2px 9px 10px; }
+.panel-dock .resource-panel .resource-metric { padding: 5px 2px; }
+.resource-history-row { min-height: 40px; padding: 5px 5px; }
+.preference-row { padding: 12px 0; }
+.work-tab { gap: 8px; }
+
 /* Command dock chips stay compact and square. */
 .command-dock .command-chip { border-radius: 2px; }
 .command-dock .command-dock-action { border-radius: 2px; }

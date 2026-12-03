@@ -49,6 +49,8 @@ export const defaultPreferences: Preferences = {
   outputFolding: true,
   vimEnhancedColors: true,
   compactBlankLines: true,
+  preserveScrollback: true,
+  terminalLineHeight: 1.15,
 };
 
 export function readPreferences(): Preferences {
@@ -71,6 +73,7 @@ export function readPreferences(): Preferences {
     }
     merged.sidebarWidth = Math.max(220, merged.sidebarWidth || 220);
     merged.resourceWidth = Math.max(300, merged.resourceWidth || 300);
+    if (![1, 1.15, 1.3].includes(merged.terminalLineHeight)) merged.terminalLineHeight = 1.15;
     return merged;
   } catch {
     return { ...defaultPreferences, sidebarOpen: window.innerWidth > 860 };
