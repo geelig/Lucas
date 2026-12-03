@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, History, Rows3 } from 'lucide-react';
 import { backend, normalizeGroup, normalizeProfile, onCwd, onPrompt, onSessionState, onTransfer } from './backend';
 import type { Group, Preferences, Profile, PromptRequest, Protocol, SavedCommand, Session, Snapshot, Transfer, WorkTab } from './types';
-import { defaultPort, uid } from './utils';
+import { defaultPort, sessionDisplayName, uid } from './utils';
 import { dockModules, readPreferences, type PanelModule, type PanelSide } from './preferences';
 import { Sidebar } from './components/Sidebar';
 import { Workspace } from './components/Workspace';
+import { ConnectionAddress } from './components/ConnectionAddress';
 import { FilePanel } from './components/FilePanel';
 import { ProfileDialog } from './components/ProfileDialog';
 import { SettingsDialog } from './components/SettingsDialog';
@@ -689,7 +690,7 @@ export default function App() {
           }}
           onCloseSession={closeSession}
           savedCommands={savedCommands}
-          onSavedChange={setSavedCommands}
+          onSavedCommandsChange={setSavedCommands}
           onSendCommand={sendActiveCommand}
           onPreferencesChange={setPreferences}
           />
@@ -704,7 +705,7 @@ export default function App() {
         </div>}
       </div>
     </div>
-    <footer className="workspace-status app-status-bar"><div><button className="status-settings-button" aria-label="打开设置" title="设置" onClick={() => setShowSettings(true)}><LucasLogo size={22} /></button><VersionBadge /><span className={`status-pill ${activeSession?.state || 'closed'}`}><i />{activeSession?.state || 'offline'}</span>{activeSession && <><span>{activeSession.protocol.toUpperCase()}</span><span>UTF-8</span></>}</div><div>{activeSession?.recording && <button className="status-recording" onClick={() => void toggleRecording()}><i />正在录制 · 点击停止</button>}<span>{activeStatusText}</span></div></footer>
+    <footer className="workspace-status app-status-bar"><div className="status-left"><button className="status-settings-button" aria-label="打开设置" title="设置" onClick={() => setShowSettings(true)}><LucasLogo size={22} /></button><VersionBadge /><span className={`status-pill ${activeSession?.state || 'closed'}`}><i />{activeSession?.state || 'offline'}</span>{activeSession && <><span>{activeSession.protocol.toUpperCase()}</span><span>UTF-8</span><span className="status-session" title={activeSession.name}>{sessionDisplayName(activeSession, activeProfile)}</span><ConnectionAddress profile={activeProfile} address={activeSession.address} /></>}</div><div className="status-right">{activeSession?.recording && <button className="status-recording" onClick={() => void toggleRecording()}><i />正在录制 · 点击停止</button>}<span>{activeStatusText}</span></div></footer>
 
     {profileEditor && <ProfileDialog
       profile={profileEditor.profile}

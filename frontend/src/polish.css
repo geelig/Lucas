@@ -61,14 +61,14 @@
 .workspace-header, .panel-dock-tabs, .welcome-workspace, .app-status-bar { --wails-draggable: drag; }
 .workspace-header button, .workspace-header input, .workspace-header .work-tab,
 .panel-dock-tabs button, .welcome-workspace button, .welcome-workspace input,
-.app-status-bar button { --wails-draggable: no-drag; }
+.app-status-bar button, .command-strip { --wails-draggable: no-drag; }
 
 :root { --ui-primary-size: 12px; --ui-secondary-size: 10px; --ui-control-size: 11px; }
 .panel-dock-tabs .panel-dock-tab-scroll > button,
 .profile-copy strong, .group-name, .work-tab strong { font-size: var(--ui-primary-size); }
 .profile-copy small, .group-copy small, .resource-card .resource-address,
 .resource-meta-row, .resource-card-footer, .app-status-bar { font-size: var(--ui-secondary-size); }
-.file-follow-button, .command-dock button, .resource-refresh,
+.file-follow-button, .command-strip button, .resource-refresh,
 .resource-process-sort button { font-size: var(--ui-control-size); }
 .panel-dock .resource-panel .resource-metric > strong { font-size: 16px; }
 .panel-dock .resource-panel .resource-process-row,

@@ -129,7 +129,7 @@ export function SettingsDialog({
 
         {category === 'terminal' && <SettingsSection icon={Command} title="终端与操作" detail="配色、时间戳和鼠标行为均可独立调整。">
           <label className="field palette-field"><span>终端配色</span><select value={preferences.terminalPalette} onChange={(event) => set('terminalPalette', event.target.value as Preferences['terminalPalette'])}><option value="soft">柔和（默认）</option><option value="vivid">鲜明</option><option value="classic">经典</option></select></label>
-          <label className="field"><span>终端行距</span><select aria-label="终端行距" value={preferences.terminalLineHeight} onChange={(event) => set('terminalLineHeight', Number(event.target.value))}><option value={1}>紧凑</option><option value={1.15}>舒适（默认）</option><option value={1.3}>宽松</option></select></label>
+          <label className="field"><span>终端行距</span><select aria-label="终端行距" value={preferences.terminalLineHeight} onChange={(event) => set('terminalLineHeight', Number(event.target.value))}><option value={1}>紧凑</option><option value={1.15}>标准</option><option value={1.25}>舒适（默认）</option><option value={1.3}>宽松</option></select></label>
           <div className="preference-list">
             <PreferenceToggle label="语义着色" detail="为未着色的权限、用户、目录和文件输出补充颜色。" value={preferences.semanticColors} onChange={(value) => set('semanticColors', value)} />
             <PreferenceToggle label="清屏保留回滚历史" detail="执行 clear 后仍可向上滚动查看之前的输出；关闭则按标准行为清除历史。" value={preferences.preserveScrollback} onChange={(value) => set('preserveScrollback', value)} />
@@ -169,7 +169,7 @@ export function SettingsDialog({
           </SettingsSection>
           <SettingsSection icon={Monitor} title="工作区与文件" detail="管理命令面板、目录跟随和资源信息。">
             <div className="preference-list">
-              <PreferenceToggle label="终端底部命令面板" detail="在终端底部显示常用命令、发送和保存。" value={preferences.commandPanelOpen} onChange={(value) => set('commandPanelOpen', value)} />
+              <PreferenceToggle label="常用命令工具条" detail="在终端上方显示常用命令工具条，单击即发送；也可用终端工具栏的命令按钮收起或展开。" value={preferences.commandPanelOpen} onChange={(value) => set('commandPanelOpen', value)} />
               <PreferenceToggle label="实时资源指标" detail="仅采集当前会话的 CPU、内存、带宽和进程。" value={preferences.resourceMetrics} onChange={(value) => set('resourceMetrics', value)} />
               <label className="field"><span>资源采样间隔</span><select disabled={!preferences.resourceMetrics} value={preferences.metricsInterval} onChange={(event) => set('metricsInterval', Number(event.target.value))}><option value={3}>3 秒</option><option value={5}>5 秒</option><option value={10}>10 秒</option></select></label>
               <PreferenceToggle label="默认折叠分组" detail="启动时收起全部分组，展开状态仍可手动调整。" value={preferences.collapseGroups} onChange={(value) => set('collapseGroups', value)} />
