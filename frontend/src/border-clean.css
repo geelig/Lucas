@@ -12,22 +12,14 @@
 .panel-horizontal-scrollbar.disabled { width: 140px; margin-right: 0; margin-left: calc(50% - 70px); }
 .panel-horizontal-scrollbar.disabled::-webkit-slider-thumb { opacity: .35; cursor: default; }
 .panel-horizontal-scrollbar.disabled::-moz-range-thumb { opacity: .35; cursor: default; }
-.connection-tree, .file-list, .resource-list { overflow-x: auto; }
-.connection-tree::-webkit-scrollbar:horizontal, .file-list::-webkit-scrollbar:horizontal, .resource-list::-webkit-scrollbar:horizontal { display: none; height: 0; }
+.connection-tree, .file-list { overflow-x: auto; }
+.connection-tree::-webkit-scrollbar:horizontal, .file-list::-webkit-scrollbar:horizontal { display: none; height: 0; }
 .connection-tree .profile-row, .connection-tree .group-row { width: max-content; min-width: 100%; }
 .connection-tree .profile-copy, .connection-tree .group-copy { min-width: max-content; }
 .connection-tree .profile-copy strong, .connection-tree .group-name span, .connection-tree .group-copy strong { overflow: visible; text-overflow: clip; }
 .file-list .file-row, .file-list .file-name { width: max-content; min-width: 100%; }
 .file-list .file-name > span:nth-child(2) { min-width: max-content; }
 .file-list .file-name strong, .file-list .file-name small { overflow: visible; text-overflow: clip; }
-.resource-list .resource-card { width: max-content; min-width: 100%; }
-.resource-list .resource-card-identity { min-width: max-content; }
-.resource-list .resource-card-title strong, .resource-list .resource-address, .resource-list .resource-meta-value,
-.resource-list .resource-peer strong, .resource-list .resource-metric strong, .resource-list .resource-metric small,
-.resource-list .resource-process-command strong, .resource-list .resource-process-command small { overflow: visible; text-overflow: clip; }
-.resource-list .resource-process-columns, .resource-list .resource-process-row { width: max-content; min-width: 100%; grid-template-columns: minmax(max-content, 1fr) 38px 38px 34px; }
-.resource-list .resource-peer { grid-template-columns: max-content max-content; }
-.resource-list .resource-metrics { grid-template-columns: repeat(2, max-content); }
 .file-follow-button { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; white-space: nowrap; }
 .file-follow-button.selected { color: var(--mint); background: color-mix(in srgb, var(--mint) 12%, transparent); }
 /* Keep subtle working dividers without restoring heavy black lanes. */

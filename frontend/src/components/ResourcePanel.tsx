@@ -5,7 +5,6 @@ import type { Protocol, Session, SessionState } from '../types';
 import { sessionDisplayName } from '../utils';
 import { ConnectionAddress } from './ConnectionAddress';
 import { SystemIcon } from './SystemIcon';
-import { HorizontalScrollbar } from './HorizontalScrollbar';
 import { ResourceHistory } from './ResourceHistory';
 
 export interface ProcessInfo {
@@ -207,7 +206,7 @@ const styles = `
 .resource-stat-recording .resource-stat-label svg { color: var(--danger, #ff453a); }
 .resource-section-title { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px 6px; color: var(--muted, #9898a0); border-top: 1px solid var(--line, rgba(255,255,255,.07)); font-size: 10px; font-weight: 600; }
 .resource-section-title span:last-child { color: var(--faint, #72727a); font-size: 9px; font-weight: 450; }
-.resource-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow: auto; padding: 1px 9px 10px; }
+.resource-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; overflow-x: hidden; padding: 1px 9px 10px; }
 .resource-card { position: relative; flex: none; overflow: hidden; border: 1px solid var(--line, rgba(255,255,255,.07)); border-radius: 12px; background: color-mix(in srgb, var(--surface-2, #2c2c2e) 60%, transparent); transition: border-color .16s ease, background .16s ease, transform .16s ease; }
 .resource-card:hover { border-color: var(--line-strong, rgba(255,255,255,.16)); background: var(--surface-2, #2c2c2e); }
 .resource-card.active { border-color: color-mix(in srgb, var(--resource-accent) 40%, transparent); background: color-mix(in srgb, var(--resource-accent) 6%, var(--surface-2, #2c2c2e)); box-shadow: inset 3px 0 0 var(--resource-accent); }
@@ -306,7 +305,6 @@ const styles = `
 `;
 
 export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, metrics, onRefreshMetrics, onTerminateProcess, onSendCommand = async () => false, view = 'resources', warnEnabled = true, cpuWarn = 80, memoryWarn = 85, onWarning }: ResourcePanelProps) {
-  const resourceList = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => Date.now());
   const [query, setQuery] = useState('');
   const [processSort, setProcessSort] = useState<'cpu' | 'memory'>('cpu');
@@ -366,7 +364,7 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, met
           <p>打开本地 Shell 或远程连接后，运行状态会显示在这里。</p>
         </div>
       ) : (
-        <div id="resource-session-list" ref={resourceList} className="resource-list">
+        <div id="resource-session-list" className="resource-list">
           {visibleSessions.map((item) => {
             const session = item as SessionDetails;
             const openedAt = openedTimestamp(session.openedAt);
@@ -475,7 +473,6 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, met
           })}
         </div>
       )}
-      <HorizontalScrollbar target={resourceList} targetId="resource-session-list" label="横向查看资源内容" refreshKey={sessions.length} />
       </> : <ResourceHistory onSendCommand={onSendCommand} />}
       </div>
     </aside>

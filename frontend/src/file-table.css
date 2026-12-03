@@ -1,4 +1,6 @@
 .file-table { flex: 1; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; }
+/* The pill bar below scrolls horizontally; hide the duplicate native horizontal bar. */
+.file-table::-webkit-scrollbar:horizontal { display: none; height: 0; }
 .file-table .file-list { flex: none; min-height: 0; overflow: visible; padding: 0; }
 .file-table-heading, .file-table .file-row {
   display: grid;
