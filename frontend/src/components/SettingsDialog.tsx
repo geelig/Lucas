@@ -134,6 +134,7 @@ export function SettingsDialog({
             <PreferenceToggle label="Vim 增强着色" detail="本地会话没有 .vimrc 时自动开启 Vim 语法高亮，并回应 Vim 的终端背景色查询；已有 .vimrc 时保持原配置。" value={preferences.vimEnhancedColors} onChange={(value) => set('vimEnhancedColors', value)} />
             <PreferenceToggle label="命令输出折叠" detail="在提示符左侧显示 −/+，点击折叠或展开该命令的输出。" value={preferences.outputFolding} onChange={(value) => set('outputFolding', value)} />
             <PreferenceToggle label="显示行时间戳" detail="在每个新终端行前显示本地时间。" value={preferences.showTimestamps} onChange={(value) => set('showTimestamps', value)} />
+            <PreferenceToggle label="压缩连续空行" detail="去除登录横幅等输出中的空行，让所有行与命令输出保持相同行距。" value={preferences.compactBlankLines} onChange={(value) => set('compactBlankLines', value)} />
             <PreferenceToggle label="选择即复制" detail="鼠标左键选择文本后自动复制。" value={preferences.selectCopy} onChange={(value) => set('selectCopy', value)} />
             <PreferenceToggle label="右键粘贴" detail="终端内单击鼠标右键直接粘贴。" value={preferences.rightClickPaste} onChange={(value) => set('rightClickPaste', value)} />
             <PreferenceToggle label="多行粘贴确认" detail="粘贴多行内容前显示预览，确认后才发送。" value={preferences.pasteWarning} onChange={(value) => set('pasteWarning', value)} />

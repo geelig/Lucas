@@ -134,6 +134,7 @@ export interface Preferences {
   semanticColors: boolean;
   outputFolding: boolean;
   vimEnhancedColors: boolean;
+  compactBlankLines: boolean;
 }
 
 export interface SavedCommand {

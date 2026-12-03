@@ -1,0 +1,75 @@
+/* Flat workbench chrome: square corners, hairline separators, straight tab markers. */
+
+/* Session tabs join the content below; the active tab carries a straight top marker. */
+.work-tab { border-radius: 0; }
+.work-tab.active { background: var(--surface); }
+.work-tab.active::after { left: 0; right: 0; top: 0; bottom: auto; height: 2px; border-radius: 0; }
+
+/* Module tabs form one flat strip separated by hairlines. */
+.panel-dock-tabs { padding-left: 0; }
+.panel-dock-tab-scroll { gap: 0; }
+.panel-dock-tabs .panel-dock-tab-scroll > button { border-radius: 0; border-right: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.panel-dock-tabs .panel-dock-tab-scroll > button.active { background: var(--surface); box-shadow: inset 0 -2px var(--accent); }
+.panel-dock-tabs > .left-panel-settings { border-radius: 3px; }
+.terminal-unified .left-panel-tabs button.active { background: var(--surface); box-shadow: inset 0 -2px var(--accent); }
+
+/* Full-bleed tree rows without pill margins. */
+.sidebar .connection-tree { padding: 0 0 10px; }
+.sidebar .group-row, .sidebar .profile-row { margin: 0; border-radius: 0; }
+.sidebar .profile-row.selected { box-shadow: none; }
+.sidebar .group-copy small { padding: 0 2px; border-radius: 2px; background: transparent; }
+.sidebar .search-box { border-radius: 3px; }
+
+/* Square controls and inputs. */
+input, select, textarea { border-radius: 3px; }
+.icon-button { border-radius: 3px; }
+.workspace-actions .icon-button, .pane-caption .icon-button { border-radius: 3px; }
+.button { border-radius: 4px; }
+.quick-action-button { border-radius: 4px; }
+.status-settings-button, .sidebar-settings-button { border-radius: 3px; }
+.file-follow-button { border-radius: 3px; }
+.file-panel .path-bar button { border-radius: 3px; }
+.resource-history-search { border-radius: 3px; }
+.resource-history-row { border-radius: 0; }
+.history-search { border-radius: 3px; }
+.history-confirm { border-radius: 3px; }
+.terminal-search { border-radius: 4px; }
+.zmodem-status { border-radius: 4px; }
+.paste-preview { border-radius: 3px; }
+.blocked-command code { border-radius: 3px; }
+.config-directory code { border-radius: 3px; }
+.font-preview { border-radius: 3px; }
+.fingerprint { border-radius: 3px; }
+.form-error { border-radius: 3px; }
+
+/* Command dock chips stay compact and square. */
+.command-dock .command-chip { border-radius: 2px; }
+.command-dock .command-dock-action { border-radius: 2px; }
+.command-dock .command-editor input { border-radius: 2px; }
+
+/* Dialogs and menus keep hairline borders with restrained corners. */
+.modal { border-radius: 6px; }
+.command-palette { border-radius: 6px; }
+.context-menu { border-radius: 6px; }
+.context-menu > button { border-radius: 3px; }
+.panel-menu { border-radius: 6px; }
+.panel-menu-item { border-radius: 3px; }
+.toast { border-radius: 6px; }
+.theme-card { border-radius: 4px; }
+.new-protocol-card { border-radius: 4px; }
+.recent-card { border-radius: 4px; }
+.protocol-choice { border-radius: 4px; }
+.import-types > div { border-radius: 4px; }
+.import-file-button { border-radius: 4px; }
+.segmented { border-radius: 4px; }
+.segmented button { border-radius: 3px; }
+.stepper button:first-child { border-radius: 3px 0 0 3px; }
+.stepper button:last-child { border-radius: 0 3px 3px 0; }
+.saved-command { border-radius: 3px; }
+.session-target { border-radius: 3px; }
+.palette-results > button { border-radius: 3px; }
+.file-drop-overlay { border-radius: 4px; }
+.prompt-symbol { border-radius: 4px; }
+.floating-chip { border-radius: 3px; }
+.visual-window { border-radius: 6px; }
+::-webkit-scrollbar-thumb { border-radius: 2px; }

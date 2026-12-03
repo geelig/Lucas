@@ -22,6 +22,7 @@ import { TerminalOutputFolding } from '../terminalFolding';
 import { FullScreenGuard, oscColorResponse } from '../terminalScreen';
 import { TerminalVimDecoration } from '../terminalVimDecoration';
 import { updateTerminalRowGuides } from '../terminalRowGuides';
+import { BlankLineCompactor } from '../terminalBlankLines';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -133,7 +134,8 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const dataDisposable = term.onData((data) => inputHandlerRef.current(data));
     const resizeDisposable = term.onResize(syncPtySize);
     const timestamps = new LineTimestamp(() => preferencesRef.current.showTimestamps, () => new Date(), appearanceProvider);
-    const screenGuard = new FullScreenGuard(semantic, timestamps);
+    const blankLines = new BlankLineCompactor(() => preferencesRef.current.compactBlankLines);
+    const screenGuard = new FullScreenGuard(semantic, timestamps, blankLines);
     const zmodem = createZmodemHandler({
       enabled: true,
       send: (data) => { void backend.writeBinary(session.id, encodeBase64(data)).catch((reason) => setZmodemNote(`传输失败：${String(reason)}`)); },
@@ -166,15 +168,11 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       if (replayFinished && preferencesRef.current.vimEnhancedColors) {
         for (const query of colorQueries) void backend.write(session.id, oscColorResponse(query, appearanceProvider())).catch(() => undefined);
       }
-      if (semantic.hasPending) {
+      if (screenGuard.hasHeld) {
         window.clearTimeout(semanticTimer);
         semanticTimer = window.setTimeout(() => {
           if (screenGuard.isActive) return;
-          const flushed = semantic.flush();
-          if (flushed.length) {
-            const rendered = timestamps.apply(flushed);
-            term.write(rendered);
-          }
+          for (const chunk of screenGuard.flushIdle()) term.write(chunk);
         }, 25);
       }
     };
