@@ -1,6 +1,6 @@
 const encoder = new TextEncoder();
 import { colorForRole, load, type CustomAppearance } from './appearance';
-import { colorizeSyntaxText, genericSyntaxSpans, paintSyntaxSpans, type SyntaxSpan } from './terminalSyntax';
+import { colorizeSyntaxText, commands, genericSyntaxSpans, paintSyntaxSpans, shellPrompt, type SyntaxSpan } from './terminalSyntax';
 
 const stripControls = (value: string) => value
   .replace(/\x1b\][^\x07]*(?:\x07|\x1b\\)/g, '')
@@ -12,7 +12,7 @@ export const listingPattern = /^(\s*)([bcdlps-][rwxstST-]{9}[.@+]?)\s+(\d+)\s+(\
 export type FileColorRole = 'fileName' | 'fileDirectory' | 'fileArchive' | 'fileExecutable' | 'fileSymlink' | 'fileDocument' | 'fileSource' | 'fileMedia';
 
 const archivePattern = /\.(?:tar(?:\.(?:gz|bz2|xz|zst))?|tgz|zip|rar|7z|gz|bz2|xz|zst|dmg|pkg|iso)$/i;
-const documentExtensions = new Set(['txt', 'md', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'json', 'yaml', 'yml', 'xml', 'conf', 'log']);
+const documentExtensions = new Set(['txt', 'md', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'json', 'yaml', 'yml', 'xml', 'conf', 'cfg', 'ini', 'properties', 'pem', 'key', 'crt', 'bak', 'db', 'log']);
 const sourceExtensions = new Set(['sh', 'bash', 'zsh', 'py', 'go', 'js', 'ts', 'tsx', 'jsx', 'java', 'c', 'h', 'cpp', 'rs', 'sql']);
 const mediaExtensions = new Set(['png', 'jpg', 'jpeg', 'gif', 'svg', 'mp4', 'mov', 'mp3', 'wav']);
 
@@ -37,6 +37,66 @@ export function permissionRole(character: string, index: number): Parameters<typ
   if (character === 'r') return 'permissionRead';
   if (character === 'w') return 'permissionWrite';
   return 'permissionExecute';
+}
+
+// Shell completion lists (bash "Display all N possibilities?") print bare
+// filenames in space-padded columns. Only strict filename tokens qualify so
+// prose, help tables, df/ps style numeric tables and option rows keep their
+// normal semantic coloring.
+const completionTokenPattern = /^[\w.@+,~=\/-]+[*@=]?$/;
+const completionNumericPattern = /^\d+(?:\.\d+)*(?:%|[KMGT]B?)?$/;
+
+function completionRole(token: string): FileColorRole {
+  if (token.endsWith('/')) return 'fileDirectory';
+  if (token.endsWith('@')) return 'fileSymlink';
+  if (token.endsWith('*')) return 'fileExecutable';
+  return fileColorRole('', token.replace(/=$/, ''));
+}
+
+/** Filename spans for columnar completion lists; [] when the line is not one. */
+export function completionSpans(text: string): SyntaxSpan[] {
+  if (shellPrompt(text)) return [];
+  const prefix = text.match(/^(?:\[\d{2}:\d{2}:\d{2}\]\s+)?/)?.[0].length ?? 0;
+  const core = text.slice(prefix).replace(/\s+$/, '');
+  if (!core || listingPattern.test(core)) return [];
+  const indent = core.match(/^\s*/)?.[0].length ?? 0;
+  const body = core.slice(indent);
+  const tokens = body.split(/ {2,}|\t+/);
+  // A lone token qualifies with an ls -F type marker, a path, or a recognized
+  // file extension; bare words keep the default foreground either way.
+  if (tokens.length < 2) {
+    const token = tokens[0];
+    const marker = /[\/@*=]$/.test(token);
+    if (!marker && fileColorRole('', token) === 'fileName') return [];
+    // Plain absolute paths keep the normal path color, not filename white.
+    if (!marker && /^[\/~]/.test(token)) return [];
+  }
+  if (tokens.some((token) => !completionTokenPattern.test(token) || token.includes('://'))) return [];
+  if (tokens.some((token) => completionNumericPattern.test(token))) return [];
+  // Options never appear in completion lists; a dash-led token means this is
+  // a command or help line and must keep normal command/option coloring.
+  if (tokens.some((token) => token.startsWith('-'))) return [];
+  // A known command followed by a path argument is a command line, not a list.
+  if (commands.has(tokens[0].toLowerCase()) && tokens.some((token) => /^[\/~]/.test(token))) return [];
+  // At least one token must look like a filename (extension, path or marker);
+  // all-bare-word rows stay default white, which is the same visible result.
+  if (!tokens.some((token) => /[.\/]/.test(token) || /[*@=]$/.test(token))) return [];
+  const spans: SyntaxSpan[] = [];
+  let cursor = prefix + indent;
+  for (const token of tokens) {
+    const start = text.indexOf(token, cursor);
+    if (start < 0) return [];
+    spans.push({ start, end: start + token.length, role: completionRole(token) });
+    cursor = start + token.length;
+  }
+  return spans;
+}
+
+/** Keep the historical timestamp color on completion rows, like other output. */
+function withTimestamp(text: string, spans: SyntaxSpan[]): SyntaxSpan[] {
+  const timestamp = text.match(/^\[\d{2}:\d{2}:\d{2}\]/);
+  if (!timestamp) return spans;
+  return [{ start: 0, end: timestamp[0].length, role: 'historyTimestamp' }, ...spans];
 }
 
 /** Field spans over the original text; server padding between columns is kept intact. */
@@ -123,7 +183,8 @@ function colorizeMixedContent(content: string, plain: string, appearance: Custom
   if (!runs.length) return content;
   if (runs.every((run) => !run.keep)) return undefined;
   if (runs.every((run) => run.keep)) return content;
-  const spans = genericSyntaxSpans(plain);
+  const completion = completionSpans(plain);
+  const spans = completion.length ? withTimestamp(plain, completion) : genericSyntaxSpans(plain);
   let output = '';
   for (const run of runs) {
     if (run.keep) { output += run.source; continue; }
@@ -168,6 +229,12 @@ export function colorizePlainLine(line: string, appearance: CustomAppearance = l
     // Paint colors onto the original row so the server's column padding
     // (right-aligned sizes, padded owner/group names) keeps every column aligned.
     return prefix + paintSyntaxSpans(line, listingSpans(line), appearance) + suffix;
+  }
+
+  const completion = completionSpans(line);
+  if (completion.length) {
+    // Completion columns keep their original padding; only tokens are painted.
+    return prefix + paintSyntaxSpans(line, withTimestamp(line, completion), appearance) + suffix;
   }
 
   return prefix + colorizeSyntaxText(line, appearance) + suffix;

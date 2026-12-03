@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colorizePlainLine, fileColorRole, SemanticTerminalStream } from './terminalSemantic';
+import { colorizePlainLine, completionSpans, fileColorRole, SemanticTerminalStream } from './terminalSemantic';
 import { colorForRole, load, type CustomAppearance } from './appearance';
 
 const bytes = (value: string) => new TextEncoder().encode(value);
@@ -190,5 +190,67 @@ describe('semantic terminal colors', () => {
     const stream = new SemanticTerminalStream(() => true);
     expect(stream.push(bytes('drwxrwxr-x 7 renew'))).toEqual(new Uint8Array());
     expect(stream.push(bytes(' renew 46 1月  29 2021 test\n'))).not.toEqual(new Uint8Array());
+  });
+
+  it('colors bash completion columns by file type and keeps the timestamp', () => {
+    const line = '[13:56:44] adjtime          aliases.db       audit/           backup.tar.gz';
+    const result = colorizePlainLine(line);
+    expect(result).toContain(fg('historyTimestamp', '[13:56:44]'));
+    expect(result).toContain(fg('fileDocument', 'aliases.db'));
+    expect(result).toContain(fg('fileDirectory', 'audit/'));
+    expect(result).toContain(fg('fileArchive', 'backup.tar.gz'));
+    // Column padding is preserved byte-for-byte once colors are stripped.
+    expect(result.replace(/\x1b\[[0-9;]*m/g, '')).toBe(line);
+  });
+
+  it.each([
+    ['cron.d/', 'fileDirectory'],
+    ['ld.so.conf.d/', 'fileDirectory'],
+    ['current@', 'fileSymlink'],
+    ['deploy.sh*', 'fileExecutable'],
+    ['krb5.conf', 'fileDocument'],
+    ['sudo-ldap.conf', 'fileDocument'],
+    ['redis6179.conf', 'fileDocument'],
+    ['jmeter.log', 'fileDocument'],
+    ['backup.tgz', 'fileArchive'],
+    ['favicon.png', 'fileMedia'],
+    ['deploy.py', 'fileSource'],
+    ['socket=', 'fileName'],
+  ] as const)('classifies completion token %s as %s', (token, role) => {
+    const line = token + '  other.conf';
+    const spans = completionSpans(line);
+    expect(spans[0]).toEqual({ start: 0, end: token.length, role });
+    expect(colorizePlainLine(line)).toContain(fg(role, token));
+  });
+
+  it('colors a single trailing completion entry with a type marker or extension', () => {
+    expect(colorizePlainLine('[13:56:44] yum.repos.d/')).toContain(fg('fileDirectory', 'yum.repos.d/'));
+    expect(colorizePlainLine('request-key.conf')).toContain(fg('fileDocument', 'request-key.conf'));
+  });
+
+  it('keeps server-colored completion entries intact while coloring the rest', () => {
+    const line = '\x1b[01;32mcrontab\x1b[0m          cron.d/          cron.daily/';
+    const result = colorizePlainLine(line);
+    expect(result).toContain('\x1b[01;32mcrontab\x1b[0m');
+    expect(result).toContain(fg('fileDirectory', 'cron.d/'));
+    expect(result).toContain(fg('fileDirectory', 'cron.daily/'));
+    expect(result.replace(/\x1b\[[0-9;]*m/g, '')).toBe('crontab          cron.d/          cron.daily/');
+  });
+
+  it('does not treat prompts, questions, options or numeric tables as completion lists', () => {
+    expect(completionSpans('[13:56:39] root@_app ~ # cd /etc/')).toEqual([]);
+    expect(completionSpans('Display all 224 possibilities? (y or n)')).toEqual([]);
+    expect(completionSpans('--help  --version  --verbose')).toEqual([]);
+    expect(completionSpans('tmpfs  3.9G  0  3.9G  0%')).toEqual([]);
+    expect(completionSpans('cat  /etc/passwd')).toEqual([]);
+    expect(completionSpans('PID  TTY  TIME  CMD')).toEqual([]);
+    expect(colorizePlainLine('cat  /etc/passwd')).toContain(fg('command', 'cat'));
+  });
+
+  it('streams completion lists with the same colors as whole-line rendering', () => {
+    const stream = new SemanticTerminalStream(() => true);
+    const out = new TextDecoder().decode(stream.push(bytes('[13:56:44] audit/  krb5.conf\n')));
+    expect(out).toContain(fg('fileDirectory', 'audit/'));
+    expect(out).toContain(fg('fileDocument', 'krb5.conf'));
   });
 });

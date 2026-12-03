@@ -159,4 +159,30 @@ describe('terminal display decorations', () => {
     decorator.dispose();
     terminal.dispose();
   });
+
+  it('colors completion columns but never repaints server-colored cells', async () => {
+    const terminal = new Terminal({ allowProposedApi: true, cols: 120, rows: 2 });
+    await new Promise<void>((resolve) => terminal.write('[13:56:44] \x1b[01;32mcrontab\x1b[0m          cron.d/          krb5.conf', resolve));
+    const registrations: { color?: string; x?: number; width?: number }[] = [];
+    const original = terminal.registerDecoration.bind(terminal);
+    terminal.registerDecoration = (options) => {
+      const decoration = original(options);
+      if (decoration) registrations.push({ color: options.foregroundColor, x: options.x, width: options.width });
+      return decoration;
+    };
+    const palette = load();
+    const decorator = new TerminalBufferDecorator(terminal, () => true);
+    decorator.update();
+    const text = terminal.buffer.active.getLine(0)!.translateToString(true);
+    // The server's green crontab cells receive no foreground decoration.
+    const crontabStart = text.indexOf('crontab');
+    expect(registrations.some((item) => (item.x ?? 0) < crontabStart + 7 && (item.x ?? 0) + (item.width ?? 0) > crontabStart && item.color !== palette.historyTimestamp)).toBe(false);
+    expect(registrations).toEqual(expect.arrayContaining([
+      expect.objectContaining({ color: palette.fileDirectory, x: text.indexOf('cron.d/'), width: 7 }),
+      expect.objectContaining({ color: palette.fileDocument, x: text.indexOf('krb5.conf'), width: 9 }),
+      expect.objectContaining({ color: palette.historyTimestamp, x: 0, width: 10 }),
+    ]));
+    decorator.dispose();
+    terminal.dispose();
+  });
 });
