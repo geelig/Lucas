@@ -67,7 +67,7 @@ describe('aligned workbench rhythm', () => {
   });
 
   it('gives tree rows and content a relaxed but uniform rhythm', () => {
-    const flat = read('./flat-workbench.css');
+    const flat = read('./apple-design.css');
     expect(flat).toMatch(/\.sidebar \.group-row, \.sidebar \.profile-row \{[^}]*min-height: 38px/);
     expect(flat).toMatch(/\.resource-history-row \{[^}]*min-height: 40px/);
     expect(block(flat, '.preference-row')).toContain('padding: 12px 0');
