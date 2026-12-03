@@ -25,6 +25,7 @@ import { updateTerminalRowGuides } from '../terminalRowGuides';
 import { BlankLineCompactor } from '../terminalBlankLines';
 import { installScrollbackPreserver } from '../terminalScrollback';
 import { TerminalOutputFlow, type FlowFlags } from '../terminalFlow';
+import { installSelectionTimestampClip, selectionTextWithoutTimestamps } from '../terminalSelection';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -127,6 +128,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       decorationsScheduled = false;
       if (!host.current || terminal.current !== term) return;
       bufferDecorator.update(); vimDecoration.update(); folding.update(); updateTerminalRowGuides(host.current!);
+      selectionClip.refresh();
     };
     const scheduleDecorations = () => {
       if (decorationsScheduled) return;
@@ -166,8 +168,19 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       onError: (error) => setZmodemNote(`ZMODEM：${error.message}`),
     });
     const selectionDisposable = term.onSelectionChange(() => {
-      if (preferencesRef.current.selectCopy && term.hasSelection()) void ClipboardSetText(term.getSelection()).catch(() => setZmodemNote('无法写入系统剪贴板'));
+      if (preferencesRef.current.selectCopy && term.hasSelection()) void ClipboardSetText(selectionTextWithoutTimestamps(term, preferencesRef.current.showTimestamps)).catch(() => setZmodemNote('无法写入系统剪贴板'));
     });
+    const selectionClip = installSelectionTimestampClip(term, host.current, () => preferencesRef.current.showTimestamps);
+    // Native copy (⌘C) must also drop the gutter timestamps.
+    const copyInterceptor = (event: ClipboardEvent) => {
+      if (!term.hasSelection()) return;
+      event.preventDefault(); event.stopPropagation();
+      const value = selectionTextWithoutTimestamps(term, preferencesRef.current.showTimestamps);
+      if (event.clipboardData) event.clipboardData.setData('text/plain', value);
+      else void ClipboardSetText(value).catch(() => setZmodemNote('无法写入系统剪贴板'));
+    };
+    host.current.addEventListener('copy', copyInterceptor, true);
+    const copyHost = host.current;
     let lastSequence = 0;
     let replayFinished = false;
     const pendingPackets: { bytes: Uint8Array; sequence: number }[] = [];
@@ -229,7 +242,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const observer = new ResizeObserver(() => requestAnimationFrame(fitAndResize));
     observer.observe(host.current);
     return () => {
-      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); flow.dispose(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); vimDecoration.dispose(); folding.dispose(); scrollbackPreserver.dispose(); term.dispose();
+      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); flow.dispose(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); selectionClip.dispose(); copyHost.removeEventListener('copy', copyInterceptor, true); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); vimDecoration.dispose(); folding.dispose(); scrollbackPreserver.dispose(); term.dispose();
       ptySizes.dispose();
       foldingRef.current = undefined;
       vimDecorationRef.current = undefined;

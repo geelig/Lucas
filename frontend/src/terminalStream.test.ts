@@ -108,6 +108,14 @@ describe('LineTimestamp', () => {
     expect(plain(formatter.apply(bytes('\x1b[?2004h[renew@beifen ~]$ ')))).toContain('[12:34:56] [renew@beifen ~]$ ');
   });
 
+  it('puts the timestamp before tab-indented script lines instead of inside the indent', () => {
+    const formatter = new LineTimestamp(() => true, () => time);
+    const output = plain(formatter.apply(bytes('#!/bin/bash\r\n\techo "已启动 node"\r\n\t\texit 0\r\n')));
+    expect(output).toContain('[12:34:56] \techo "已启动 node"');
+    expect(output).toContain('[12:34:56] \t\texit 0');
+    expect(output).not.toContain('\t[12:34:56]');
+  });
+
   it('timestamps a redrawn prompt without removing its editing controls', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     formatter.apply(bytes('[renew@beifen ~]$ '));

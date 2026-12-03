@@ -193,7 +193,9 @@ export class LineTimestamp {
       if (carriageReturn) this.afterCarriageReturn = true;
       else if (freshLine || token.kind === 'visible' || token.kind === 'newline') this.afterCarriageReturn = false;
       if (this.lineStart) {
-        if (token.kind !== 'visible') {
+        // A leading tab is content: it must stay behind the timestamp,
+        // otherwise cat/script output shows the stamp after the indentation.
+        if (token.kind !== 'visible' && input[index] !== 9) {
           chunks.push(input.subarray(index, token.end));
           if (freshLine) this.lineStart = true;
           index = token.end;
