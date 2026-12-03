@@ -199,6 +199,9 @@ function colorizeMixedContent(content: string, plain: string, appearance: Custom
 
 export function colorizePlainLine(line: string, appearance: CustomAppearance = load()): string {
   if (!line) return line;
+  // Binary floods (cat of a huge file) produce megabyte-long "lines"; running
+  // the syntax regex pipeline on them freezes the UI. Pass them through raw.
+  if (line.length > 4096) return line;
   // Never drop clear/home controls: `clear` depends on them.
   if (/\x1b\[(?:[23]?J|H|f)/.test(line)) return line;
   const original = line;

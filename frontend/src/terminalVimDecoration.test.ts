@@ -166,8 +166,10 @@ describe('TerminalView Vim wiring', () => {
     const source = readFileSync(new URL('./components/TerminalView.tsx', import.meta.url), 'utf8');
     expect(source).toContain('new TerminalVimDecoration');
     expect(source).toContain('preferencesRef.current.vimEnhancedColors');
-    expect(source).toMatch(/onWriteParsed\(\(\) =>.*vimDecoration\.update\(\)/s);
-    expect(source).toMatch(/onRender\(\(\) =>.*vimDecoration\.update\(\)/s);
+    // Decorations run once per animation frame, never per parsed chunk.
+    expect(source).toMatch(/const runDecorations = \(\) => \{[^}]*vimDecoration\.update\(\)/s);
+    expect(source).toContain('term.onWriteParsed(() => scheduleDecorations())');
+    expect(source).toContain('term.onRender(() => scheduleDecorations())');
     expect(source).toContain('vimDecoration.dispose()');
     expect(source).toContain('[preferences.vimEnhancedColors]');
   });

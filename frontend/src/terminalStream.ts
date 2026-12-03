@@ -44,6 +44,21 @@ function isPromptAt(data: Uint8Array, offset: number): boolean {
   return /[%$#]\s*$/.test(plain);
 }
 
+/** Byte-level pattern search bounded to [from, limit); keeps flood handling linear. */
+function indexOfBytes(data: Uint8Array, pattern: number[], from: number, limit: number): number {
+  const last = limit - pattern.length;
+  outer: for (let index = from; index <= last; index += 1) {
+    for (let part = 0; part < pattern.length; part += 1) {
+      if (data[index + part] !== pattern[part]) continue outer;
+    }
+    return index;
+  }
+  return -1;
+}
+
+const ZSH_MARKER = [27, 91, 55, 109, 37]; // ESC [ 7 m %
+const ZSH_ERASE = [27, 91, 74]; // ESC [ J
+
 function startsFreshLine(data: Uint8Array, offset: number, end: number, afterCarriageReturn: boolean): boolean {
   if (data[offset] !== 27 || data[offset + 1] !== 91) return false;
   const final = data[end - 1];
@@ -56,18 +71,19 @@ function startsFreshLine(data: Uint8Array, offset: number, end: number, afterCar
 // inverse-% marker is non-content and may wrap when the PTY and view widths
 // differ, so replace that marker with an explicit cursor/line reset.
 function zshMarkerRange(data: Uint8Array, offset: number): { start: number; end: number } | undefined {
-  const remaining = decoder.decode(data.subarray(offset));
-  const marker = remaining.indexOf('\x1b[7m%');
+  // Search bytes inside the current line only: decoding the whole remaining
+  // packet per line made binary floods O(n²) and froze the UI thread.
+  const newline = data.indexOf(10, offset);
+  const lineEnd = newline < 0 ? data.length : newline;
+  const marker = indexOfBytes(data, ZSH_MARKER, offset, lineEnd);
   if (marker < 0) return undefined;
-  const newline = remaining.indexOf('\n');
-  if (newline >= 0 && newline < marker) return undefined;
-  const prompt = remaining.indexOf('\x1b[J', marker);
-  return prompt < 0 ? undefined : { start: offset + marker, end: offset + prompt + 3 };
+  const prompt = indexOfBytes(data, ZSH_ERASE, marker + ZSH_MARKER.length, lineEnd);
+  return prompt < 0 ? undefined : { start: marker, end: prompt + ZSH_ERASE.length };
 }
 
 function hasPartialZshMarker(data: Uint8Array, offset: number): boolean {
   if (data.indexOf(10, offset) >= 0) return false;
-  return decoder.decode(data.subarray(offset)).includes('\x1b[7m');
+  return indexOfBytes(data, [27, 91, 55, 109], offset, data.length) >= 0;
 }
 
 /** Preserve characters echoed after zsh's padding, before its final erase. */

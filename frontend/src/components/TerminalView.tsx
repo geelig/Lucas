@@ -24,6 +24,7 @@ import { TerminalVimDecoration } from '../terminalVimDecoration';
 import { updateTerminalRowGuides } from '../terminalRowGuides';
 import { BlankLineCompactor } from '../terminalBlankLines';
 import { installScrollbackPreserver } from '../terminalScrollback';
+import { TerminalOutputFlow, type FlowFlags } from '../terminalFlow';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -40,6 +41,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   const searchAddon = useRef<SearchAddon | undefined>(undefined);
   const foldingRef = useRef<TerminalOutputFolding | undefined>(undefined);
   const vimDecorationRef = useRef<TerminalVimDecoration | undefined>(undefined);
+  const flowRef = useRef<TerminalOutputFlow | undefined>(undefined);
   const preferencesRef = useRef(preferences);
   preferencesRef.current = preferences;
   const [searchOpen, setSearchOpen] = useState(false);
@@ -64,7 +66,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       }
     }
     if (preferencesRef.current.pasteWarning && isMultiLinePaste(data)) { setPendingPaste(data); return; }
-    if (data === '\x03') inputBuffer.current = '';
+    if (data === '\x03') { inputBuffer.current = ''; flowRef.current?.interrupt(); }
     else if (data === '\b' || data === '\x7f') inputBuffer.current = inputBuffer.current.slice(0, -1);
     else if (/\r|\n/.test(data)) {
       if (inputBuffer.current.trim()) addHistory(inputBuffer.current, session.name);
@@ -117,8 +119,22 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const folding = new TerminalOutputFolding(term, () => preferencesRef.current.outputFolding, appearanceProvider);
     foldingRef.current = folding;
     vimDecorationRef.current = vimDecoration;
-    const parsedDecorationDisposable = term.onWriteParsed(() => { bufferDecorator.update(); vimDecoration.update(); folding.update(); updateTerminalRowGuides(host.current!); });
-    const renderDecorationDisposable = term.onRender(() => { bufferDecorator.update(); vimDecoration.update(); folding.update(); updateTerminalRowGuides(host.current!); });
+    // Coalesce decoration work into one animation frame: running the full
+    // folding/decoration pass on every parsed chunk AND every render froze
+    // the UI thread during output floods (cat of a huge file).
+    let decorationsScheduled = false;
+    const runDecorations = () => {
+      decorationsScheduled = false;
+      if (!host.current || terminal.current !== term) return;
+      bufferDecorator.update(); vimDecoration.update(); folding.update(); updateTerminalRowGuides(host.current!);
+    };
+    const scheduleDecorations = () => {
+      if (decorationsScheduled) return;
+      decorationsScheduled = true;
+      requestAnimationFrame(runDecorations);
+    };
+    const parsedDecorationDisposable = term.onWriteParsed(() => scheduleDecorations());
+    const renderDecorationDisposable = term.onRender(() => scheduleDecorations());
     const unsubscribeAppearance = subscribe(() => {
       if (terminal.current !== term) return;
       term.options.theme = themeFor(preferencesRef.current);
@@ -155,8 +171,8 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     let lastSequence = 0;
     let replayFinished = false;
     const pendingPackets: { bytes: Uint8Array; sequence: number }[] = [];
-    const writeBytes = (bytes: Uint8Array) => {
-      if (preferencesRef.current.zmodemEnabled && zmodem.consume(bytes)) return;
+    const writeBytes = (bytes: Uint8Array, flags: FlowFlags = {}) => {
+      if (!flags.zmodem && preferencesRef.current.zmodemEnabled && zmodem.consume(bytes)) return;
       // Alternate-screen output (vim/top/less) must reach xterm byte-for-byte.
       for (const chunk of screenGuard.route(bytes)) term.write(chunk);
       host.current?.classList.toggle('alternate-screen', screenGuard.isActive);
@@ -167,7 +183,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       // Vim asks for the terminal colors (OSC 10/11) to pick a dark palette.
       // Replay must never re-answer old queries: vim is no longer listening.
       const colorQueries = screenGuard.tracker.takeQueries();
-      if (replayFinished && preferencesRef.current.vimEnhancedColors) {
+      if (replayFinished && !flags.replay && preferencesRef.current.vimEnhancedColors) {
         for (const query of colorQueries) void backend.write(session.id, oscColorResponse(query, appearanceProvider())).catch(() => undefined);
       }
       if (screenGuard.hasHeld) {
@@ -178,6 +194,11 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
         }, 25);
       }
     };
+    // Flood control: interactive output stays instant; sustained floods are
+    // drained in small slices and the oldest backlog is dropped so the main
+    // thread never starves and Ctrl+C always gets through.
+    const flow = new TerminalOutputFlow({ write: (bytes, flags) => writeBytes(bytes, flags) });
+    flowRef.current = flow;
     const flushPending = () => {
       pendingPackets.sort((a, b) => a.sequence - b.sequence);
       for (const packet of pendingPackets) writePacket(packet.bytes, packet.sequence);
@@ -186,7 +207,8 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const writePacket = (bytes: Uint8Array, sequence: number) => {
       if (sequence && sequence <= lastSequence) return;
       const remaining = remainingPacketBytes(bytes, sequence, lastSequence);
-      if (remaining.length) writeBytes(remaining);
+      // ZMODEM protocol frames must never be delayed or dropped by flood control.
+      if (remaining.length) { if (zmodem.isActive()) writeBytes(remaining); else flow.push(remaining); }
       if (sequence) lastSequence = sequence;
     };
     const offData = onTerminalData((id, base64, sequence) => {
@@ -199,7 +221,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     });
     void backend.getOutputState(session.id).then((state) => {
       const replaySequence = Number(state.sequence) || 0;
-      if (state.data && replaySequence > lastSequence) writeBytes(decodeBase64(state.data));
+      if (state.data && replaySequence > lastSequence) writeBytes(decodeBase64(state.data), { replay: true });
       lastSequence = Math.max(lastSequence, replaySequence);
       replayFinished = true;
       flushPending();
@@ -207,10 +229,11 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const observer = new ResizeObserver(() => requestAnimationFrame(fitAndResize));
     observer.observe(host.current);
     return () => {
-      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); vimDecoration.dispose(); folding.dispose(); scrollbackPreserver.dispose(); term.dispose();
+      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); flow.dispose(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); vimDecoration.dispose(); folding.dispose(); scrollbackPreserver.dispose(); term.dispose();
       ptySizes.dispose();
       foldingRef.current = undefined;
       vimDecorationRef.current = undefined;
+      flowRef.current = undefined;
       syncSize.current = undefined;
       terminal.current = undefined;
     };
