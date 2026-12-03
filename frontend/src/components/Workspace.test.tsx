@@ -49,7 +49,7 @@ describe('workspace toolbar', () => {
     expect(html).toContain('关闭窗格');
   });
 
-  it('renders the saved-command strip above the terminal when the panel is open', async () => {
+  it('renders the saved-command strip below the terminal when the panel is open', async () => {
     vi.stubGlobal('self', globalThis);
     const { Workspace } = await import('./Workspace');
     const tab: WorkTab = { id: 't1', sessionIds: ['s1'], activeSessionId: 's1', split: 'vertical' };
@@ -66,7 +66,7 @@ describe('workspace toolbar', () => {
     expect(html).toContain('command-strip');
     expect(html).toContain('df -hT');
     expect(html).toContain('收起常用命令');
-    expect(html.indexOf('command-strip')).toBeLessThan(html.indexOf('terminal-stage'));
+    expect(html.indexOf('command-strip')).toBeGreaterThan(html.indexOf('terminal-stage'));
     expect(html).not.toContain('workspace-status');
   });
 });

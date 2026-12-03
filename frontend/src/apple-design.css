@@ -68,7 +68,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .resource-history-row { min-height: 40px; padding: 5px 5px; }
 .preference-row { padding: 12px 0; }
 
-/* Command strip chips: quiet macOS capsules above the terminal. */
+/* Command strip chips: quiet macOS capsules below the terminal. */
 .command-strip { background: color-mix(in srgb, var(--surface-2) 45%, var(--surface)); }
 .command-strip .command-chip { border-radius: 999px; border-color: transparent; background: var(--surface-3); }
 .command-strip .command-chip:hover { border-color: transparent; background: var(--hover); }
