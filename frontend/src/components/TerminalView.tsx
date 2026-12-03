@@ -86,7 +86,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     if (!host.current) return;
     const term = new Terminal({
       allowProposedApi: true, cursorBlink: true, cursorStyle: 'bar', scrollback: 10000,
-      fontFamily: preferences.fontFamily, fontSize: preferences.fontSize, lineHeight: preferences.terminalLineHeight, letterSpacing: 0,
+      fontFamily: preferences.fontFamily, fontSize: preferences.fontSize, lineHeight: preferences.terminalLineHeight, letterSpacing: preferences.terminalLetterSpacing,
       macOptionIsMeta: true, theme: themeFor(preferences),
     });
     const appearanceProvider = () => appearanceFor(preferencesRef.current);
@@ -225,9 +225,10 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     terminal.current.options.fontFamily = preferences.fontFamily;
     terminal.current.options.fontSize = preferences.fontSize;
     terminal.current.options.lineHeight = preferences.terminalLineHeight;
+    terminal.current.options.letterSpacing = preferences.terminalLetterSpacing;
     terminal.current.options.theme = themeFor(preferences);
     requestAnimationFrame(() => syncSize.current?.());
-  }, [preferences.fontFamily, preferences.fontSize, preferences.terminalLineHeight, preferences.theme, preferences.terminalPalette]);
+  }, [preferences.fontFamily, preferences.fontSize, preferences.terminalLineHeight, preferences.terminalLetterSpacing, preferences.theme, preferences.terminalPalette]);
   useEffect(() => { if (active) requestAnimationFrame(() => { syncSize.current?.(); terminal.current?.focus(); }); }, [active]);
 
   useEffect(() => {
