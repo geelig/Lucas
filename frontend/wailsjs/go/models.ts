@@ -212,6 +212,8 @@ export namespace session {
 	export class Metrics {
 	    user: string;
 	    ip: string;
+	    privateIps: string[];
+	    publicIp: string;
 	    cpuPercent: number;
 	    memoryTotal: number;
 	    memoryUsed: number;
@@ -228,6 +230,8 @@ export namespace session {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.user = source["user"];
 	        this.ip = source["ip"];
+	        this.privateIps = source["privateIps"];
+	        this.publicIp = source["publicIp"];
 	        this.cpuPercent = source["cpuPercent"];
 	        this.memoryTotal = source["memoryTotal"];
 	        this.memoryUsed = source["memoryUsed"];

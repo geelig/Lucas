@@ -536,6 +536,7 @@ type sshConnection struct {
 	waitOne  sync.Once
 	waitErr  error
 	osName   string
+	publicIP publicIPLookup
 }
 
 func (c *sshConnection) OperatingSystem() string { return c.osName }
@@ -593,8 +594,19 @@ func (c *sshConnection) Metrics(ctx context.Context) (Metrics, error) {
 	if host, _, splitErr := net.SplitHostPort(ip); splitErr == nil {
 		ip = host
 	}
+	hostIPOutput, _ := runSSHMetricCommand(ctx, c.chain.client, linuxHostIPCommand())
+	privateIPs, publicIPs := parseHostIPs(hostIPOutput)
+	publicIP := ""
+	if len(publicIPs) > 0 {
+		publicIP = publicIPs[0]
+	} else {
+		publicIP = c.publicIP.fetch(func(runCtx context.Context, command string) (string, error) {
+			return runSSHMetricCommand(runCtx, c.chain.client, command)
+		})
+	}
 	return Metrics{
 		User: strings.TrimSpace(username), IP: ip, CPUPercent: cpu,
+		PrivateIPs: privateIPs, PublicIP: publicIP,
 		MemoryTotal: memoryTotal, MemoryUsed: memoryUsed, MemoryPercent: memoryPercent,
 		RxBytesPerSecond: rxRate, TxBytesPerSecond: txRate, Processes: processes,
 	}, nil

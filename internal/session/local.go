@@ -116,6 +116,7 @@ type localConnection struct {
 	closeErr error
 	waitDone chan struct{}
 	waitErr  error
+	publicIP publicIPLookup
 }
 
 func (c *localConnection) Metrics(ctx context.Context) (Metrics, error) {
@@ -179,8 +180,19 @@ func (c *localConnection) Metrics(ctx context.Context) (Metrics, error) {
 	if err != nil {
 		return Metrics{}, err
 	}
+	ipOutput, _ := runLocalMetricCommand(ctx, "/bin/sh", "-c", "ifconfig 2>/dev/null | awk '/inet /{print $2}' || true")
+	privateIPs, publicIPs := parseHostIPs(ipOutput)
+	publicIP := ""
+	if len(publicIPs) > 0 {
+		publicIP = publicIPs[0]
+	} else {
+		publicIP = c.publicIP.fetch(func(runCtx context.Context, command string) (string, error) {
+			return runLocalMetricCommand(runCtx, "/bin/sh", "-c", command)
+		})
+	}
 	return Metrics{
 		User: username, IP: localMetricIP(), CPUPercent: cpu,
+		PrivateIPs: privateIPs, PublicIP: publicIP,
 		MemoryTotal: memoryTotal, MemoryUsed: memoryUsed, MemoryPercent: memoryPercent,
 		RxBytesPerSecond: rxRate, TxBytesPerSecond: txRate, Processes: processes,
 	}, nil

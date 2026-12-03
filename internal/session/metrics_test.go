@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"runtime"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -225,4 +226,48 @@ func TestManagerMetricsUnsupported(t *testing.T) {
 		t.Fatal("unsupported termination must fail")
 	}
 	_ = m.Close(info.ID)
+}
+
+func TestParseHostIPsClassification(t *testing.T) {
+	private, public := parseHostIPs("192.168.30.35\n10.123.0.41 172.17.197.158\n8.130.213.219\n127.0.0.1 169.254.1.2 100.64.0.9\n192.168.30.35\nfe80::1\n")
+	if len(private) != 4 || private[0] != "192.168.30.35" || private[1] != "10.123.0.41" || private[2] != "172.17.197.158" || private[3] != "100.64.0.9" {
+		t.Fatalf("private = %v", private)
+	}
+	if len(public) != 1 || public[0] != "8.130.213.219" {
+		t.Fatalf("public = %v", public)
+	}
+}
+
+func TestNormalizePublicIPRejectsPrivateAndGarbage(t *testing.T) {
+	if got := normalizePublicIP(" 8.130.213.219\n"); got != "8.130.213.219" {
+		t.Fatalf("public normalize = %q", got)
+	}
+	for _, input := range []string{"10.0.0.1", "192.168.1.1", "172.20.1.1", "100.64.1.1", "127.0.0.1", "not-an-ip", ""} {
+		if got := normalizePublicIP(input); got != "" {
+			t.Fatalf("normalize(%q) = %q, want empty", input, got)
+		}
+	}
+}
+
+func TestPublicIPLookupRunsOnceAndCachesFailure(t *testing.T) {
+	var calls atomic.Int32
+	lookup := &publicIPLookup{}
+	run := func(context.Context, string) (string, error) {
+		calls.Add(1)
+		return "", errors.New("offline")
+	}
+	if got := lookup.fetch(run); got != "" {
+		t.Fatalf("first fetch = %q", got)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for calls.Load() == 0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if got := lookup.fetch(run); got != "" {
+		t.Fatalf("cached fetch = %q", got)
+	}
+	time.Sleep(30 * time.Millisecond)
+	if calls.Load() != 1 {
+		t.Fatalf("lookup ran %d times, want 1", calls.Load())
+	}
 }
