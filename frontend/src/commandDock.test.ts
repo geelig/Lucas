@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { applyCommandEdit, applyCommandRename, autoCommandName, commandMenuActions } from './components/CommandDock';
+import { applyCommandEdit, autoCommandName, commandMenuActions } from './components/CommandDock';
 import type { SavedCommand } from './types';
 
 const commands: SavedCommand[] = [
@@ -9,8 +9,8 @@ const commands: SavedCommand[] = [
 ];
 
 describe('saved command right-click menu', () => {
-  it('offers edit, rename and delete', () => {
-    expect(commandMenuActions()).toEqual(['edit', 'rename', 'delete']);
+  it('offers edit and delete only', () => {
+    expect(commandMenuActions()).toEqual(['edit', 'delete']);
   });
 
   it('edits the command in place and refreshes auto-generated labels', () => {
@@ -24,10 +24,15 @@ describe('saved command right-click menu', () => {
     expect(next[1]).toEqual({ id: 'b', name: '看日志', command: 'journalctl -u redis -f' });
   });
 
-  it('renames without touching the command text', () => {
-    const next = applyCommandRename(commands, 'a', '应用日志');
-    expect(next[0]).toEqual({ id: 'a', name: '应用日志', command: 'tail -f app.log' });
+  it('edits the label and the command together', () => {
+    const next = applyCommandEdit(commands, 'a', 'tail -n 200 app.log', '应用日志');
+    expect(next[0]).toEqual({ id: 'a', name: '应用日志', command: 'tail -n 200 app.log' });
     expect(next[1]).toEqual(commands[1]);
+  });
+
+  it('falls back to an auto label when the edited name is blank', () => {
+    const next = applyCommandEdit(commands, 'b', 'uptime', '   ');
+    expect(next[1]).toEqual({ id: 'b', name: 'uptime', command: 'uptime' });
   });
 
   it('derives bounded default labels from the command text', () => {
@@ -35,14 +40,14 @@ describe('saved command right-click menu', () => {
     expect(autoCommandName('x'.repeat(80)).length).toBeLessThanOrEqual(32);
   });
 
-  it('wires chip context menus, an inline editor and a rename dialog', () => {
+  it('wires chip context menus, an inline add editor and a combined edit dialog', () => {
     const source = readFileSync(new URL('./components/CommandDock.tsx', import.meta.url), 'utf8');
     expect(source).toContain('onContextMenu={(event) => showMenu(event, item)}');
     expect(source).toContain('menu-dismiss');
     expect(source).toContain('编辑命令');
-    expect(source).toContain('重命名');
-    expect(source).toContain('保存修改');
-    expect(source).toContain('applyCommandEdit(savedCommands, editingId, command)');
-    expect(source).toContain('applyCommandRename(savedCommands, renaming.id, name)');
+    expect(source).toContain('编辑常用命令');
+    expect(source).toContain('applyCommandEdit(savedCommands, editingItem.id, command, editName)');
+    expect(source).not.toContain('重命名');
+    expect(source).not.toContain('applyCommandRename');
   });
 });
