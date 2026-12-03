@@ -44,7 +44,9 @@ type ProcessInfo struct {
 	Command       string  `json:"command"`
 }
 
-const publicIPLookupCommand = `{ command -v curl >/dev/null 2>&1 && curl -fsS -m 2 https://api.ipify.org 2>/dev/null; } || { command -v wget >/dev/null 2>&1 && wget -q -T 2 -O - https://api.ipify.org 2>/dev/null; } || true`
+// publicIPLookupCommand probes the egress address: cip.cc first (reachable
+// from mainland networks), then api.ipify.org, with wget as a last resort.
+const publicIPLookupCommand = `{ command -v curl >/dev/null 2>&1 && { curl -fsS -m 3 http://cip.cc 2>/dev/null || curl -fsS -m 2 https://api.ipify.org 2>/dev/null; }; } || { command -v wget >/dev/null 2>&1 && { wget -q -T 3 -O - http://cip.cc 2>/dev/null || wget -q -T 2 -O - https://api.ipify.org 2>/dev/null; }; } || true`
 
 // publicIPLookup resolves the egress address once per connection in the
 // background, so metric sampling never waits on an external HTTP probe.
@@ -87,12 +89,16 @@ func parseHostIPs(output string) (private []string, public []string) {
 	return private, public
 }
 
+// normalizePublicIP extracts the first public IPv4 from probe output. It
+// accepts both bare-IP responses and multi-line reports such as cip.cc.
 func normalizePublicIP(output string) string {
-	ip := net.ParseIP(strings.TrimSpace(output))
-	if ip == nil || !isPublicUnicastIP(ip) {
-		return ""
+	for _, field := range strings.Fields(output) {
+		ip := net.ParseIP(field)
+		if ip != nil && ip.To4() != nil && isPublicUnicastIP(ip) {
+			return ip.String()
+		}
 	}
-	return ip.String()
+	return ""
 }
 
 // fetch starts the bounded lookup on first use and returns the cached value.
@@ -102,7 +108,7 @@ func (l *publicIPLookup) fetch(run func(context.Context, string) (string, error)
 	if !l.started {
 		l.started = true
 		go func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 			defer cancel()
 			output, err := run(ctx, publicIPLookupCommand)
 			value := ""

@@ -249,6 +249,17 @@ func TestNormalizePublicIPRejectsPrivateAndGarbage(t *testing.T) {
 	}
 }
 
+func TestNormalizePublicIPParsesCipCCReport(t *testing.T) {
+	report := "IP\t: 101.201.253.160\n地址\t: 中国 北京 北京\n运营商\t: 阿里云\n\n数据二\t: 中国 北京 北京 | 阿里云BGP数据中心\n\nURL\t: http://www.cip.cc/101.201.253.160\n"
+	if got := normalizePublicIP(report); got != "101.201.253.160" {
+		t.Fatalf("cip.cc normalize = %q", got)
+	}
+	privateReport := "IP\t: 192.168.1.10\nURL\t: http://www.cip.cc/192.168.1.10\n"
+	if got := normalizePublicIP(privateReport); got != "" {
+		t.Fatalf("private cip.cc normalize = %q, want empty", got)
+	}
+}
+
 func TestPublicIPLookupRunsOnceAndCachesFailure(t *testing.T) {
 	var calls atomic.Int32
 	lookup := &publicIPLookup{}
