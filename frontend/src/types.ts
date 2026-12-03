@@ -125,6 +125,7 @@ export interface Preferences {
   defaultUsername: string;
   paletteVersion: number;
   panelLayoutVersion: number;
+  spacingVersion: number;
   sidebarWidth: number;
   fileWidth: number;
   resourceWidth: number;

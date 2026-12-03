@@ -39,6 +39,7 @@ export const defaultPreferences: Preferences = {
   defaultUsername: '',
   paletteVersion: 3,
   panelLayoutVersion: 2,
+  spacingVersion: 1,
   sidebarWidth: 220,
   fileWidth: 240,
   resourceWidth: 300,
@@ -50,7 +51,7 @@ export const defaultPreferences: Preferences = {
   vimEnhancedColors: true,
   compactBlankLines: true,
   preserveScrollback: true,
-  terminalLineHeight: 1.15,
+  terminalLineHeight: 1.25,
 };
 
 export function readPreferences(): Preferences {
@@ -73,7 +74,13 @@ export function readPreferences(): Preferences {
     }
     merged.sidebarWidth = Math.max(220, merged.sidebarWidth || 220);
     merged.resourceWidth = Math.max(300, merged.resourceWidth || 300);
-    if (![1, 1.15, 1.3].includes(merged.terminalLineHeight)) merged.terminalLineHeight = 1.15;
+    if (saved.spacingVersion !== 1) {
+      // The old 1.15 default felt cramped; move it to the relaxed 1.25 tier
+      // once. Explicit picks made after this migration are preserved.
+      if (merged.terminalLineHeight === 1.15) merged.terminalLineHeight = 1.25;
+      merged.spacingVersion = 1;
+    }
+    if (![1, 1.15, 1.25, 1.3].includes(merged.terminalLineHeight)) merged.terminalLineHeight = 1.25;
     return merged;
   } catch {
     return { ...defaultPreferences, sidebarOpen: window.innerWidth > 860 };

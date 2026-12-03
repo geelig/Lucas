@@ -44,12 +44,18 @@ describe('aligned workbench rhythm', () => {
   });
 
   it('keeps command and application status bars at the same stable height', () => {
-    expect(block(commands, '.command-dock-single')).toContain('height: 32px');
-    expect(block(commands, '.command-dock-single')).toContain('padding: 0 10px');
-    expect(block(commands, '.command-dock-reopen')).toContain('height: 32px');
     expect(block(styles, '.workspace-status')).toContain('height: 32px');
     expect(block(styles, '.workspace-status')).toContain('font-size: 10px');
     expect(block(files, '.file-panel .file-footer')).toContain('height: 32px');
+  });
+
+  it('keeps saved commands in a slim strip above the terminal, never in the status bar', () => {
+    expect(block(commands, '.command-strip')).toContain('height: 36px');
+    expect(block(commands, '.command-chip')).toContain('height: 24px');
+    expect(commands).not.toContain('status-commands');
+    expect(commands).not.toContain('workspace-status');
+    expect(commands).not.toContain('command-dock');
+    expect(styles).toMatch(/\.workspace-status \.status-left, \.workspace-status \.status-right \{[^}]*flex: none/);
   });
 
   it('uses explicit text line heights instead of font-dependent vertical drift', () => {

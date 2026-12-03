@@ -11,6 +11,7 @@
 .work-tab.active::after { display: none; }
 .workspace-header { background: var(--surface); }
 .workspace-actions .icon-button, .pane-caption .icon-button { border-radius: 7px; }
+.workspace-actions .commands-toggle.active { background: var(--selected); color: var(--accent); }
 
 /* Module tabs become a macOS segmented capsule strip. */
 .panel-dock-tabs { padding-left: 7px; background: var(--surface); }
@@ -67,10 +68,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 .resource-history-row { min-height: 40px; padding: 5px 5px; }
 .preference-row { padding: 12px 0; }
 
-/* Command dock chips: small macOS capsules. */
-.command-dock .command-chip { border-radius: 6px; }
-.command-dock .command-dock-action { border-radius: 6px; }
-.command-dock .command-editor input { border-radius: 6px; }
+/* Command strip chips: quiet macOS capsules above the terminal. */
+.command-strip { background: color-mix(in srgb, var(--surface-2) 45%, var(--surface)); }
+.command-strip .command-chip { border-radius: 999px; border-color: transparent; background: var(--surface-3); }
+.command-strip .command-chip:hover { border-color: transparent; background: var(--hover); }
+.command-strip .command-chip > button:first-child { padding-left: 11px; }
+.command-strip .command-strip-action { border-radius: 999px; }
+.command-strip .command-editor input { border-radius: 7px; }
 
 /* Sheets and menus: macOS rounded panels with filled menu highlights. */
 .modal { border-radius: 12px; }
