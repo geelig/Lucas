@@ -14,6 +14,7 @@ import './border-clean.css';
 import './panel-dock.css';
 import './polish.css';
 import './file-table.css';
+import './flat-workbench.css';
 import App from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

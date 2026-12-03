@@ -48,6 +48,7 @@ export const defaultPreferences: Preferences = {
   semanticColors: true,
   outputFolding: true,
   vimEnhancedColors: true,
+  compactBlankLines: true,
 };
 
 export function readPreferences(): Preferences {

@@ -112,6 +112,7 @@ export class AlternateScreenTracker {
 
 interface SemanticLike { push(data: Uint8Array): Uint8Array; flush(): Uint8Array; readonly hasPending: boolean }
 interface TimestampLike { apply(data: Uint8Array): Uint8Array; reset(): void }
+interface BlankLineLike { push(data: Uint8Array): Uint8Array; flush(): Uint8Array; reset(): void; readonly hasHeld: boolean }
 
 /**
  * Routes terminal output: alternate-screen bytes pass through byte-for-byte,
@@ -120,9 +121,27 @@ interface TimestampLike { apply(data: Uint8Array): Uint8Array; reset(): void }
  */
 export class FullScreenGuard {
   readonly tracker = new AlternateScreenTracker();
-  constructor(private readonly semantic: SemanticLike, private readonly timestamps: TimestampLike) {}
+  constructor(private readonly semantic: SemanticLike, private readonly timestamps: TimestampLike, private readonly blankLines?: BlankLineLike) {}
 
   get isActive() { return this.tracker.isActive; }
+
+  /** True when partial output is waiting for either more bytes or an idle flush. */
+  get hasHeld() { return this.semantic.hasPending || (this.blankLines?.hasHeld ?? false); }
+
+  /** Lands held bytes after a short idle so prompts and redraws never stick. */
+  flushIdle(): Uint8Array[] {
+    const chunks: Uint8Array[] = [];
+    const held = this.blankLines?.flush();
+    if (held && held.length) {
+      const colored = this.semantic.push(held);
+      if (colored.length) chunks.push(this.timestamps.apply(colored));
+    }
+    if (this.semantic.hasPending) {
+      const flushed = this.timestamps.apply(this.semantic.flush());
+      if (flushed.length) chunks.push(flushed);
+    }
+    return chunks;
+  }
 
   route(bytes: Uint8Array): Uint8Array[] {
     const chunks: Uint8Array[] = [];
@@ -132,11 +151,15 @@ export class FullScreenGuard {
           const flushed = this.timestamps.apply(this.semantic.flush());
           if (flushed.length) chunks.push(flushed);
         }
+        const held = this.blankLines?.flush();
+        if (held && held.length) chunks.push(held);
         chunks.push(segment.bytes);
         continue;
       }
-      if (segment.fresh) this.timestamps.reset();
-      const colored = this.semantic.push(segment.bytes);
+      if (segment.fresh) { this.timestamps.reset(); this.blankLines?.reset(); }
+      const compacted = this.blankLines ? this.blankLines.push(segment.bytes) : segment.bytes;
+      if (!compacted.length) continue;
+      const colored = this.semantic.push(compacted);
       if (colored.length) chunks.push(this.timestamps.apply(colored));
     }
     return chunks;
