@@ -45,7 +45,6 @@ export function Workspace(props: Props) {
         <IconButton label="在终端中查找 (⌘F)" disabled={!activeSession} onClick={() => { if (activeSession) terminalRefs.current.get(activeSession.id)?.search(); }}><Search size={16} /></IconButton>
       </div>
     </header>
-    {activeSession && preferences.commandPanelOpen && <CommandDock savedCommands={props.savedCommands} onSavedChange={props.onSavedCommandsChange} onSend={props.onSendCommand} onCollapse={() => props.onPreferencesChange({ ...preferences, commandPanelOpen: false })} />}
     <div className="terminal-stage">
       {tabs.map((tab) => <div key={tab.id} className={`tab-panes split-${tab.split} ${tab.id === activeTabId ? 'visible' : 'hidden'}`}>
         {tab.sessionIds.map((sessionId) => {
@@ -59,6 +58,7 @@ export function Workspace(props: Props) {
         })}
       </div>)}
     </div>
+    {activeSession && preferences.commandPanelOpen && <CommandDock savedCommands={props.savedCommands} onSavedChange={props.onSavedCommandsChange} onSend={props.onSendCommand} onCollapse={() => props.onPreferencesChange({ ...preferences, commandPanelOpen: false })} />}
     {tabMenu && <><button className="menu-dismiss" onClick={() => setTabMenu(undefined)} aria-label="关闭标签菜单" /><div className="context-menu" style={{ left: Math.min(tabMenu.x, window.innerWidth - 220), top: Math.min(tabMenu.y, window.innerHeight - 200) }}><button onClick={() => { props.onCloseTab(tabMenu.id); setTabMenu(undefined); }}><Square size={14} />关闭标签页</button><button onClick={() => { props.onCloseOthers(tabMenu.id); setTabMenu(undefined); }}><Columns2 size={14} />关闭其他标签页</button><button onClick={() => { props.onCloseAll(); setTabMenu(undefined); }}><X size={14} />关闭全部标签页</button></div></>}
   </main>;
 }

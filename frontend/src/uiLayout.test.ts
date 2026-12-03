@@ -49,13 +49,17 @@ describe('aligned workbench rhythm', () => {
     expect(block(files, '.file-panel .file-footer')).toContain('height: 32px');
   });
 
-  it('keeps saved commands in a slim strip above the terminal, never in the status bar', () => {
+  it('keeps saved commands in a slim strip below the terminal, never in the status bar', () => {
     expect(block(commands, '.command-strip')).toContain('height: 36px');
     expect(block(commands, '.command-chip')).toContain('height: 24px');
     expect(commands).not.toContain('status-commands');
     expect(commands).not.toContain('workspace-status');
     expect(commands).not.toContain('command-dock');
     expect(styles).toMatch(/\.workspace-status \.status-left, \.workspace-status \.status-right \{[^}]*flex: none/);
+    const app = read('./App.tsx');
+    expect(app).not.toContain('status-session');
+    expect(app).not.toContain('ConnectionAddress');
+    expect(styles).not.toContain('.workspace-status .status-session');
   });
 
   it('uses explicit text line heights instead of font-dependent vertical drift', () => {

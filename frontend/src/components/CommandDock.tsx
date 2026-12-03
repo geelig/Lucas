@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { ChevronUp, Plus, Send, X } from 'lucide-react';
+import { ChevronDown, Plus, Send, SquareTerminal, X } from 'lucide-react';
 import type { SavedCommand } from '../types';
 import { uid } from '../utils';
 
 const styles = `
-.command-strip { flex: none; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--surface-2) 35%, var(--surface)); }
+.command-strip { flex: none; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 10px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--surface-2) 35%, var(--surface)); }
+.command-strip-icon { flex: none; color: var(--faint); }
 .command-strip-chips { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .command-strip-chips::-webkit-scrollbar { display: none; }
 .command-strip-empty { flex: 1; color: var(--faint); font-size: 11px; line-height: 16px; }
-.command-chip { display: inline-flex; flex: none; align-items: center; height: 24px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2); transition: background .12s ease, border-color .12s ease; }
-.command-chip:hover { background: var(--hover); border-color: var(--line-strong); }
-.command-chip > button { height: 22px; padding: 0 4px 0 10px; border: 0; color: var(--text); background: transparent; font-size: 11px; line-height: 16px; font-family: var(--font-mono, ui-monospace, monospace); }
+.command-chip { display: inline-flex; flex: none; align-items: center; height: 24px; border: 1px solid transparent; border-radius: 7px; background: var(--surface-3); transition: background .12s ease; }
+.command-chip:hover { background: var(--hover); }
+.command-chip > button { height: 22px; padding: 0 5px 0 10px; border: 0; color: var(--text); background: transparent; font-size: 11px; line-height: 16px; font-family: var(--font-mono, ui-monospace, monospace); }
 .command-chip > button:first-child { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .command-chip-delete { display: grid; place-items: center; width: 18px; padding: 0 !important; margin-right: 3px; border-radius: 5px; color: var(--faint) !important; opacity: 0; }
 .command-chip:hover .command-chip-delete, .command-chip:focus-within .command-chip-delete { opacity: 1; }
@@ -18,8 +19,8 @@ const styles = `
 .command-strip-add, .command-strip-close { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 6px; color: var(--faint); background: transparent; }
 .command-strip-add:hover, .command-strip-close:hover { color: var(--text); background: var(--hover); }
 .command-editor { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; }
-.command-editor input { flex: 1; min-width: 0; height: 24px; padding: 0 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--inset); color: var(--text); font-size: 11px; line-height: 16px; font-family: var(--font-mono, ui-monospace, monospace); }
-.command-strip-action { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); background: var(--surface-2); font-size: 11px; line-height: 16px; }
+.command-editor input { flex: 1; min-width: 0; height: 24px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--inset); color: var(--text); font-size: 11px; line-height: 16px; font-family: var(--font-mono, ui-monospace, monospace); }
+.command-strip-action { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; color: var(--text); background: var(--surface-2); font-size: 11px; line-height: 16px; }
 .command-strip-action:hover { background: var(--hover); }
 .command-strip-action.primary { color: #fff; background: var(--accent); border-color: transparent; }
 .command-strip-action:disabled { opacity: .45; }
@@ -49,6 +50,7 @@ export function CommandDock({ savedCommands, onSavedChange, onSend, onCollapse }
 
   return <div className="command-strip" aria-label="常用命令工具条">
     <style>{styles}</style>
+    <SquareTerminal size={13} className="command-strip-icon" />
     {editing ? <div className="command-editor">
       <input autoFocus aria-label="常用命令输入" value={value} onChange={(event) => setValue(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void send(); } if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') { event.preventDefault(); save(); } if (event.key === 'Escape') setEditing(false); }} placeholder="输入命令，回车发送，点击保存加入常用命令" spellCheck={false} />
       <button className="command-strip-action primary" disabled={busy || !value.trim()} onClick={() => void send()}><Send size={11} />发送</button>
@@ -58,6 +60,6 @@ export function CommandDock({ savedCommands, onSavedChange, onSend, onCollapse }
       {savedCommands.length ? <div className="command-strip-chips">{savedCommands.map((item) => <span className="command-chip" key={item.id}><button title={item.command} onClick={() => void onSend(item.command)}>{item.name}</button><button className="command-chip-delete" aria-label={`删除常用命令 ${item.name}`} onClick={() => onSavedChange(savedCommands.filter((command) => command.id !== item.id))}><X size={10} /></button></span>)}</div> : <span className="command-strip-empty">常用命令为空，点击 + 添加；单击命令即发送到终端</span>}
       <button className="command-strip-add" aria-label="添加常用命令" title="添加常用命令" onClick={() => setEditing(true)}><Plus size={13} /></button>
     </>}
-    <button className="command-strip-close" aria-label="收起常用命令" title="收起后单击终端工具栏的命令按钮即可恢复" onClick={onCollapse}><ChevronUp size={14} /></button>
+    <button className="command-strip-close" aria-label="收起常用命令" title="收起后单击终端工具栏的命令按钮即可恢复" onClick={onCollapse}><ChevronDown size={14} /></button>
   </div>;
 }
