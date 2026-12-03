@@ -161,4 +161,20 @@ describe('LineTimestamp', () => {
     expect(output).toContain('\x1b[31mRED');
     expect(output).not.toContain('\x1b[1m');
   });
+
+  it('stays linear on binary floods: a multi-megabyte packet with many newlines', () => {
+    const formatter = new LineTimestamp(() => true, () => time);
+    // 4 MiB of binary junk with a newline every 64 bytes (~65k line starts).
+    const line = new Uint8Array(64).fill(0xc3);
+    line[63] = 10;
+    const flood = new Uint8Array(64 * 1024 * 64);
+    for (let offset = 0; offset < flood.length; offset += 64) flood.set(line, offset);
+    const started = performance.now();
+    const output = formatter.apply(flood);
+    const elapsed = performance.now() - started;
+    expect(output.length).toBeGreaterThan(flood.length); // one stamp per line
+    expect(elapsed).toBeLessThan(4000); // O(n²) full-remainder decodes took minutes
+    // Timestamps still work right after the flood.
+    expect(plain(formatter.apply(bytes('[root@host ~]$ ')))).toContain('[12:34:56] [root@host ~]$');
+  });
 });

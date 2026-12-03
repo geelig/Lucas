@@ -7,6 +7,8 @@ import type { IBufferLine, IDecoration, IMarker, Terminal } from '@xterm/xterm';
 export interface PromptBlock { start: number; end: number; outputRows: number }
 
 const BLANK_TRIM_GUARD = 64;
+/** Bounded rescan window when the scan anchor was trimmed out of scrollback. */
+const ANCHOR_LOSS_RESCAN = 2048;
 
 /** Build blocks from ordered prompt rows; trailing blank rows are trimmed (bounded). */
 export function blocksFromPrompts(promptRows: number[], rowCount: number, isBlank: (row: number) => boolean): PromptBlock[] {
@@ -132,6 +134,7 @@ export class TerminalOutputFolding {
   private wasAlternate = false;
   private wasEnabled = true;
   private disposed = false;
+  private hasScanned = false;
 
   constructor(
     private readonly terminal: Terminal,
@@ -231,8 +234,12 @@ export class TerminalOutputFolding {
       if (!shellPrompt(text) || text !== entry.text) entry.marker.dispose();
     }
     const anchorLine = this.scanAnchor && !this.scanAnchor.isDisposed && this.scanAnchor.line >= 0 ? this.scanAnchor.line : undefined;
-    const from = anchorLine === undefined ? 0 : Math.min(anchorLine, cursorRow);
-    if (anchorLine === undefined) this.resetEntries();
+    // Losing the anchor during scrollback trimming must not trigger a full
+    // O(scrollback) rescan every frame: surviving entries stay valid (trimmed
+    // markers dispose themselves) and new rows only appear near the cursor.
+    const from = anchorLine !== undefined
+      ? Math.min(anchorLine, cursorRow)
+      : this.hasScanned ? Math.max(0, Math.min(cursorRow, buffer.length - 1) - ANCHOR_LOSS_RESCAN) : 0;
     const known = new Set<number>();
     for (let index = this.entries.length - 1; index >= 0; index -= 1) {
       const line = this.entries[index].marker.line;
@@ -263,6 +270,7 @@ export class TerminalOutputFolding {
     if (added) this.entries.sort((a, b) => a.marker.line - b.marker.line);
     this.scanAnchor?.dispose();
     this.scanAnchor = buffer.length ? this.terminal.registerMarker(buffer.length - 1 - cursorRow) : undefined;
+    this.hasScanned = true;
 
     const viewportStart = buffer.viewportY;
     const viewportEnd = Math.min(buffer.length, viewportStart + this.terminal.rows);
@@ -374,6 +382,7 @@ export class TerminalOutputFolding {
     this.scanAnchor?.dispose();
     this.scanAnchor = undefined;
     this.resetEntries();
+    this.hasScanned = false;
   }
 
   dispose() { this.disposed = true; this.clear(); }
