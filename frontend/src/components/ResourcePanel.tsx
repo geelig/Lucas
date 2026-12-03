@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Activity, ArrowDown, ArrowUp, Clock3, Disc3, Folder, Link2, Radio, RefreshCw, X } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowDown, ArrowUp, Check, Clock3, Copy, Disc3, Folder, Link2, Radio, RefreshCw, X } from 'lucide-react';
+import { ClipboardSetText } from '../../wailsjs/runtime/runtime';
 import type { Protocol, Session, SessionState } from '../types';
 import { sessionDisplayName } from '../utils';
 import { ConnectionAddress } from './ConnectionAddress';
@@ -18,6 +19,8 @@ export interface ProcessInfo {
 export interface ResourceMetrics {
   user: string;
   ip: string;
+  privateIps?: string[];
+  publicIp?: string;
   cpuPercent: number;
   memoryPercent: number;
   memoryUsed: number;
@@ -37,6 +40,10 @@ export interface ResourcePanelProps {
   onTerminateProcess?: (pid: number) => void;
   onSendCommand?: (command: string) => Promise<boolean>;
   view?: 'resources' | 'history';
+  warnEnabled?: boolean;
+  cpuWarn?: number;
+  memoryWarn?: number;
+  onWarning?: (message: string) => void;
 }
 
 // These fields are supplied by newer backends without changing the current Session contract.
@@ -108,6 +115,48 @@ function openedTimeLabel(timestamp: number) {
 
 function formatPercent(value: number) {
   return `${Math.max(0, value).toFixed(1)}%`;
+}
+
+export type UsageLevel = 'ok' | 'warn' | 'danger';
+
+export function usageLevel(value: number, warnAt: number, dangerAt: number): UsageLevel {
+  if (value >= dangerAt) return 'danger';
+  if (value >= warnAt) return 'warn';
+  return 'ok';
+}
+
+export function resourceAlerts(metrics: ResourceMetrics, cpuWarn: number, memoryWarn: number): string[] {
+  const alerts: string[] = [];
+  if (metrics.cpuPercent >= cpuWarn) alerts.push(`CPU 使用率 ${formatPercent(metrics.cpuPercent)}，超过预警阈值 ${cpuWarn}%`);
+  if (metrics.memoryPercent >= memoryWarn) alerts.push(`内存使用率 ${formatPercent(metrics.memoryPercent)}，超过预警阈值 ${memoryWarn}%`);
+  return alerts;
+}
+
+function isPrivateAddress(ip?: string) {
+  if (!ip) return false;
+  return /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip);
+}
+
+function CopyableValue({ value, placeholder = '—' }: { value?: string; placeholder?: string }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  if (!value) return <strong className="resource-copy-empty">{placeholder}</strong>;
+  const copy = () => {
+    void ClipboardSetText(value)
+      .catch(() => navigator.clipboard?.writeText(value))
+      .then(() => {
+        setCopied(true);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => setCopied(false), 1200);
+      })
+      .catch(() => undefined);
+  };
+  return (
+    <button type="button" className={`resource-copy${copied ? ' copied' : ''}`} onClick={copy} title={`点击复制 ${value}`} aria-label={`复制 ${value}`}>
+      <span>{value}</span>{copied ? <Check size={9} aria-hidden="true" /> : <Copy size={9} aria-hidden="true" />}
+    </button>
+  );
 }
 
 function formatBytes(value: number) {
@@ -194,12 +243,34 @@ const styles = `
 .resource-peer { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 6px; margin: 3px 0 7px; }
 .resource-peer > span { min-width: 0; color: var(--faint, #7c7c84); font-size: 8px; }
 .resource-peer strong { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text, #e8e8ed); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; font-weight: 500; }
+.resource-peer .resource-copy-empty { display: block; margin-top: 2px; color: var(--faint, #7c7c84); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; font-weight: 500; }
+.resource-copy { display: flex; align-items: center; gap: 4px; max-width: 100%; margin-top: 2px; padding: 1px 3px 1px 0; border: 0; border-radius: 4px; color: var(--text, #e8e8ed); background: transparent; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; font-weight: 500; cursor: copy; }
+.resource-copy span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resource-copy svg { flex: none; opacity: 0; color: var(--faint, #7c7c84); transition: opacity .12s ease; }
+.resource-copy:hover { color: var(--resource-accent); }
+.resource-copy:hover svg, .resource-copy:focus-visible svg { opacity: 1; }
+.resource-copy.copied { color: var(--mint, #30d158); }
+.resource-copy.copied svg { opacity: 1; color: var(--mint, #30d158); }
+.resource-peer-private { grid-column: 1 / -1; }
+.resource-peer-private .resource-peer-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.resource-peer-private .resource-copy { margin-top: 0; padding: 1px 5px; border-radius: 5px; background: color-mix(in srgb, var(--surface-3, #3a3a3c) 45%, transparent); }
+.resource-alerts { display: flex; flex-direction: column; gap: 4px; margin: 0 0 7px; }
+.resource-alert { display: flex; align-items: center; gap: 5px; padding: 5px 7px; border: 1px solid color-mix(in srgb, var(--danger, #ff453a) 32%, transparent); border-radius: 7px; color: var(--danger, #ff453a); background: color-mix(in srgb, var(--danger, #ff453a) 9%, transparent); font-size: 8px; line-height: 1.4; }
+.resource-alert.warn { border-color: color-mix(in srgb, var(--warning, #ffd60a) 32%, transparent); color: var(--warning, #ffd60a); background: color-mix(in srgb, var(--warning, #ffd60a) 8%, transparent); }
+.resource-alert svg { flex: none; }
 .resource-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 .resource-metric { min-width: 0; padding: 6px 7px; border-radius: 8px; background: color-mix(in srgb, var(--surface-3, #3a3a3c) 42%, transparent); }
 .resource-metric > span { display: block; color: var(--faint, #85858d); font-size: 8px; }
 .resource-metric strong { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text, #f5f5f7); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .resource-metric small { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted, #9898a0); font-size: 8px; font-variant-numeric: tabular-nums; }
+.resource-metric.cpu strong { color: var(--mint, #30d158); }
+.resource-metric.memory strong { color: #64d2ff; }
+.resource-metric.level-warn strong { color: var(--warning, #ffd60a); }
+.resource-metric.level-danger { background: color-mix(in srgb, var(--danger, #ff453a) 10%, transparent); }
+.resource-metric.level-danger strong { color: var(--danger, #ff453a); }
 .resource-metric.network strong { display: flex; align-items: center; gap: 4px; color: var(--resource-accent); }
+.resource-metric.network.rx strong { color: #64d2ff; }
+.resource-metric.network.tx strong { color: #bf5af2; }
 .resource-process-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; color: var(--muted, #9898a0); font-size: 9px; font-weight: 600; }
 .resource-process-count { color: var(--faint, #7c7c84); font-weight: 450; }
 .resource-process-sort { display: inline-flex; padding: 2px; border-radius: 6px; background: color-mix(in srgb, var(--surface-3, #3a3a3c) 45%, transparent); }
@@ -213,6 +284,10 @@ const styles = `
 .resource-process-command strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text, #e8e8ed); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; font-weight: 500; }
 .resource-process-command small { display: block; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint, #7c7c84); font-size: 7px; }
 .resource-process-value { overflow: hidden; color: var(--muted, #a1a1a8); text-align: right; }
+.resource-process-value.cpu { color: var(--mint, #30d158); }
+.resource-process-value.memory { color: #64d2ff; }
+.resource-process-value.level-warn { color: var(--warning, #ffd60a); font-weight: 650; }
+.resource-process-value.level-danger { color: var(--danger, #ff453a); font-weight: 700; }
 .resource-process-action { min-width: 0; display: flex; justify-content: flex-end; }
 .resource-process-kill, .resource-process-confirm button { padding: 3px 4px; border: 0; border-radius: 5px; font-size: 8px; cursor: pointer; }
 .resource-process-kill { color: var(--faint, #8e8e93); background: transparent; }
@@ -230,12 +305,13 @@ const styles = `
 @media (prefers-reduced-motion: reduce) { .resource-card { transition: none; } }
 `;
 
-export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, metrics, onRefreshMetrics, onTerminateProcess, onSendCommand = async () => false, view = 'resources' }: ResourcePanelProps) {
+export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, metrics, onRefreshMetrics, onTerminateProcess, onSendCommand = async () => false, view = 'resources', warnEnabled = true, cpuWarn = 80, memoryWarn = 85, onWarning }: ResourcePanelProps) {
   const resourceList = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => Date.now());
   const [query, setQuery] = useState('');
   const [processSort, setProcessSort] = useState<'cpu' | 'memory'>('cpu');
   const [confirmingPid, setConfirmingPid] = useState<number | null>(null);
+  const warnedRef = useRef('');
   const online = sessions.filter((session) => session.state === 'connected').length;
   const recording = sessions.filter((session) => session.recording).length;
 
@@ -245,6 +321,15 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, met
   }, []);
 
   useEffect(() => setConfirmingPid(null), [activeId]);
+  useEffect(() => {
+    if (!warnEnabled || !metrics || !activeId) return;
+    const alerts = resourceAlerts(metrics, cpuWarn, memoryWarn);
+    const key = `${activeId}:${alerts.join('|')}`;
+    if (!alerts.length) { warnedRef.current = ''; return; }
+    if (warnedRef.current === key) return;
+    warnedRef.current = key;
+    onWarning?.(alerts.join('；'));
+  }, [warnEnabled, metrics, activeId, cpuWarn, memoryWarn, onWarning]);
   const stats = [
     { label: '连接数', value: sessions.length, Icon: Link2, className: '' },
     { label: '在线数', value: online, Icon: Activity, className: 'resource-stat-online' },
@@ -324,15 +409,30 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, met
                       <span>实时资源</span>
                       {onRefreshMetrics && <button type="button" className="resource-refresh" onClick={onRefreshMetrics} aria-label="刷新资源指标" title="刷新资源指标"><RefreshCw size={12} /></button>}
                     </div>
-                    <div className="resource-peer">
-                      <span>用户<strong title={metrics.user}>{metrics.user || '—'}</strong></span>
-                      <span>IP<strong title={metrics.ip}>{metrics.ip || '—'}</strong></span>
-                    </div>
+                    {(() => {
+                      const endpointPrivate = isPrivateAddress(metrics.ip);
+                      const publicIp = !endpointPrivate && metrics.ip ? metrics.ip : metrics.publicIp;
+                      const privateIps = [...(endpointPrivate && metrics.ip ? [metrics.ip] : []), ...(metrics.privateIps || [])].filter((value, index, all) => Boolean(value) && all.indexOf(value) === index);
+                      return (
+                        <div className="resource-peer">
+                          <span>用户<strong title={metrics.user}>{metrics.user || '—'}</strong></span>
+                          <span>公网 IP<CopyableValue value={publicIp} placeholder="未检测到" /></span>
+                          <span className="resource-peer-private">内网 IP
+                            {privateIps.length ? <span className="resource-peer-chips">{privateIps.map((ip) => <CopyableValue key={ip} value={ip} />)}</span> : <CopyableValue placeholder="未检测到" />}
+                          </span>
+                        </div>
+                      );
+                    })()}
+                    {warnEnabled && resourceAlerts(metrics, cpuWarn, memoryWarn).length > 0 && (
+                      <div className="resource-alerts" role="alert">
+                        {resourceAlerts(metrics, cpuWarn, memoryWarn).map((alert) => <span className="resource-alert" key={alert}><AlertTriangle size={10} aria-hidden="true" />{alert}</span>)}
+                      </div>
+                    )}
                     <div className="resource-metrics">
-                      <div className="resource-metric"><span>CPU</span><strong>{formatPercent(metrics.cpuPercent)}</strong></div>
-                      <div className="resource-metric"><span>内存</span><strong>{formatPercent(metrics.memoryPercent)}</strong><small>{formatBytes(metrics.memoryUsed)} / {formatBytes(metrics.memoryTotal)}</small></div>
-                      <div className="resource-metric network"><span>下行速率</span><strong><ArrowDown size={11} />{formatBytes(metrics.rxPerSecond)}/s</strong></div>
-                      <div className="resource-metric network"><span>上行速率</span><strong><ArrowUp size={11} />{formatBytes(metrics.txPerSecond)}/s</strong></div>
+                      <div className={`resource-metric cpu level-${usageLevel(metrics.cpuPercent, cpuWarn, 95)}`}><span>CPU</span><strong>{formatPercent(metrics.cpuPercent)}</strong></div>
+                      <div className={`resource-metric memory level-${usageLevel(metrics.memoryPercent, memoryWarn, 95)}`}><span>内存</span><strong>{formatPercent(metrics.memoryPercent)}</strong><small>{formatBytes(metrics.memoryUsed)} / {formatBytes(metrics.memoryTotal)}</small></div>
+                      <div className="resource-metric network rx"><span>下行速率</span><strong><ArrowDown size={11} />{formatBytes(metrics.rxPerSecond)}/s</strong></div>
+                      <div className="resource-metric network tx"><span>上行速率</span><strong><ArrowUp size={11} />{formatBytes(metrics.txPerSecond)}/s</strong></div>
                     </div>
                     <div className="resource-process-heading">
                       <span>进程 <span className="resource-process-count">{metrics.processes.length}</span></span>
@@ -346,8 +446,8 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, met
                       {processes.length === 0 ? <p className="resource-process-empty">暂无进程数据</p> : processes.map((process) => (
                         <div className="resource-process-row" key={process.pid}>
                           <div className="resource-process-command"><strong title={process.command}>{processDisplayName(process.command) || '—'}</strong><small>{process.pid} · {process.user || '—'}</small></div>
-                          <span className="resource-process-value">{process.cpu.toFixed(1)}%</span>
-                          <span className="resource-process-value">{process.memory.toFixed(1)}%</span>
+                          <span className={`resource-process-value cpu level-${usageLevel(process.cpu, cpuWarn, 95)}`}>{process.cpu.toFixed(1)}%</span>
+                          <span className={`resource-process-value memory level-${usageLevel(process.memory, memoryWarn / 2, memoryWarn)}`}>{process.memory.toFixed(1)}%</span>
                           <span className="resource-process-action">
                             {onTerminateProcess && confirmingPid !== process.pid && <button type="button" className="resource-process-kill" onClick={() => setConfirmingPid(process.pid)} aria-label={`结束进程 ${process.pid}`}>结束</button>}
                           </span>

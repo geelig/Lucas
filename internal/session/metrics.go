@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net"
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -22,6 +24,8 @@ const (
 type Metrics struct {
 	User             string        `json:"user"`
 	IP               string        `json:"ip"`
+	PrivateIPs       []string      `json:"privateIps"`
+	PublicIP         string        `json:"publicIp"`
 	CPUPercent       float64       `json:"cpuPercent"`
 	MemoryTotal      uint64        `json:"memoryTotal"`
 	MemoryUsed       uint64        `json:"memoryUsed"`
@@ -38,6 +42,83 @@ type ProcessInfo struct {
 	MemoryPercent float64 `json:"memory"`
 	MemoryBytes   uint64  `json:"memoryBytes"`
 	Command       string  `json:"command"`
+}
+
+const publicIPLookupCommand = `{ command -v curl >/dev/null 2>&1 && curl -fsS -m 2 https://api.ipify.org 2>/dev/null; } || { command -v wget >/dev/null 2>&1 && wget -q -T 2 -O - https://api.ipify.org 2>/dev/null; } || true`
+
+// publicIPLookup resolves the egress address once per connection in the
+// background, so metric sampling never waits on an external HTTP probe.
+// Failed lookups stay cached; unreachable networks add no recurring latency.
+type publicIPLookup struct {
+	mu      sync.Mutex
+	started bool
+	value   string
+}
+
+// isPublicUnicastIP reports routable addresses, excluding private, loopback,
+// link-local, multicast and CGNAT ranges.
+func isPublicUnicastIP(ip net.IP) bool {
+	if ip == nil || ip.IsUnspecified() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsInterfaceLocalMulticast() || ip.IsMulticast() || ip.IsPrivate() {
+		return false
+	}
+	if ipv4 := ip.To4(); ipv4 != nil && ipv4[0] == 100 && ipv4[1]&0xc0 == 64 {
+		return false
+	}
+	return true
+}
+
+// parseHostIPs splits interface IPv4 addresses into private and public lists.
+func parseHostIPs(output string) (private []string, public []string) {
+	private = make([]string, 0, 4)
+	public = make([]string, 0, 2)
+	seen := make(map[string]bool)
+	for _, field := range strings.Fields(output) {
+		ip := net.ParseIP(field)
+		if ip == nil || ip.To4() == nil || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() || seen[field] {
+			continue
+		}
+		seen[field] = true
+		if isPublicUnicastIP(ip) {
+			public = append(public, field)
+		} else {
+			private = append(private, field)
+		}
+	}
+	return private, public
+}
+
+func normalizePublicIP(output string) string {
+	ip := net.ParseIP(strings.TrimSpace(output))
+	if ip == nil || !isPublicUnicastIP(ip) {
+		return ""
+	}
+	return ip.String()
+}
+
+// fetch starts the bounded lookup on first use and returns the cached value.
+func (l *publicIPLookup) fetch(run func(context.Context, string) (string, error)) string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if !l.started {
+		l.started = true
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			output, err := run(ctx, publicIPLookupCommand)
+			value := ""
+			if err == nil {
+				value = normalizePublicIP(output)
+			}
+			l.mu.Lock()
+			l.value = value
+			l.mu.Unlock()
+		}()
+	}
+	return l.value
+}
+
+func linuxHostIPCommand() string {
+	return "{ ip -4 -o addr show scope global 2>/dev/null | awk '{print $4}' | cut -d/ -f1; hostname -I 2>/dev/null; } || true"
 }
 
 type resourceSample struct {

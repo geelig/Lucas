@@ -626,6 +626,10 @@ export default function App() {
     onCloseSession={closeSession}
     metrics={resourceMetrics}
     onRefreshMetrics={() => setMetricsReload((value) => value + 1)}
+    warnEnabled={preferences.resourceWarnings}
+    cpuWarn={preferences.resourceCpuWarn}
+    memoryWarn={preferences.resourceMemoryWarn}
+    onWarning={(message) => notify(`资源预警：${message}`, 'error')}
     onTerminateProcess={(pid) => {
       if (!activeSession) return;
       void backend.terminateProcess(activeSession.id, pid)

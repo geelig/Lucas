@@ -132,6 +132,9 @@ export interface Preferences {
   fileBottomHeight: number;
   resourceMetrics: boolean;
   metricsInterval: number;
+  resourceWarnings: boolean;
+  resourceCpuWarn: number;
+  resourceMemoryWarn: number;
   semanticColors: boolean;
   outputFolding: boolean;
   vimEnhancedColors: boolean;
