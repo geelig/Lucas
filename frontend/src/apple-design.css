@@ -1,0 +1,105 @@
+/* Apple design pass: macOS-style rounded chrome, source-list sidebar, capsule tabs. */
+
+/* Softer hairlines: elevation carries hierarchy, separators stay quiet. */
+:root { --line: rgba(255, 255, 255, .14); --line-strong: rgba(255, 255, 255, .26); }
+:root[data-theme="daylight"] { --line: rgba(32, 32, 38, .10); --line-strong: rgba(32, 32, 38, .18); }
+
+/* Session tabs read like Safari tabs: rounded, lifted, no hard marker. */
+.tab-strip { gap: 2px; padding: 5px 6px; align-items: center; }
+.work-tab { height: 32px; border-right: 0; border-radius: 8px; min-width: 150px; max-width: 230px; gap: 8px; }
+.work-tab.active { background: var(--surface-3); box-shadow: 0 1px 3px var(--soft-shadow-ink); }
+.work-tab.active::after { display: none; }
+.workspace-header { background: var(--surface); }
+.workspace-actions .icon-button, .pane-caption .icon-button { border-radius: 7px; }
+
+/* Module tabs become a macOS segmented capsule strip. */
+.panel-dock-tabs { padding-left: 7px; background: var(--surface); }
+.panel-dock-tab-scroll { gap: 3px; }
+.panel-dock-tabs .panel-dock-tab-scroll > button { border-radius: 7px; border-right: 0; }
+.panel-dock-tabs .panel-dock-tab-scroll > button.active { background: var(--selected); box-shadow: none; color: var(--text); }
+.panel-dock-tabs > .left-panel-settings { border-radius: 7px; }
+.terminal-unified .left-panel-tabs button.active { background: var(--selected); box-shadow: none; border-radius: 7px; }
+
+/* Source-list sidebar: inset rounded rows, tinted selection, quiet counts. */
+.sidebar .connection-tree { padding: 2px 0 12px; }
+.sidebar .group-row, .sidebar .profile-row { margin: 1px 8px; border-radius: 6px; min-height: 38px; }
+.sidebar .profile-row { padding-left: 10px; }
+.sidebar .profile-row.selected { background: var(--selected); box-shadow: none; }
+.sidebar .profile-row.current { background: var(--current); box-shadow: none; }
+.sidebar .group-copy small { padding: 0 2px; border-radius: 0; background: transparent; color: var(--faint); }
+.sidebar .search-box { border-radius: 8px; background: var(--inset); border: 1px solid var(--line); }
+.sidebar .search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-halo); }
+
+/* macOS blue focus ring instead of green. */
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline-color: var(--accent); }
+
+/* Controls: macOS rounded fields with a blue focus ring. */
+input, select, textarea { border-radius: 6px; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+.icon-button { border-radius: 7px; }
+.button { border-radius: 8px; }
+.button.primary { color: #fff; background: var(--accent); box-shadow: none; }
+.button.primary:hover { background: color-mix(in srgb, var(--accent) 88%, white); }
+.quick-action-button { border-radius: 8px; }
+.status-settings-button, .sidebar-settings-button { border-radius: 7px; }
+.file-follow-button { border-radius: 7px; }
+.file-panel .path-bar button { border-radius: 6px; }
+.resource-history-search { border-radius: 8px; }
+.resource-history-row { border-radius: 6px; }
+.history-search { border-radius: 8px; }
+.history-confirm { border-radius: 8px; }
+.terminal-search { border-radius: 10px; }
+.zmodem-status { border-radius: 10px; }
+.paste-preview { border-radius: 8px; }
+.blocked-command code { border-radius: 8px; }
+.config-directory code { border-radius: 8px; }
+.font-preview { border-radius: 8px; }
+.fingerprint { border-radius: 8px; }
+.form-error { border-radius: 8px; }
+
+/* Relaxed rhythm carried over: taller rows and breathing room. */
+.file-table .file-row { min-height: 36px; }
+.file-row, .file-row:hover, .file-row.selected { padding: 8px 10px; }
+.file-name > span:nth-child(2) { gap: 3px; }
+.panel-dock .resource-panel .resource-card-focus { padding: 8px 25px 8px 9px; }
+.panel-dock .resource-panel .resource-live { padding: 2px 9px 10px; }
+.panel-dock .resource-panel .resource-metric { padding: 5px 2px; }
+.resource-history-row { min-height: 40px; padding: 5px 5px; }
+.preference-row { padding: 12px 0; }
+
+/* Command dock chips: small macOS capsules. */
+.command-dock .command-chip { border-radius: 6px; }
+.command-dock .command-dock-action { border-radius: 6px; }
+.command-dock .command-editor input { border-radius: 6px; }
+
+/* Sheets and menus: macOS rounded panels with filled menu highlights. */
+.modal { border-radius: 12px; }
+.command-palette { border-radius: 14px; }
+.context-menu { border-radius: 10px; padding: 5px; }
+.context-menu > button { border-radius: 6px; }
+.context-menu > button:hover { background: var(--accent); color: #fff; }
+.context-menu > button:hover .danger-text, .context-menu .danger-text:hover { color: #fff; }
+.panel-menu { border-radius: 10px; padding: 5px; }
+.panel-menu-item { border-radius: 6px; }
+.toast { border-radius: 12px; }
+.theme-card { border-radius: 10px; }
+.new-protocol-card { border-radius: 10px; }
+.recent-card { border-radius: 10px; }
+.protocol-choice { border-radius: 10px; }
+.import-types > div { border-radius: 10px; }
+.import-file-button { border-radius: 10px; }
+.segmented { border-radius: 9px; padding: 2px; background: var(--inset); }
+.segmented button { border-radius: 7px; }
+.segmented button.selected { background: var(--surface-3); box-shadow: 0 1px 3px var(--soft-shadow-ink); }
+.stepper button:first-child { border-radius: 6px 0 0 6px; }
+.stepper button:last-child { border-radius: 0 6px 6px 0; }
+.saved-command { border-radius: 7px; }
+.session-target { border-radius: 7px; }
+.palette-results > button { border-radius: 7px; }
+.palette-results > button.selected { background: var(--accent); color: #fff; }
+.palette-results > button.selected small, .palette-results > button.selected > span { color: #fff; }
+.file-drop-overlay { border-radius: 10px; }
+.prompt-symbol { border-radius: 8px; }
+.floating-chip { border-radius: 7px; }
+.visual-window { border-radius: 12px; }
+::-webkit-scrollbar-thumb { border-radius: 999px; }
