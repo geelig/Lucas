@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 
 
 def api(endpoint: str, payload: dict | None = None) -> dict:
@@ -30,13 +31,21 @@ def api(endpoint: str, payload: dict | None = None) -> dict:
 
 def upload_blob(repository: str, path: Path) -> tuple[str, str, str]:
     content = base64.b64encode(path.read_bytes()).decode("ascii")
-    command = [
-        "gh", "api", f"repos/{repository}/git/blobs",
-        "-f", f"content={content}", "-f", "encoding=base64",
-    ]
-    result = subprocess.run(command, check=True, capture_output=True, text=True)
+    payload = {"content": content, "encoding": "base64"}
+    last_error = None
+    for attempt in range(4):
+        try:
+            sha = api(f"repos/{repository}/git/blobs", payload)["sha"]
+            break
+        except subprocess.CalledProcessError as error:
+            last_error = error
+            if attempt < 3:
+                time.sleep(2 ** attempt)
+    else:
+        detail = (last_error.stderr or "").strip() if last_error else "unknown error"
+        raise SystemExit(f"upload_blob failed for {path}: {detail}")
     mode = "100755" if os.access(path, os.X_OK) else "100644"
-    return path.as_posix(), mode, json.loads(result.stdout)["sha"]
+    return path.as_posix(), mode, sha
 
 
 def put_api(endpoint: str, payload: dict) -> dict:
