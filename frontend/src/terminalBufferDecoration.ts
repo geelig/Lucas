@@ -1,7 +1,7 @@
 import type { CustomAppearance } from './appearance';
 import { colorForRole, load } from './appearance';
-import { listingSpans } from './terminalSemantic';
-import { genericSyntaxSpans, shellPrompt } from './terminalSyntax';
+import { completionSpans, listingSpans } from './terminalSemantic';
+import { genericSyntaxSpans, shellPrompt, type SyntaxSpan } from './terminalSyntax';
 import type { IBuffer, IBufferLine, IDecoration, Terminal } from '@xterm/xterm';
 
 export { listingSpans };
@@ -16,6 +16,26 @@ function cellColumn(line: IBufferLine, text: string, index: number): number {
     offset += character.length;
   }
   return column;
+}
+
+/** Split spans into runs of default-colored cells so server ANSI colors win. */
+function defaultColorSegments(line: IBufferLine, text: string, spans: SyntaxSpan[]): SyntaxSpan[] {
+  const result: SyntaxSpan[] = [];
+  for (const span of spans) {
+    let runStart = -1;
+    let offset = span.start;
+    let column = cellColumn(line, text, span.start);
+    for (const character of text.slice(span.start, span.end)) {
+      const cell = line.getCell(column);
+      const isDefault = cell ? cell.isFgDefault() : true;
+      if (isDefault && runStart < 0) runStart = offset;
+      if (!isDefault && runStart >= 0) { result.push({ start: runStart, end: offset, role: span.role }); runStart = -1; }
+      offset += character.length;
+      column += Math.max(1, cell?.getWidth() ?? 1);
+    }
+    if (runStart >= 0) result.push({ start: runStart, end: offset, role: span.role });
+  }
+  return result;
 }
 
 /** Colors parsed terminal rows without depending on the server's raw ANSI layout. */
@@ -63,7 +83,12 @@ export class TerminalBufferDecorator {
     const entry: LineEntry = { text, currentPrompt, decorations: [] };
     this.lines.set(row, entry);
     const listings = listingSpans(text);
-    const spans = this.semanticEnabled ? (listings.length ? listings : genericSyntaxSpans(text)) : [];
+    const completions = listings.length ? [] : completionSpans(text);
+    const spans = this.semanticEnabled
+      ? (listings.length ? listings
+        : completions.length ? defaultColorSegments(line, text, completions)
+        : genericSyntaxSpans(text))
+      : [];
     const timestamp = text.match(/^\[\d{2}:\d{2}:\d{2}\]/);
     if (timestamp) spans.unshift({ start: 0, end: timestamp[0].length, role: currentPrompt ? 'currentTimestamp' : 'historyTimestamp' });
     for (const span of spans) {

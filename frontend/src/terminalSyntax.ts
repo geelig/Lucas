@@ -19,7 +19,7 @@ export function shellPrompt(text: string): { spans: SyntaxSpan[]; end: number } 
   };
 }
 
-const commands = new Set([
+export const commands = new Set([
   'sudo', 'git', 'docker', 'docker-compose', 'podman', 'kubectl', 'helm', 'systemctl', 'service', 'journalctl',
   'ls', 'll', 'la', 'cd', 'pwd', 'cat', 'less', 'more', 'head', 'tail', 'grep', 'egrep', 'fgrep', 'find',
   'ps', 'top', 'htop', 'free', 'df', 'du', 'mount', 'umount', 'uname', 'whoami', 'id', 'ssh', 'scp', 'sftp',
