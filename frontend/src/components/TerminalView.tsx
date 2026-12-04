@@ -25,7 +25,7 @@ import { updateTerminalRowGuides } from '../terminalRowGuides';
 import { BlankLineCompactor } from '../terminalBlankLines';
 import { installScrollbackPreserver } from '../terminalScrollback';
 import { TerminalOutputFlow, type FlowFlags } from '../terminalFlow';
-import { installSelectionTimestampClip, selectionTextWithoutTimestamps } from '../terminalSelection';
+import { TerminalTimestampGutter, timestampGutterPixels } from '../terminalGutter';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -43,6 +43,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   const foldingRef = useRef<TerminalOutputFolding | undefined>(undefined);
   const vimDecorationRef = useRef<TerminalVimDecoration | undefined>(undefined);
   const flowRef = useRef<TerminalOutputFlow | undefined>(undefined);
+  const gutterRef = useRef<TerminalTimestampGutter | undefined>(undefined);
   const preferencesRef = useRef(preferences);
   preferencesRef.current = preferences;
   const [searchOpen, setSearchOpen] = useState(false);
@@ -100,15 +101,24 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     term.loadAddon(fit); term.loadAddon(search); term.open(host.current);
     const scrollbackPreserver = installScrollbackPreserver(term, () => preferencesRef.current.preserveScrollback);
     terminal.current = term; fitAddon.current = fit; searchAddon.current = search;
-    let alternateActive = false;
+    const gutter = new TerminalTimestampGutter(term, () => preferencesRef.current.showTimestamps, appearanceProvider);
+    gutterRef.current = gutter;
     const ptySizes = new TerminalPtySizeSync((columns, rows) => backend.resize(session.id, columns, rows));
     const syncPtySize = () => {
-      const cols = terminalPtyColumns(term.cols, preferencesRef.current.showTimestamps && !alternateActive);
-      ptySizes.sync(cols, term.rows);
+      ptySizes.sync(terminalPtyColumns(term.cols), term.rows);
     };
     const fitAndResize = () => {
       const bounds = host.current?.getBoundingClientRect();
       if (!bounds || !canFitTerminal(bounds.width, bounds.height)) return;
+      // The timestamp gutter is left padding on the xterm element: the fit
+      // addon subtracts it, so the PTY width always equals the visible grid.
+      const gutterPx = preferencesRef.current.showTimestamps ? timestampGutterPixels(term) : 0;
+      if (preferencesRef.current.showTimestamps && !gutterPx) {
+        // Cell metrics are not measured yet; retry on the next frame.
+        if (terminal.current === term) requestAnimationFrame(fitAndResize);
+        return;
+      }
+      if (term.element) term.element.style.paddingLeft = gutterPx ? gutterPx + 'px' : '';
       const proposed = fit.proposeDimensions();
       if (proposed && (proposed.cols !== term.cols || proposed.rows !== term.rows)) folding.prepareResize();
       fit.fit();
@@ -127,8 +137,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const runDecorations = () => {
       decorationsScheduled = false;
       if (!host.current || terminal.current !== term) return;
-      bufferDecorator.update(); vimDecoration.update(); folding.update(); updateTerminalRowGuides(host.current!);
-      selectionClip.refresh();
+      bufferDecorator.update(); vimDecoration.update(); folding.update(); gutter.update(); updateTerminalRowGuides(host.current!);
     };
     const scheduleDecorations = () => {
       if (decorationsScheduled) return;
@@ -143,6 +152,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       bufferDecorator.update();
       vimDecoration.update();
       folding.update();
+      gutter.update();
     });
     fitAndResize();
     const frame = requestAnimationFrame(() => { fitAndResize(); if (active) term.focus(); });
@@ -153,7 +163,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     void document.fonts.ready.then(() => requestAnimationFrame(measureFont));
     const dataDisposable = term.onData((data) => inputHandlerRef.current(data));
     const resizeDisposable = term.onResize(syncPtySize);
-    const timestamps = new LineTimestamp(() => preferencesRef.current.showTimestamps, () => new Date(), appearanceProvider);
+    const timestamps = new LineTimestamp(() => preferencesRef.current.showTimestamps, () => new Date());
     const blankLines = new BlankLineCompactor(() => preferencesRef.current.compactBlankLines);
     const screenGuard = new FullScreenGuard(semantic, timestamps, blankLines);
     const zmodem = createZmodemHandler({
@@ -168,19 +178,9 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       onError: (error) => setZmodemNote(`ZMODEM：${error.message}`),
     });
     const selectionDisposable = term.onSelectionChange(() => {
-      if (preferencesRef.current.selectCopy && term.hasSelection()) void ClipboardSetText(selectionTextWithoutTimestamps(term, preferencesRef.current.showTimestamps)).catch(() => setZmodemNote('无法写入系统剪贴板'));
+      // Timestamps live outside the buffer, so the raw selection is already clean.
+      if (preferencesRef.current.selectCopy && term.hasSelection()) void ClipboardSetText(term.getSelection()).catch(() => setZmodemNote('无法写入系统剪贴板'));
     });
-    const selectionClip = installSelectionTimestampClip(term, host.current, () => preferencesRef.current.showTimestamps);
-    // Native copy (⌘C) must also drop the gutter timestamps.
-    const copyInterceptor = (event: ClipboardEvent) => {
-      if (!term.hasSelection()) return;
-      event.preventDefault(); event.stopPropagation();
-      const value = selectionTextWithoutTimestamps(term, preferencesRef.current.showTimestamps);
-      if (event.clipboardData) event.clipboardData.setData('text/plain', value);
-      else void ClipboardSetText(value).catch(() => setZmodemNote('无法写入系统剪贴板'));
-    };
-    host.current.addEventListener('copy', copyInterceptor, true);
-    const copyHost = host.current;
     let lastSequence = 0;
     let replayFinished = false;
     const pendingPackets: { bytes: Uint8Array; sequence: number }[] = [];
@@ -189,10 +189,6 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       // Alternate-screen output (vim/top/less) must reach xterm byte-for-byte.
       for (const chunk of screenGuard.route(bytes)) term.write(chunk);
       host.current?.classList.toggle('alternate-screen', screenGuard.isActive);
-      if (alternateActive !== screenGuard.isActive) {
-        alternateActive = screenGuard.isActive;
-        syncPtySize();
-      }
       // Vim asks for the terminal colors (OSC 10/11) to pick a dark palette.
       // Replay must never re-answer old queries: vim is no longer listening.
       const colorQueries = screenGuard.tracker.takeQueries();
@@ -242,11 +238,12 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const observer = new ResizeObserver(() => requestAnimationFrame(fitAndResize));
     observer.observe(host.current);
     return () => {
-      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); flow.dispose(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); selectionClip.dispose(); copyHost.removeEventListener('copy', copyInterceptor, true); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); vimDecoration.dispose(); folding.dispose(); scrollbackPreserver.dispose(); term.dispose();
+      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); flow.dispose(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); vimDecoration.dispose(); folding.dispose(); gutter.dispose(); scrollbackPreserver.dispose(); term.dispose();
       ptySizes.dispose();
       foldingRef.current = undefined;
       vimDecorationRef.current = undefined;
       flowRef.current = undefined;
+      gutterRef.current = undefined;
       syncSize.current = undefined;
       terminal.current = undefined;
     };
@@ -254,7 +251,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
 
   useEffect(() => { foldingRef.current?.update(); }, [preferences.outputFolding]);
   useEffect(() => { vimDecorationRef.current?.update(); }, [preferences.vimEnhancedColors]);
-  useEffect(() => { syncSize.current?.(); }, [preferences.showTimestamps]);
+  useEffect(() => { syncSize.current?.(); gutterRef.current?.update(); }, [preferences.showTimestamps]);
 
   useEffect(() => {
     if (!terminal.current) return;

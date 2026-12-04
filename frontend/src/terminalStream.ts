@@ -1,11 +1,5 @@
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-import { colorForRole, load, type CustomAppearance } from './appearance';
-
-function colorText(hex: string, value: string): string {
-  const rgb = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
-  return `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m${value}\x1b[39m`;
-}
 
 type TerminalToken = { end: number; kind: 'visible' | 'control' | 'newline' | 'incomplete' };
 
@@ -99,28 +93,33 @@ function realZshInputEcho(rangeText: string): string {
   }).join('');
 }
 
-/** Adds historical timestamps and a red timestamp on the active prompt. */
+/**
+ * Marks every logical output line with a private OSC 7770 timestamp packet.
+ * The packet carries zero terminal cells: the visible `[HH:MM:SS]` gutter is
+ * rendered outside the buffer (terminalGutter.ts), so line geometry always
+ * matches the PTY width and mouse selection can never reach a timestamp.
+ */
 export class LineTimestamp {
   private lineStart = true;
   private afterCarriageReturn = false;
   private pendingControl: number[] = [];
-  // Server SGR sequences since the last full reset. The injected timestamp
-  // ends with ESC[39m (default fg), which would wipe a server color that was
-  // set before the first visible byte of a line, so replay them after it.
-  private activeSgr: number[] = [];
-  constructor(private readonly enabled: () => boolean, private readonly now: () => Date = () => new Date(), private readonly appearance: () => CustomAppearance = load) {}
+  constructor(private readonly enabled: () => boolean, private readonly now: () => Date = () => new Date()) {}
 
   /** Forget partial-line state after leaving the alternate screen. */
   reset() {
     this.lineStart = true;
     this.afterCarriageReturn = false;
     this.pendingControl = [];
-    this.activeSgr = [];
+  }
+
+  private stamp(input: Uint8Array, index: number, forcedRole?: 'prompt' | 'history'): Uint8Array {
+    const role = forcedRole ?? (isPromptAt(input, index) ? 'prompt' : 'history');
+    const time = this.now().toLocaleTimeString('zh-CN', { hour12: false });
+    return encoder.encode(`\x1b]7770;${time};${role}\x07`);
   }
 
   apply(data: Uint8Array): Uint8Array {
     if (!this.enabled()) {
-      this.activeSgr = [];
       if (!this.pendingControl.length) return data;
       const pending = Uint8Array.from(this.pendingControl);
       this.pendingControl = [];
@@ -143,10 +142,6 @@ export class LineTimestamp {
         if (marker) {
           if (marker.start > index) {
             const lead = input.subarray(index, marker.start);
-            for (const match of decoder.decode(lead).matchAll(/\x1b\[([0-9;]*)m/g)) {
-              if (match[1] === '' || match[1] === '0') this.activeSgr = [];
-              else this.activeSgr.push(...encoder.encode(match[0]));
-            }
             chunks.push(lead);
           }
           chunks.push(encoder.encode('\r\x1b[J'));
@@ -156,16 +151,12 @@ export class LineTimestamp {
           const rangeText = decoder.decode(input.subarray(marker.start + 5, marker.end));
           zshEcho = realZshInputEcho(rangeText);
           for (const match of rangeText.matchAll(/\x1b\[[0-9;]*m/g)) {
-            if (match[0] === '\x1b[m' || match[0] === '\x1b[0m') this.activeSgr = [];
-            else {
-              this.activeSgr.push(...encoder.encode(match[0]));
-              if (this.activeSgr.length > 8192) this.activeSgr = [];
-            }
             chunks.push(encoder.encode(match[0]));
           }
           index = marker.end;
-          chunks.push(encoder.encode(colorText(colorForRole('currentTimestamp', this.appearance()), `[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]`) + ' '));
-          if (this.activeSgr.length) chunks.push(Uint8Array.from(this.activeSgr));
+          // The zsh marker sequence is by definition a prompt redraw, even when
+          // the prompt text does not end in %/$/# (custom themes).
+          chunks.push(this.stamp(input, index, 'prompt'));
           this.lineStart = false;
           this.afterCarriageReturn = false;
           continue;
@@ -180,30 +171,20 @@ export class LineTimestamp {
         this.pendingControl.push(...input.subarray(index));
         break;
       }
-      if (input[index] === 27 && input[index + 1] === 91 && input[token.end - 1] === 109) {
-        const parameters = decoder.decode(input.subarray(index + 2, token.end - 1));
-        if (parameters === '' || parameters === '0') this.activeSgr = [];
-        else {
-          for (let byte = index; byte < token.end; byte += 1) this.activeSgr.push(input[byte]);
-          if (this.activeSgr.length > 8192) this.activeSgr = [];
-        }
-      }
       const freshLine = startsFreshLine(input, index, token.end, this.afterCarriageReturn);
       const carriageReturn = token.end === index + 1 && input[index] === 13;
       if (carriageReturn) this.afterCarriageReturn = true;
       else if (freshLine || token.kind === 'visible' || token.kind === 'newline') this.afterCarriageReturn = false;
       if (this.lineStart) {
-        // A leading tab is content: it must stay behind the timestamp,
-        // otherwise cat/script output shows the stamp after the indentation.
+        // A leading tab is content: the line marker must precede it so the
+        // gutter stamp lines up with the first visible row of the output.
         if (token.kind !== 'visible' && input[index] !== 9) {
           chunks.push(input.subarray(index, token.end));
           if (freshLine) this.lineStart = true;
           index = token.end;
           continue;
         }
-        const role = isPromptAt(input, index) ? 'currentTimestamp' : 'historyTimestamp';
-        chunks.push(encoder.encode(colorText(colorForRole(role, this.appearance()), `[${this.now().toLocaleTimeString('zh-CN', { hour12: false })}]`) + ' '));
-        if (this.activeSgr.length) chunks.push(Uint8Array.from(this.activeSgr));
+        chunks.push(this.stamp(input, index));
         this.lineStart = false;
       }
       chunks.push(input.subarray(index, token.end));

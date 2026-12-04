@@ -1,13 +1,10 @@
 import type { Terminal } from '@xterm/xterm';
 
-// '[HH:MM:SS] ' occupies eleven cells. The remote shell must lay out its
-// columns in the remaining width, otherwise an injected timestamp can push
-// the last filename through xterm's right edge and split it across rows.
-const TIMESTAMP_COLUMNS = 11;
-const RIGHT_SAFETY_COLUMNS = 1;
-
-export function terminalPtyColumns(viewColumns: number, showTimestamps: boolean): number {
-  return Math.max(2, viewColumns - RIGHT_SAFETY_COLUMNS - (showTimestamps ? TIMESTAMP_COLUMNS : 0));
+// Timestamps are painted in the element's left padding (terminalGutter.ts),
+// never injected into the buffer, so the PTY width equals the view width
+// exactly and server-side listings can never wrap a column early.
+export function terminalPtyColumns(viewColumns: number): number {
+  return Math.max(2, viewColumns);
 }
 
 export function canFitTerminal(width: number, height: number): boolean {
@@ -22,8 +19,15 @@ export class TerminalPtySizeSync {
   private pending?: SizeRequest;
   private active = false;
   private disposed = false;
+  private attempts = 0;
+  private retryTimer?: ReturnType<typeof setTimeout>;
+  private retryWake?: () => void;
 
-  constructor(private readonly resize: (columns: number, rows: number) => Promise<void>) {}
+  constructor(
+    private readonly resize: (columns: number, rows: number) => Promise<void>,
+    private readonly retryDelayMs = 500,
+    private readonly maxRetries = 3,
+  ) {}
 
   sync(columns: number, rows: number) {
     if (this.disposed) return;
@@ -42,7 +46,24 @@ export class TerminalPtySizeSync {
       this.pending = undefined;
       try {
         await this.resize(request.columns, request.rows);
+        this.attempts = 0;
       } catch {
+        // The backend rejects resizes while a session is still connecting;
+        // retry a few times so the first real size is never silently lost.
+        if (this.disposed) break;
+        if (this.pending) { this.attempts = 0; continue; }
+        if (this.attempts < this.maxRetries) {
+          this.attempts += 1;
+          this.pending = request;
+          await new Promise<void>((resolve) => {
+            this.retryWake = resolve;
+            this.retryTimer = setTimeout(resolve, this.retryDelayMs);
+          });
+          this.retryWake = undefined;
+          this.retryTimer = undefined;
+          continue;
+        }
+        this.attempts = 0;
         if (this.latestKey === request.key) this.latestKey = '';
       }
     }
@@ -52,6 +73,8 @@ export class TerminalPtySizeSync {
   dispose() {
     this.disposed = true;
     this.pending = undefined;
+    if (this.retryTimer !== undefined) clearTimeout(this.retryTimer);
+    this.retryWake?.();
   }
 }
 

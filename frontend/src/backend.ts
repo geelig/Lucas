@@ -3,6 +3,7 @@ import { EventsOn } from '../wailsjs/runtime/runtime';
 import type { FileEntry, Group, Profile, PromptRequest, Session, Snapshot, Transfer } from './types';
 
 type RecordValue = Record<string, any>;
+let lastTerminalSize = { cols: 100, rows: 30 };
 const object = (value: unknown): RecordValue => (value && typeof value === 'object' ? value as RecordValue : {});
 const text = (value: unknown, fallback = '') => value == null ? fallback : String(value);
 const number = (value: unknown, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
@@ -87,10 +88,10 @@ export const backend = {
   saveGroup: (group: Group) => App.SaveGroup(group as any),
   deleteGroup: (id: string) => App.DeleteGroup(id),
   setGroupOrder: (ids: string[]) => App.SetGroupOrder(ids),
-  async openSession(profile: Profile, cols = 100, rows = 30) {
+  async openSession(profile: Profile, cols = lastTerminalSize.cols, rows = lastTerminalSize.rows) {
     return normalizeSession(await App.OpenSession(profile.id, cols, rows), profile);
   },
-  async openAdHoc(profile: Profile, save: boolean, cols = 100, rows = 30) {
+  async openAdHoc(profile: Profile, save: boolean, cols = lastTerminalSize.cols, rows = lastTerminalSize.rows) {
     return normalizeSession(await App.OpenAdHoc(profile as any, save, cols, rows), profile);
   },
   async detectProfileOperatingSystem(profile: Profile) {
@@ -103,7 +104,12 @@ export const backend = {
   getOutput: (id: string) => App.GetOutput(id),
   getOutputState: (id: string) => App.GetOutputState(id),
   saveTextFile: (name: string, content: string) => App.SaveTextFile(name, content),
-  resize: (id: string, cols: number, rows: number) => App.Resize(id, cols, rows),
+  resize: (id: string, cols: number, rows: number) => {
+    // New sessions start at the size the user actually works with, not a
+    // hardcoded grid that forces an immediate reflow of the login banner.
+    if (cols >= 2 && rows >= 2) lastTerminalSize = { cols, rows };
+    return App.Resize(id, cols, rows);
+  },
   closeSession: (id: string) => App.CloseSession(id),
   async listFiles(id: string, path: string) {
     const result = await App.ListFiles(id, path);

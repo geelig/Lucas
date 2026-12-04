@@ -43,40 +43,6 @@ describe('terminal display decorations', () => {
     terminal.dispose();
   });
 
-  it('refreshes current and historical timestamps independently from semantic colors', async () => {
-    const terminal = new Terminal({ allowProposedApi: true, cols: 100, rows: 3 });
-    await new Promise<void>((resolve) => terminal.write('[12:34:56] [root@host ~]$ old-command\r\n[12:34:57] output\r\n[12:34:58] [root@host ~]$ new-command', resolve));
-    let semantic = true;
-    let palette = { ...load(), historyTimestamp: '#112233', currentTimestamp: '#223344' };
-    const registrations: { color?: string; row: number; disposed: boolean }[] = [];
-    const original = terminal.registerDecoration.bind(terminal);
-    terminal.registerDecoration = (options) => {
-      const decoration = original(options);
-      if (decoration) {
-        const item = { color: options.foregroundColor, row: options.marker.line, disposed: false };
-        decoration.onDispose(() => { item.disposed = true; });
-        registrations.push(item);
-      }
-      return decoration;
-    };
-    const decorator = new TerminalBufferDecorator(terminal, () => semantic, () => palette);
-    decorator.update();
-    semantic = false;
-    decorator.update();
-    expect(registrations.filter((item) => !item.disposed)).toEqual([
-      expect.objectContaining({ color: '#112233', row: 0 }),
-      expect.objectContaining({ color: '#112233', row: 1 }),
-      expect.objectContaining({ color: '#223344', row: 2 }),
-    ]);
-    palette = { ...palette, historyTimestamp: '#445566', currentTimestamp: '#556677' };
-    decorator.update();
-    expect(registrations.filter((item) => !item.disposed).map((item) => item.color)).toEqual(['#445566', '#445566', '#556677']);
-    await new Promise<void>((resolve) => terminal.write('\r\n', resolve));
-    decorator.update();
-    expect(registrations.filter((item) => !item.disposed).every((item) => item.color === '#445566')).toBe(true);
-    decorator.dispose();
-    terminal.dispose();
-  });
   it('parses English dates and all requested field roles from the visible line', () => {
     const text = '[12:15:58] -rw-rw-r-- 1 tomcat tomcat 107 Aug 5 2021 token?appId=10000000002';
     const spans = listingSpans(text).map((span) => ({ ...span, text: text.slice(span.start, span.end) }));
@@ -180,7 +146,6 @@ describe('terminal display decorations', () => {
     expect(registrations).toEqual(expect.arrayContaining([
       expect.objectContaining({ color: palette.fileDirectory, x: text.indexOf('cron.d/'), width: 7 }),
       expect.objectContaining({ color: palette.fileDocument, x: text.indexOf('krb5.conf'), width: 9 }),
-      expect.objectContaining({ color: palette.historyTimestamp, x: 0, width: 10 }),
     ]));
     decorator.dispose();
     terminal.dispose();
