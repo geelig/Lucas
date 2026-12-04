@@ -8,7 +8,58 @@ type CellMetrics = { _core?: { _renderService?: { dimensions?: { css?: { cell?: 
 
 export function lineHasTimestamp(term: Terminal, bufferY: number): boolean {
   const line = term.buffer.active.getLine(bufferY);
-  return Boolean(line && !line.isWrapped && STAMP.test(line.translateToString(true)));
+  // Only the first eleven cells matter; keep this cheap because the row
+  // factory guard calls it for every gutter cell on each repaint.
+  return Boolean(line && !line.isWrapped && STAMP.test(line.translateToString(true, 0, TIMESTAMP_CELLS)));
+}
+
+type StampProbe = { isWrapped?: boolean; translateToString?: (trimRight?: boolean, startCol?: number, endCol?: number) => string };
+type GuardedFn = ((x: number, y: number) => boolean) & { lucasOriginal?: (x: number, y: number) => boolean };
+type RowFactoryLike = { _isCellInSelection?: GuardedFn };
+type BufferServiceLike = { buffer?: { lines?: { get?: (y: number) => StampProbe | undefined } } };
+type SelectionCoreLike = { _bufferService?: BufferServiceLike; _renderService?: { _renderer?: { value?: { _rowFactory?: RowFactoryLike } } } };
+
+/**
+ * The DOM renderer paints the selection background twice: overlay rectangles
+ * AND directly on the character spans of each row (rowFactory). Clipping the
+ * rectangles alone still leaves the timestamp glyphs highlighted, so the row
+ * factory must also treat gutter cells of stamped rows as unselected.
+ */
+export function installRowSelectionGutterGuard(term: Terminal, enabled: () => boolean): { refresh: () => void; dispose: () => void } {
+  const core = (term as unknown as { _core?: SelectionCoreLike })._core;
+  const factoryOf = () => core?._renderService?._renderer?.value?._rowFactory;
+  // The row factory works in absolute buffer coordinates (viewport-relative
+  // buffer.active would misread rows after any scroll), so probe the raw
+  // buffer line at the same absolute index the renderer passes in.
+  const stampedAt = (y: number): boolean => {
+    const line = core?._bufferService?.buffer?.lines?.get?.(y);
+    if (!line) return false;
+    if (line.isWrapped) return false;
+    const head = line.translateToString?.(true, 0, TIMESTAMP_CELLS) ?? '';
+    return STAMP.test(head);
+  };
+  const refresh = () => {
+    const factory = factoryOf();
+    const original = factory?._isCellInSelection;
+    if (!factory || !original || original.lucasOriginal) return;
+    const guarded: GuardedFn = (x, y) => {
+      if (enabled() && x < TIMESTAMP_CELLS && stampedAt(y)) return false;
+      return original.call(factory, x, y);
+    };
+    guarded.lucasOriginal = original;
+    factory._isCellInSelection = guarded;
+  };
+  refresh();
+  return {
+    // The renderer can be swapped at runtime (canvas/WebGL fallback); re-attach
+    // on every refresh so a fresh row factory never escapes the guard.
+    refresh,
+    dispose: () => {
+      const factory = factoryOf();
+      const current = factory?._isCellInSelection;
+      if (factory && current?.lucasOriginal) factory._isCellInSelection = current.lucasOriginal;
+    },
+  };
 }
 
 /**
@@ -66,10 +117,11 @@ export function clipSelectionRects(term: Terminal, host: HTMLElement): void {
 
 /** Watches selection repaints and keeps the gutter unhighlighted. */
 export function installSelectionTimestampClip(term: Terminal, host: HTMLElement, enabled: () => boolean): { refresh: () => void; dispose: () => void } {
-  const refresh = () => { if (enabled()) clipSelectionRects(term, host); };
+  const guard = installRowSelectionGutterGuard(term, enabled);
+  const refresh = () => { guard.refresh(); if (enabled()) clipSelectionRects(term, host); };
   const observer = new MutationObserver(refresh);
   // The renderer creates '.xterm-selection' lazily, so watch the whole host;
   // refresh is a no-op while no selection rectangles exist.
   observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
-  return { refresh, dispose: () => observer.disconnect() };
+  return { refresh, dispose: () => { observer.disconnect(); guard.dispose(); } };
 }

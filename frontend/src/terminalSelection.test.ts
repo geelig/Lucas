@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { selectionTextWithoutTimestamps, clipSelectionRects, lineHasTimestamp, TIMESTAMP_CELLS } from './terminalSelection';
+import { selectionTextWithoutTimestamps, clipSelectionRects, lineHasTimestamp, installRowSelectionGutterGuard, TIMESTAMP_CELLS } from './terminalSelection';
 import type { Terminal } from '@xterm/xterm';
 
 type FakeLine = { text: string; isWrapped: boolean };
@@ -112,5 +112,77 @@ describe('selection highlight clipping', () => {
     expect(source).toContain('installSelectionTimestampClip(term, host.current');
     expect(source).toContain("addEventListener('copy', copyInterceptor, true)");
     expect(source).toContain('selectionClip.dispose()');
+  });
+});
+
+describe('row factory selection gutter guard', () => {
+  function guardedTerminal(lines: FakeLine[]) {
+    // Mirrors xterm's DOM renderer: spans are painted with the selection
+    // background whenever _isCellInSelection(x, absoluteRow) is true.
+    const original = (x: number, y: number) => x >= 0 && (y === 0 || y === 1);
+    const factory = { _isCellInSelection: original as ((x: number, y: number) => boolean) & { lucasOriginal?: unknown } };
+    const term = {
+      ...fakeTerminal(lines, {}),
+      _core: {
+        _bufferService: { buffer: { lines: { get: (y: number) => {
+          const line = lines[y];
+          return line ? { isWrapped: line.isWrapped, translateToString: () => line.text } : undefined;
+        } } } },
+        _renderService: { _renderer: { value: { _rowFactory: factory } } },
+      },
+    } as unknown as Terminal;
+    return { term, factory, original };
+  }
+
+  const stamped: FakeLine[] = [
+    { text: '[17:31:53] drwxr-xr-x 2 root root', isWrapped: false },
+    { text: 'plain content row', isWrapped: false },
+  ];
+
+  it('blocks selection paint on gutter cells of stamped rows only', () => {
+    const { term, factory } = guardedTerminal(stamped);
+    const guard = installRowSelectionGutterGuard(term, () => true);
+    expect(factory._isCellInSelection!(0, 0)).toBe(false);
+    expect(factory._isCellInSelection!(TIMESTAMP_CELLS - 1, 0)).toBe(false);
+    expect(factory._isCellInSelection!(TIMESTAMP_CELLS, 0)).toBe(true);
+    expect(factory._isCellInSelection!(0, 1)).toBe(true);
+    guard.dispose();
+  });
+
+  it('passes everything through when timestamps are disabled', () => {
+    const { term, factory } = guardedTerminal(stamped);
+    installRowSelectionGutterGuard(term, () => false);
+    expect(factory._isCellInSelection!(0, 0)).toBe(true);
+  });
+
+  it('stays idempotent across refreshes and restores the original on dispose', () => {
+    const { term, factory, original } = guardedTerminal(stamped);
+    const guard = installRowSelectionGutterGuard(term, () => true);
+    const first = factory._isCellInSelection;
+    guard.refresh();
+    expect(factory._isCellInSelection).toBe(first);
+    guard.dispose();
+    expect(factory._isCellInSelection).toBe(original);
+  });
+
+  it('re-attaches after the renderer swaps in a fresh row factory', () => {
+    const { term, factory } = guardedTerminal(stamped);
+    const guard = installRowSelectionGutterGuard(term, () => true);
+    const fresh = { _isCellInSelection: (x: number, y: number) => x >= 0 && y === 0 };
+    (term as unknown as { _core: { _renderService: { _renderer: { value: { _rowFactory: unknown } } } } })._core._renderService._renderer.value._rowFactory = fresh;
+    guard.refresh();
+    expect(fresh._isCellInSelection(0, 0)).toBe(false);
+    expect(factory._isCellInSelection!(0, 0)).toBe(false);
+  });
+
+  it('never masks wrapped continuation rows that start with stamp-like text', () => {
+    const wrapped: FakeLine[] = [
+      { text: '[17:31:53] first row', isWrapped: false },
+      { text: '[17:31:53] looks stamped but is a wrap continuation', isWrapped: true },
+    ];
+    const { term, factory } = guardedTerminal(wrapped);
+    installRowSelectionGutterGuard(term, () => true);
+    expect(factory._isCellInSelection!(0, 0)).toBe(false);
+    expect(factory._isCellInSelection!(0, 1)).toBe(true);
   });
 });
