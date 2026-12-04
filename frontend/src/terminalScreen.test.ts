@@ -76,7 +76,7 @@ describe('FullScreenGuard', () => {
     const chunks = guard.route(bytes('\x1b[?1049h\x1b[?25l\x1b[2J\x1b[H~\r\n~\r\n"notes.txt" 0L, 0C'));
     const direct = chunks.map(decode).join('');
     expect(direct).toContain('\x1b[?1049h\x1b[?25l\x1b[2J\x1b[H~\r\n~\r\n"notes.txt" 0L, 0C');
-    expect(direct).not.toContain('[12:34:56]');
+    expect(direct).not.toContain('7770;');
     const typed = guard.route(bytes('ihello world'));
     expect(typed.map(decode).join('')).toBe('ihello world');
   });
@@ -98,8 +98,7 @@ describe('FullScreenGuard', () => {
     const chunks = guard.route(bytes('\x1b[?1049l[renew@beifen ~]$ '));
     const output = chunks.map(decode).join('');
     expect(output).toContain('\x1b[?1049l');
-    expect(output).toContain('[12:34:56]');
-    expect(output.match(/\[12:34:56\]/g)).toHaveLength(1);
+    expect(output.match(/\x1b\]7770;12:34:56;prompt\x07/g)).toHaveLength(1);
     expect(plain(output)).toContain('[renew@beifen ~]$ ');
   });
 

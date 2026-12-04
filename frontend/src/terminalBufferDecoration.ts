@@ -89,8 +89,6 @@ export class TerminalBufferDecorator {
         : completions.length ? defaultColorSegments(line, text, completions)
         : genericSyntaxSpans(text))
       : [];
-    const timestamp = text.match(/^\[\d{2}:\d{2}:\d{2}\]/);
-    if (timestamp) spans.unshift({ start: 0, end: timestamp[0].length, role: currentPrompt ? 'currentTimestamp' : 'historyTimestamp' });
     for (const span of spans) {
       const marker = this.terminal.registerMarker(row - buffer.baseY - buffer.cursorY);
       if (marker.line < 0) { marker.dispose(); continue; }

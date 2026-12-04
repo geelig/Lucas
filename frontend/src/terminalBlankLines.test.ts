@@ -87,8 +87,10 @@ describe('FullScreenGuard with blank-line compaction', () => {
     const guard = makeGuard();
     const chunks = guard.route(bytes('Last login: today\r\n\r\nWelcome !\r\n\r\n[root@app ~]# '));
     const raw = chunks.map(decode).join('') + guard.flushIdle().map(decode).join('');
-    const plain = raw.replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '');
-    expect(plain).toBe('[08:50:12] Last login: today\r\n[08:50:12] Welcome !\r\n[08:50:12] [root@app ~]# ');
+    expect(raw.match(/\x1b\]7770;08:50:12;history\x07/g)).toHaveLength(2);
+    expect(raw.match(/\x1b\]7770;08:50:12;prompt\x07/g)).toHaveLength(1);
+    const plain = raw.replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '').replace(/\x1b\][^\x07]*\x07/g, '');
+    expect(plain).toBe('Last login: today\r\nWelcome !\r\n[root@app ~]# ');
   });
 
   it('never compacts alternate-screen output', () => {
