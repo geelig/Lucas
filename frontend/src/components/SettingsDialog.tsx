@@ -2,19 +2,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import {
   ArrowUpDown, Check, Command, Database, Download, History, Keyboard,
   LayoutGrid, Monitor, Moon, Palette, PanelBottom, PanelLeft, PanelRight,
-  Plug, Plus, RefreshCw, Settings2, SquareTerminal, Sun, Terminal, Type, Upload,
+  Plug, Plus, RefreshCw, RotateCcw, Settings2, SquareTerminal, Sun, Terminal, Type, Upload,
 } from 'lucide-react';
 import type { Preferences, ThemeName } from '../types';
 import { Modal } from './UI';
 import { backend } from '../backend';
 import { DEFAULT_HIGH_RISK_RULES } from '../terminalInputGuard';
+import { SHORTCUT_ACTIONS, bindingFromEvent, formatBinding, isMacPlatform, resolveBinding, type ShortcutActionId } from '../shortcuts';
 import './SettingsDialog.css';
-
-const shortcuts = [
-  ['快捷操作', '⌘ K'], ['新建连接', '⌘ N'], ['关闭标签页', '⌘ W'], ['终端搜索', '⌘ F'],
-  ['显示或隐藏连接库', '⌘ B'], ['显示或隐藏文件', '⌘ J'], ['发送命令', '⌘ ↵'], ['向右分屏', '⌘ \\'],
-  ['向下分屏', '⌘ ⇧ \\'], ['开始或停止录制', '⌘ R'], ['下一个标签页', '⌃ Tab'], ['全屏', 'F11'],
-];
 
 const categories = [
   { id: 'appearance', label: '外观', detail: '主题、字体与界面颜色', icon: Palette },
@@ -79,7 +74,36 @@ export function SettingsDialog({
   const [category, setCategory] = useState<Category>(initialCategory);
   const [configDir, setConfigDir] = useState('');
   const [configMessage, setConfigMessage] = useState('');
+  const [recording, setRecording] = useState<ShortcutActionId | null>(null);
+  const [shortcutNotice, setShortcutNotice] = useState('');
+  const shortcutBindings = preferences.shortcutBindings ?? {};
+  const shortcutsEnabled = preferences.shortcutsEnabled ?? true;
+  const setBinding = (id: string, binding: string | null) => {
+    const next = { ...shortcutBindings };
+    if (binding === null) delete next[id]; else next[id] = binding;
+    onChange({ ...preferences, shortcutBindings: next });
+  };
   useEffect(() => { void backend.configDirectory().then(setConfigDir); }, []);
+  useEffect(() => {
+    if (!recording) return;
+    const handler = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === 'Escape') { setRecording(null); setShortcutNotice(''); return; }
+      const binding = bindingFromEvent(event);
+      if (!binding) return;
+      const conflict = SHORTCUT_ACTIONS.find((item) => {
+        if (item.id === recording) return false;
+        const other = resolveBinding(item, preferences);
+        return other !== '' && other === binding;
+      });
+      setBinding(recording, binding);
+      setRecording(null);
+      setShortcutNotice(conflict ? `注意：「${conflict.label}」也在使用 ${formatBinding(binding)}，列表中靠前的动作会生效。` : '');
+    };
+    window.addEventListener('keydown', handler, true);
+    return () => window.removeEventListener('keydown', handler, true);
+  }, [recording, preferences]);
 
   const activeCategory = categories.find((item) => item.id === category) ?? categories[0];
   const panelActions = [
@@ -191,9 +215,36 @@ export function SettingsDialog({
           <SettingsSection icon={Monitor} title="默认会话" detail="新建连接时自动使用这些值，仍可在表单中单独修改。">
             <div className="form-grid"><label className="field"><span>默认 Shell</span><input value={preferences.defaultShell} onChange={(event) => set('defaultShell', event.target.value)} placeholder="/bin/zsh" /></label><label className="field"><span>默认工作目录</span><div className="input-with-icon"><input value={preferences.defaultDirectory} onChange={(event) => set('defaultDirectory', event.target.value)} placeholder="~" /><button type="button" onClick={() => void backend.pickFolder('选择默认工作目录').then((path) => { if (path) set('defaultDirectory', path); })}>选择</button></div></label><label className="field"><span>默认 SSH 端口</span><input type="number" min="1" max="65535" value={preferences.defaultSSHPort} onChange={(event) => set('defaultSSHPort', Number(event.target.value))} /></label><label className="field"><span>默认用户名</span><input value={preferences.defaultUsername} onChange={(event) => set('defaultUsername', event.target.value)} placeholder="可选" /></label></div>
           </SettingsSection>
-          <SettingsSection icon={Keyboard} title="快捷键" detail="减少鼠标操作，让工作更流畅。">
-            <div className="shortcut-list">{shortcuts.map(([label, keys]) => <div key={label}><span>{label}</span><kbd>{keys}</kbd></div>)}</div>
-            <div className="shortcut-tip"><Command size={16} /><span>在 Windows 和 Linux 上使用 Ctrl 代替 ⌘。</span></div>
+          <SettingsSection icon={Keyboard} title="快捷键" detail="每个快捷键都可以改键或单独停用，也可一键关闭全部。">
+            <div className="preference-list">
+              <PreferenceToggle label="启用快捷键" detail="关闭后所有快捷键停用；下方每个快捷键还可独立开关。" value={shortcutsEnabled} onChange={(value) => set('shortcutsEnabled', value)} />
+            </div>
+            <div className="shortcut-toolbar">
+              <button type="button" className="button secondary" onClick={() => { setRecording(null); onChange({ ...preferences, shortcutBindings: {} }); setShortcutNotice('已恢复全部默认快捷键。'); }}><RotateCcw size={14} />全部恢复默认</button>
+              <span className="field-help">点击按键框后按下新组合键即可改键，Esc 取消。</span>
+            </div>
+            <div className="shortcut-list shortcut-editor">
+              {SHORTCUT_ACTIONS.map((action) => {
+                const binding = resolveBinding(action, preferences);
+                const enabled = binding !== '';
+                const customized = Object.prototype.hasOwnProperty.call(shortcutBindings, action.id) && binding !== action.defaultBinding;
+                const capturing = recording === action.id;
+                return <div key={action.id} className={enabled && shortcutsEnabled ? '' : 'shortcut-off'}>
+                  <span className="shortcut-label">{action.label}</span>
+                  <button
+                    type="button"
+                    className={`shortcut-capture ${capturing ? 'recording' : ''}`}
+                    aria-label={`修改${action.label}快捷键`}
+                    disabled={!shortcutsEnabled || !enabled}
+                    onClick={() => { setShortcutNotice(''); setRecording(capturing ? null : action.id); }}
+                  >{capturing ? '按下新按键…' : <kbd>{enabled ? formatBinding(binding) : '已停用'}</kbd>}</button>
+                  {customized && <button type="button" className="shortcut-reset" aria-label={`恢复${action.label}默认快捷键`} title="恢复默认按键" onClick={() => setBinding(action.id, null)}><RotateCcw size={12} /></button>}
+                  <button type="button" role="switch" aria-checked={enabled} aria-label={`${action.label}快捷键开关`} className={`toggle ${enabled ? 'on' : ''}`} onClick={() => setBinding(action.id, enabled ? '' : null)}><i /></button>
+                </div>;
+              })}
+            </div>
+            {shortcutNotice && <p className="field-help shortcut-notice">{shortcutNotice}</p>}
+            <div className="shortcut-tip"><Command size={16} /><span>{isMacPlatform() ? '⌘ 为 Command，⌃ 为 Control，⇧ 为 Shift。' : '在 Windows 和 Linux 上使用 Ctrl 代替 ⌘。'}</span></div>
           </SettingsSection>
         </>}
 

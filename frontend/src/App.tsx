@@ -27,6 +27,8 @@ import { addHistory } from './commandHistory';
 import { addLocalDataToExport, importLocalData } from './dataExchange';
 import { LucasLogo } from './components/LucasLogo';
 import { readStored, writeStored } from './storage';
+import { matchShortcut } from './shortcuts';
+import { WindowFullscreen, WindowIsFullscreen, WindowUnfullscreen } from '../wailsjs/runtime/runtime';
 
 const emptySnapshot: Snapshot = { profiles: [], groups: [], sessions: [] };
 const errorText = (reason: unknown) => reason instanceof Error ? reason.message : String(reason);
@@ -373,9 +375,17 @@ export default function App() {
     }
   }, [activeSession, notify]);
 
-  const fullscreen = useCallback(() => {
-    const operation = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
-    if (operation) void operation.catch((reason) => notify(`无法切换全屏：${errorText(reason)}`, 'error'));
+  const fullscreen = useCallback(async () => {
+    try {
+      // WKWebView does not implement the web Fullscreen API; the Wails
+      // runtime drives the native window instead.
+      const isFullscreen = await WindowIsFullscreen();
+      if (isFullscreen) WindowUnfullscreen(); else WindowFullscreen();
+    } catch {
+      // Browser dev mode has no Wails runtime; fall back to the web API.
+      const operation = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+      if (operation) void operation.catch((reason) => notify(`无法切换全屏：${errorText(reason)}`, 'error'));
+    }
   }, [notify]);
 
   const toggleFilePanel = () => {
@@ -386,38 +396,42 @@ export default function App() {
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      if (event.key === 'F11') { event.preventDefault(); fullscreen(); return; }
-      if (event.key === 'Tab' && event.ctrlKey) {
-        event.preventDefault();
-        const index = tabs.findIndex((tab) => tab.id === activeTabId);
-        if (tabs.length) {
-          const offset = event.shiftKey ? -1 : 1;
-          setActiveTabId(tabs[(index + offset + tabs.length) % tabs.length].id);
+      const action = matchShortcut(event, preferences);
+      if (!action) return;
+      if (!action.worksInModal && document.querySelector('.modal-backdrop, .palette-backdrop')) return;
+      switch (action.id) {
+        case 'fullscreen': event.preventDefault(); void fullscreen(); return;
+        case 'nextTab': {
+          event.preventDefault();
+          const index = tabs.findIndex((tab) => tab.id === activeTabId);
+          if (tabs.length) {
+            const offset = event.shiftKey ? -1 : 1;
+            setActiveTabId(tabs[(index + offset + tabs.length) % tabs.length].id);
+          }
+          return;
         }
-        return;
+        case 'palette': event.preventDefault(); setShowPalette(true); return;
+        case 'newConnection': event.preventDefault(); setProfileEditor({}); return;
+        case 'toggleSessions': {
+          event.preventDefault();
+          const opening = !preferences.sidebarOpen;
+          setPreferences((value) => ({ ...value, sidebarOpen: opening }));
+          if (opening) revealModule('sessions', preferences.sessionDock);
+          return;
+        }
+        case 'toggleFiles': if (activeSession) { event.preventDefault(); toggleFilePanel(); } return;
+        case 'closeTab': if (activeTabId) { event.preventDefault(); closeTab(activeTabId); } return;
+        case 'find': if (activeSession) { event.preventDefault(); document.querySelector<HTMLButtonElement>('[aria-label^="在终端中查找"]')?.click(); } return;
+        case 'recording': if (activeSession) { event.preventDefault(); void toggleRecording(); } return;
+        case 'commandCenter': event.preventDefault(); setShowCommand(true); return;
+        case 'splitRight': event.preventDefault(); void split('vertical'); return;
+        case 'splitDown': event.preventDefault(); void split('horizontal'); return;
+        case 'settings': event.preventDefault(); setShowSettings(true); return;
       }
-      if (!(event.metaKey || event.ctrlKey)) return;
-      if (document.querySelector('.modal-backdrop, .palette-backdrop')) return;
-      const key = event.key.toLowerCase();
-      if (key === 'k') { event.preventDefault(); setShowPalette(true); }
-      else if (key === 'n') { event.preventDefault(); setProfileEditor({}); }
-      else if (key === 'b') {
-        event.preventDefault();
-        const opening = !preferences.sidebarOpen;
-        setPreferences((value) => ({ ...value, sidebarOpen: opening }));
-        if (opening) revealModule('sessions', preferences.sessionDock);
-      }
-      else if (key === 'j' && activeSession) { event.preventDefault(); toggleFilePanel(); }
-      else if (key === 'w' && activeTabId) { event.preventDefault(); closeTab(activeTabId); }
-      else if (key === 'f' && activeSession) { event.preventDefault(); document.querySelector<HTMLButtonElement>('[aria-label^="在终端中查找"]')?.click(); }
-      else if (key === 'r' && activeSession) { event.preventDefault(); void toggleRecording(); }
-      else if (key === 'enter') { event.preventDefault(); setShowCommand(true); }
-      else if (event.key === '\\') { event.preventDefault(); void split(event.shiftKey ? 'horizontal' : 'vertical'); }
-      else if (event.key === ',') { event.preventDefault(); setShowSettings(true); }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [activeSession, activeTabId, closeTab, fullscreen, split, tabs, toggleRecording, preferences.filePanelDock, preferences.filePanelOpen, preferences.sidebarOpen, preferences.sessionDock, revealModule]);
+  }, [activeSession, activeTabId, closeTab, fullscreen, split, tabs, toggleRecording, preferences, revealModule]);
 
   const moveProfile = async (id: string, groupId: string) => {
     const profile = snapshot.profiles.find((item) => item.id === id);

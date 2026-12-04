@@ -142,6 +142,8 @@ export interface Preferences {
   preserveScrollback: boolean;
   terminalLineHeight: number;
   terminalLetterSpacing: number;
+  shortcutsEnabled: boolean;
+  shortcutBindings: Record<string, string>;
 }
 
 export interface SavedCommand {

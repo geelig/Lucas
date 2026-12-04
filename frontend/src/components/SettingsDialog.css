@@ -176,6 +176,97 @@
   column-gap: 24px;
 }
 
+.shortcut-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.shortcut-editor > div {
+  gap: 7px;
+}
+
+.shortcut-editor .shortcut-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shortcut-editor .shortcut-off .shortcut-label {
+  opacity: .5;
+}
+
+.shortcut-capture {
+  flex: none;
+  min-width: 76px;
+  padding: 4px 8px;
+  border: 1px dashed transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 9px;
+  text-align: center;
+}
+
+.shortcut-capture:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+
+.shortcut-capture kbd {
+  display: inline-block;
+}
+
+.shortcut-capture.recording {
+  border-color: var(--mint);
+  color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 9%, transparent);
+  animation: shortcut-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes shortcut-pulse {
+  50% { opacity: .55; }
+}
+
+.shortcut-reset {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--faint);
+}
+
+.shortcut-reset:hover {
+  color: var(--mint);
+  background: var(--surface-3);
+}
+
+.shortcut-editor .toggle {
+  width: 30px;
+  height: 18px;
+}
+
+.shortcut-editor .toggle i {
+  width: 14px;
+  height: 14px;
+}
+
+.shortcut-editor .toggle.on i {
+  transform: translateX(12px);
+}
+
+.shortcut-notice {
+  margin-top: 10px;
+  color: var(--warning);
+}
+
 @media (max-width: 700px) {
   .lucas-settings {
     grid-template-columns: 1fr;

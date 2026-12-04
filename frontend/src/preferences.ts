@@ -56,6 +56,8 @@ export const defaultPreferences: Preferences = {
   preserveScrollback: true,
   terminalLineHeight: 1.3,
   terminalLetterSpacing: 0.5,
+  shortcutsEnabled: true,
+  shortcutBindings: {},
 };
 
 export function readPreferences(): Preferences {
@@ -88,6 +90,8 @@ export function readPreferences(): Preferences {
     }
     if (![1, 1.15, 1.25, 1.3].includes(merged.terminalLineHeight)) merged.terminalLineHeight = 1.3;
     if (![0, 0.5, 1].includes(merged.terminalLetterSpacing)) merged.terminalLetterSpacing = 0.5;
+    merged.shortcutsEnabled = saved.shortcutsEnabled ?? true;
+    merged.shortcutBindings = saved.shortcutBindings && typeof saved.shortcutBindings === 'object' ? { ...saved.shortcutBindings } : {};
     return merged;
   } catch {
     return { ...defaultPreferences, sidebarOpen: window.innerWidth > 860 };
