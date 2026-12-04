@@ -57,3 +57,43 @@ describe('panel settings', () => {
     expect(html).toContain('每侧可整体拖动');
   });
 });
+
+describe('shortcut settings', () => {
+  function renderShortcutSettings(value = preferences) {
+    return renderToStaticMarkup(<SettingsDialog
+      initialCategory="connection"
+      preferences={value}
+      onChange={() => undefined}
+      onClose={() => undefined}
+      onImport={() => undefined}
+      onExport={() => undefined}
+      onCustomize={() => undefined}
+    />);
+  }
+
+  it('renders an editable row with capture, reset-free default and a switch for every action', () => {
+    const html = renderShortcutSettings();
+
+    expect(html).toContain('aria-label="启用快捷键"');
+    expect(html).toContain('全部恢复默认');
+    for (const label of ['快捷操作', '新建连接', '关闭标签页', '终端搜索', '显示或隐藏连接库', '显示或隐藏文件', '发送命令', '向右分屏', '向下分屏', '开始或停止录制', '切换标签页', '全屏', '打开设置']) {
+      expect(html).toContain(`aria-label="修改${label}快捷键"`);
+      expect(html).toContain(`aria-label="${label}快捷键开关"`);
+    }
+    expect(html).toContain('F11');
+  });
+
+  it('tolerates partial preferences and shows custom or disabled bindings', () => {
+    const html = renderShortcutSettings({
+      ...preferences,
+      shortcutsEnabled: false,
+      shortcutBindings: { fullscreen: '', palette: 'mod+p' },
+    } as Preferences);
+
+    expect(html).toContain('aria-checked="false" aria-label="启用快捷键"');
+    expect(html).toContain('已停用');
+    expect(html).toContain('aria-label="恢复全屏默认快捷键"');
+    expect(html).toContain('aria-label="恢复快捷操作默认快捷键"');
+    expect(html).not.toContain('>F11</kbd>');
+  });
+});
