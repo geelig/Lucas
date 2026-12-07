@@ -134,6 +134,43 @@ describe('TerminalVimDecoration', () => {
     terminal.dispose();
   });
 
+  it('colors Vim sessions whose messages are translated to Chinese', async () => {
+    const terminal = new Terminal({ allowProposedApi: true, cols: 100, rows: 6 });
+    await write(terminal, '\x1b[?1049h\x1b[H\x1b[2Jdef total(count=42):\r\n    return "文本"\r\n~\r\n-- 插入 --');
+    const registrations = captureRegistrations(terminal);
+    const decorator = new TerminalVimDecoration(terminal, () => true);
+    decorator.update();
+    expect(registrations.length).toBeGreaterThan(0);
+    decorator.dispose();
+    terminal.dispose();
+  });
+
+  it('recognizes Vim 8 character counts and Chinese file summaries without a mode line', async () => {
+    for (const summary of ['"demo.py" 4L, 80C', '"演示.py" 4行, 80字节', '"报告.txt" 12行，345字符']) {
+      const terminal = new Terminal({ allowProposedApi: true, cols: 100, rows: 5 });
+      await write(terminal, `\x1b[?1049h\x1b[H\x1b[2Jconst ready = true;\r\n~\r\n${summary}`);
+      const registrations = captureRegistrations(terminal);
+      const decorator = new TerminalVimDecoration(terminal, () => true);
+      decorator.update();
+      expect(registrations.length).toBeGreaterThan(0);
+      decorator.dispose();
+      terminal.dispose();
+    }
+  });
+
+  it('recognizes new-file messages and Chinese ruler positions', async () => {
+    for (const status of ['[新文件]', '[New File]', '1,1 全部']) {
+      const terminal = new Terminal({ allowProposedApi: true, cols: 100, rows: 5 });
+      await write(terminal, `\x1b[?1049h\x1b[H\x1b[2Jvar answer = 42;\r\n~\r\n${status}`);
+      const registrations = captureRegistrations(terminal);
+      const decorator = new TerminalVimDecoration(terminal, () => true);
+      decorator.update();
+      expect(registrations.length).toBeGreaterThan(0);
+      decorator.dispose();
+      terminal.dispose();
+    }
+  });
+
   it('caches unchanged rows, honors the switch and releases everything on exit', async () => {
     const terminal = new Terminal({ allowProposedApi: true, cols: 100, rows: 5 });
     await write(terminal, '\x1b[?1049h\x1b[H\x1b[2Jconst ready = true;\r\nreturn 42;\r\n~\r\n"demo.js" 2L, 30B');
