@@ -7,7 +7,7 @@ export type PanelModule = 'sessions' | 'files' | 'resources' | 'history';
 
 export const defaultPreferences: Preferences = {
   theme: 'midnight',
-  fontFamily: 'SFMono-Regular, Menlo, monospace',
+  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
   fontSize: 13,
   sessionDock: 'left',
   filePanelDock: 'left',
@@ -72,6 +72,9 @@ export function readPreferences(): Preferences {
     // alignment comes from preserving the server's own padding; uniform
     // letter spacing widens every cell equally, so the grid stays exact.
     if (saved.fontSize === 14) merged.fontSize = 13;
+    // The old default lacked ui-monospace, so WKWebView fell back to Courier
+    // wherever SF Mono is not installed by name. Upgrade untouched defaults.
+    if (!saved.fontFamily || saved.fontFamily === 'SFMono-Regular, Menlo, monospace') merged.fontFamily = defaultPreferences.fontFamily;
     if (saved.paletteVersion !== 3 || !['soft', 'vivid', 'classic'].includes(merged.terminalPalette)) { merged.terminalPalette = 'soft'; merged.paletteVersion = 3; }
     if (saved.panelLayoutVersion !== 2) {
       if (saved.sidebarWidth === 280) merged.sidebarWidth = 220;
