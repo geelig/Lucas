@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Terminal } from '@xterm/xterm';
 import { LineTimestamp } from './terminalStream';
-import { TerminalTimestampGutter } from './terminalGutter';
+import { TerminalTimestampGutter, gutterVisible } from './terminalGutter';
 import { installScrollbackPreserver } from './terminalScrollback';
 
 const bytes = (value: string) => new TextEncoder().encode(value);
@@ -103,6 +103,26 @@ describe('timestamp gutter', () => {
     // only well-formed prompt/history stamps from LineTimestamp are accepted.
     const lines = terminal.markers.map((marker) => marker.line);
     expect(lines.every((line) => line >= 0)).toBe(true);
+    gutter.dispose();
+    terminal.dispose();
+  });
+
+  it('hides the gutter and every decoration on the alternate screen', async () => {
+    const { terminal, gutter, timestamps } = setup();
+    await write(terminal, timestamps.apply(bytes('shell output\r\n')));
+    gutter.update();
+    expect(terminal.markers.length).toBe(1);
+    expect(gutterVisible(terminal, true)).toBe(true);
+    expect(gutterVisible(terminal, false)).toBe(false);
+    // vim enters the alternate buffer: no stamps may paint beside its canvas.
+    await write(terminal, '\x1b[?1049h');
+    gutter.update();
+    expect(gutterVisible(terminal, true)).toBe(false);
+    expect(terminal.buffer.active.type).toBe('alternate');
+    // Leaving vim restores the normal buffer and the gutter eligibility.
+    await write(terminal, '\x1b[?1049l');
+    gutter.update();
+    expect(gutterVisible(terminal, true)).toBe(true);
     gutter.dispose();
     terminal.dispose();
   });
