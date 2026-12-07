@@ -25,7 +25,7 @@ import { updateTerminalRowGuides } from '../terminalRowGuides';
 import { BlankLineCompactor } from '../terminalBlankLines';
 import { installScrollbackPreserver } from '../terminalScrollback';
 import { TerminalOutputFlow, type FlowFlags } from '../terminalFlow';
-import { TerminalTimestampGutter, timestampGutterPixels } from '../terminalGutter';
+import { TerminalTimestampGutter, gutterVisible, timestampGutterPixels } from '../terminalGutter';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -112,8 +112,10 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       if (!bounds || !canFitTerminal(bounds.width, bounds.height)) return;
       // The timestamp gutter is left padding on the xterm element: the fit
       // addon subtracts it, so the PTY width always equals the visible grid.
-      const gutterPx = preferencesRef.current.showTimestamps ? timestampGutterPixels(term) : 0;
-      if (preferencesRef.current.showTimestamps && !gutterPx) {
+      // Full-screen apps get the full width: no gutter padding, no stamps.
+      const showGutter = gutterVisible(term, preferencesRef.current.showTimestamps);
+      const gutterPx = showGutter ? timestampGutterPixels(term) : 0;
+      if (showGutter && !gutterPx) {
         // Cell metrics are not measured yet; retry on the next frame.
         if (terminal.current === term) requestAnimationFrame(fitAndResize);
         return;
@@ -237,8 +239,11 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     }).catch(() => { replayFinished = true; flushPending(); });
     const observer = new ResizeObserver(() => requestAnimationFrame(fitAndResize));
     observer.observe(host.current);
+    // Entering or leaving vim/top/less toggles the gutter padding and refits
+    // so the PTY width always matches what the program can actually paint.
+    const bufferChangeDisposable = term.buffer.onBufferChange(() => requestAnimationFrame(fitAndResize));
     return () => {
-      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); flow.dispose(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferDecorator.dispose(); vimDecoration.dispose(); folding.dispose(); gutter.dispose(); scrollbackPreserver.dispose(); term.dispose();
+      cancelAnimationFrame(frame); window.clearTimeout(semanticTimer); observer.disconnect(); offData?.(); unsubscribeAppearance(); flow.dispose(); zmodem.dispose(); dataDisposable.dispose(); resizeDisposable.dispose(); selectionDisposable.dispose(); parsedDecorationDisposable.dispose(); renderDecorationDisposable.dispose(); bufferChangeDisposable.dispose(); bufferDecorator.dispose(); vimDecoration.dispose(); folding.dispose(); gutter.dispose(); scrollbackPreserver.dispose(); term.dispose();
       ptySizes.dispose();
       foldingRef.current = undefined;
       vimDecorationRef.current = undefined;

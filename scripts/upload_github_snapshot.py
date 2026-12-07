@@ -33,14 +33,14 @@ def upload_blob(repository: str, path: Path) -> tuple[str, str, str]:
     content = base64.b64encode(path.read_bytes()).decode("ascii")
     payload = {"content": content, "encoding": "base64"}
     last_error = None
-    for attempt in range(4):
+    for attempt in range(6):
         try:
             sha = api(f"repos/{repository}/git/blobs", payload)["sha"]
             break
         except subprocess.CalledProcessError as error:
             last_error = error
-            if attempt < 3:
-                time.sleep(2 ** attempt)
+            if attempt < 5:
+                time.sleep(min(60, 5 * 2 ** attempt))
     else:
         detail = (last_error.stderr or "").strip() if last_error else "unknown error"
         raise SystemExit(f"upload_blob failed for {path}: {detail}")
@@ -59,6 +59,17 @@ def put_api(endpoint: str, payload: dict) -> dict:
         os.unlink(temporary)
 
 
+def remote_tree(repository: str, ref: dict | None) -> dict:
+    """Map (path, mode) -> blob sha at the branch tip so unchanged files skip upload."""
+    if not ref:
+        return {}
+    commit = api(f"repos/{repository}/git/commits/{ref['object']['sha']}")
+    listing = api(f"repos/{repository}/git/trees/{commit['tree']['sha']}?recursive=1")
+    if listing.get("truncated"):
+        return {}
+    return {(entry["path"], entry["mode"]): entry["sha"] for entry in listing["tree"] if entry["type"] == "blob"}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("repository", help="owner/repository")
@@ -68,10 +79,17 @@ def main() -> None:
     parser.add_argument("--orphan", action="store_true", help="Replace the branch with one clean snapshot commit")
     parser.add_argument("--force", action="store_true", help="Allow replacing an existing branch reference")
     args = parser.parse_args()
-    files = subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True).stdout.decode().split("\0")
-    paths = [Path(value) for value in files if value]
-    if not paths:
+    records = subprocess.run(["git", "ls-files", "-s", "-z"], check=True, capture_output=True).stdout.decode().split("\0")
+    indexed = []
+    for record in records:
+        if not record:
+            continue
+        meta, name = record.split("\t", 1)
+        mode, sha, _stage = meta.split()
+        indexed.append((Path(name), mode, sha))
+    if not indexed:
         raise SystemExit("No tracked files to upload")
+    clean = not subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], check=True, capture_output=True, text=True).stdout.strip()
     api(f"repos/{args.repository}")
     existing = None
     try:
@@ -92,10 +110,18 @@ def main() -> None:
         })
         existing = api(f"repos/{args.repository}/git/ref/heads/{args.branch}")
         current = existing
-    print(f"Uploading {len(paths)} tracked files to {args.repository}")
+    known = remote_tree(args.repository, current) if clean else {}
+    pending = [path for path, mode, sha in indexed if known.get((path.as_posix(), mode)) != sha]
+    print(f"Uploading {len(pending)} changed files out of {len(indexed)} tracked to {args.repository}")
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(args.workers, 8))) as executor:
-        entries = list(executor.map(lambda path: upload_blob(args.repository, path), paths))
-    tree = [{"path": path, "mode": mode, "type": "blob", "sha": sha} for path, mode, sha in entries]
+        entries = list(executor.map(lambda path: upload_blob(args.repository, path), pending))
+    fresh = {path: (mode, sha) for path, mode, sha in entries}
+    tree = []
+    for path, mode, sha in indexed:
+        key = path.as_posix()
+        if key in fresh:
+            mode, sha = fresh[key]
+        tree.append({"path": key, "mode": mode, "type": "blob", "sha": sha})
     tree_sha = api(f"repos/{args.repository}/git/trees", {"tree": tree})["sha"]
     commit = {"message": args.message, "tree": tree_sha, "parents": []}
     if current:

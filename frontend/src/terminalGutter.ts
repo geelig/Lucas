@@ -20,6 +20,15 @@ export function timestampGutterPixels(term: Terminal): number {
   return width > 0 ? Math.ceil(GUTTER_COLUMNS * width) : 0;
 }
 
+/**
+ * The gutter exists only on the normal screen. Full-screen apps (vim/top/
+ * less) own every cell: keeping the left padding there paints a black strip
+ * beside their own background and steals columns from the PTY.
+ */
+export function gutterVisible(term: Terminal, showTimestamps: boolean): boolean {
+  return showTimestamps && term.buffer.active.type === 'normal';
+}
+
 interface GutterEntry { marker: IMarker; time: string; isPrompt: boolean; decoration?: IDecoration }
 
 /**
