@@ -88,19 +88,27 @@ interface VimLineEntry {
 
 function vimEvidence(text: string): boolean {
   const value = text.trim();
-  return /^--\s+(?:INSERT|VISUAL|REPLACE|SELECT|COMMAND|V-LINE|V-BLOCK)\b.*--$/.test(value)
-    || /^".*"\s+\d+L,\s*\d+B\b/.test(value)
-    || /\b\d+,\d+\s+(?:All|Top|Bot|\d+%)$/.test(value);
+  // Vim translates its own messages: zh_CN servers show "-- 插入 --",
+  // "\"文件\" 4行, 80字节" and "1,1 全部"; Vim 8+ counts characters (C) not bytes (B).
+  return /^--\s+(?:INSERT|VISUAL|REPLACE|SELECT|COMMAND|V-LINE|V-BLOCK|插入|可视|视觉|替换|选择|命令).*--$/.test(value)
+    || fileSummary(value)
+    || newFileMessage(value)
+    || rulerPosition(value);
 }
+
+const fileSummary = (value: string) => /^".*"\s+(?:\d+L,\s*\d+[BC]\b|\d+行[,，]\s*\d+(?:字节|字符))/.test(value);
+const newFileMessage = (value: string) => /^\[(?:New File|New|No Name|新文件|新|未命名)\]/.test(value);
+const rulerPosition = (value: string) => /\b\d+,\d+\s+(?:All|Top|Bot|全部|顶端|底端|\d+%)$/.test(value);
 
 function vimStatusLine(text: string): boolean {
   const value = text.trim();
   return !value || /^[~@]$/.test(value)
     || /^--\s+.*--$/.test(value)
     || /^[:/?]/.test(value)
-    || /^Press ENTER or type command to continue/i.test(value)
-    || /^".*"\s+\d+L,\s*\d+B\b/.test(value)
-    || /\b\d+,\d+\s+(?:All|Top|Bot|\d+%)$/.test(value);
+    || /^(?:Press ENTER or type command to continue|按\s*ENTER|请按 ENTER)/i.test(value)
+    || fileSummary(value)
+    || newFileMessage(value)
+    || rulerPosition(value);
 }
 
 function vimTildeEvidence(line: IBufferLine, text: string): boolean {
