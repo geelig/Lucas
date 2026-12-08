@@ -50,10 +50,22 @@ describe('general terminal syntax colors', () => {
   it('colors JSON keys, string values, booleans and counts', () => {
     const spans = texts('{"status":"ok","ready":true,"count":3}');
     expect(spans).toEqual(expect.arrayContaining([
-      expect.objectContaining({ value: '"status"', role: 'info' }),
+      expect.objectContaining({ value: '"status"', role: 'property' }),
       expect.objectContaining({ value: '"ok"', role: 'string' }),
-      expect.objectContaining({ value: 'true', role: 'keyword' }),
+      expect.objectContaining({ value: 'true', role: 'constant' }),
       expect.objectContaining({ value: '3', role: 'number' }),
+    ]));
+  });
+
+  it('colors environment keys, variables, operators and shell comments separately', () => {
+    const spans = texts('export RETRIES=3 && echo ${USER} # note');
+    expect(spans).toEqual(expect.arrayContaining([
+      expect.objectContaining({ value: 'RETRIES', role: 'property' }),
+      expect.objectContaining({ value: '3', role: 'number' }),
+      expect.objectContaining({ value: '&&', role: 'operator' }),
+      expect.objectContaining({ value: 'echo', role: 'command' }),
+      expect.objectContaining({ value: '${USER}', role: 'variable' }),
+      expect.objectContaining({ value: '# note', role: 'comment' }),
     ]));
   });
 

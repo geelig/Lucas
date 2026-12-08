@@ -51,6 +51,16 @@ const colorFields: { key: keyof CustomAppearance; label: string }[] = [
   { key: 'success', label: '成功信息' },
   { key: 'info', label: '提示信息' },
   { key: 'muted', label: '次要信息' },
+  { key: 'comment', label: '注释' },
+  { key: 'constant', label: '常量' },
+  { key: 'function', label: '函数' },
+  { key: 'typeName', label: '类型名称' },
+  { key: 'operator', label: '运算符' },
+  { key: 'property', label: '属性键名' },
+  { key: 'preprocessor', label: '预处理指令' },
+  { key: 'tag', label: '标签' },
+  { key: 'variable', label: '变量' },
+  { key: 'lineNumber', label: '行号' },
 ];
 
 const themes: { value: ThemeName; label: string }[] = [

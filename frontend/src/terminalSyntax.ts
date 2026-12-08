@@ -67,11 +67,15 @@ export function genericSyntaxSpans(text: string): SyntaxSpan[] {
   if (/^\s*-{1}(?!-)/.test(text)) add(0, text.length, 'error');
   if (/^\s*@@/.test(text)) add(0, text.length, 'info');
   match(/\bhttps?:\/\/[^\s'"<>]+/g, 'url');
-  match(/"[^"\r\n]+"(?=\s*:)/g, 'info');
-  match(/'[^'\r\n]+'(?=\s*:)/g, 'info');
+  match(/"[^"\r\n]+"(?=\s*:)/g, 'property');
+  match(/'[^'\r\n]+'(?=\s*:)/g, 'property');
   match(/"(?:\\.|[^"\\])*"/g, 'string');
   match(/'(?:\\.|[^'\\])*'/g, 'string');
-  match(/(?:\b(?:true|false|null|yes|no|on|off)\b|\b(?:if|then|else|elif|fi|for|while|until|do|done|case|esac|function|return|break|continue)\b)/gi, 'keyword');
+  match(/\b(?:true|false|null|none|nil|undefined|yes|no|on|off)\b/gi, 'constant');
+  match(/\b(?:if|then|else|elif|fi|for|while|until|do|done|case|esac|function|return|break|continue)\b/gi, 'keyword');
+  // Shell comments: a # preceded by whitespace or line start, never a prompt sigil.
+  match(/(?:(?<=\s)|^)#[^\r\n]*/g, 'comment');
+  match(/\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$[0-9@*#?$!]/g, 'variable');
   match(errorPattern, 'error');
   match(warningPattern, 'warning');
   match(successPattern, 'success');
@@ -95,6 +99,9 @@ export function genericSyntaxSpans(text: string): SyntaxSpan[] {
     add(start, start + found[1].length, 'command');
   }
   match(/(?<![\w.])(?:--[A-Za-z][\w-]*(?:=[^\s]+)?|-[A-Za-z][A-Za-z0-9-]*)(?![\w.])/g, 'option');
+  // Environment assignments (KEY=value) and shell operators get their own colors.
+  match(/(?:(?<=\s)|^)[A-Za-z_][A-Za-z0-9_]*(?==(?!=))/g, 'property');
+  match(/(?:\|\||&&|>>|[|;<>])/g, 'operator');
   match(/(?:~|\.{1,2})?\/(?:[\w.@%+:,=-]+\/)*[\w.@%+:,=-]*/g, 'path');
   match(/\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b/g, 'info');
   match(/\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?\b/g, 'muted');
