@@ -15,7 +15,7 @@
 .lucas-settings-nav-heading {
   padding: 0 11px 12px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
   letter-spacing: .12em;
 }
@@ -70,14 +70,14 @@
 }
 
 .lucas-settings-category strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 .lucas-settings-category small {
   overflow: hidden;
   color: var(--faint);
-  font-size: 8px;
+  font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -95,14 +95,14 @@
 
 .lucas-settings-content-header > span {
   color: var(--mint);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 
 .lucas-settings-content-header h3 {
   margin: 5px 0 0;
   color: var(--text);
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
   letter-spacing: -.02em;
 }
@@ -155,13 +155,13 @@
 
 .lucas-settings-action strong {
   color: var(--text);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .lucas-settings-action small {
   overflow: hidden;
   color: var(--faint);
-  font-size: 9px;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -207,7 +207,7 @@
   border-radius: 7px;
   background: transparent;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 10px;
   text-align: center;
 }
 
