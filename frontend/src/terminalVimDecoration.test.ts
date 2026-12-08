@@ -12,7 +12,7 @@ const tokens = (text: string) => vimSyntaxSpans(text).map((span) => ({
 describe('Vim code syntax', () => {
   it.each([
     ['def greet(name):\n', 'def', 'keyword'],
-    ['if [ "$READY" = true ]; then echo 42; fi # comment', '# comment', 'muted'],
+    ['if [ "$READY" = true ]; then echo 42; fi # comment', '# comment', 'comment'],
     ['func main() { var ready bool = true // comment }', 'func', 'keyword'],
     ['const ready = true; // comment', 'const', 'keyword'],
     ['public static void main(String[] args) { boolean ok = false; }', 'public', 'keyword'],
@@ -29,7 +29,7 @@ describe('Vim code syntax', () => {
       { text: '42', role: 'number' },
       { text: '"value"', role: 'string' },
       { text: "'text'", role: 'string' },
-      { text: '# true is not code', role: 'muted' },
+      { text: '# true is not code', role: 'comment' },
     ]));
     expect(tokens(text)).not.toContainEqual({ text: 'true', role: 'keyword' });
     const spans = vimSyntaxSpans(text);
@@ -38,14 +38,32 @@ describe('Vim code syntax', () => {
 
   it('does not mistake C preprocessor directives for shell comments', () => {
     const text = '#include <stdio.h>';
-    expect(tokens(text)).toContainEqual({ text: 'include', role: 'keyword' });
-    expect(tokens(text)).not.toContainEqual({ text, role: 'muted' });
+    expect(tokens(text)).toContainEqual({ text: '#include', role: 'preprocessor' });
+    expect(tokens(text)).not.toContainEqual({ text, role: 'comment' });
   });
 
-  it('recognizes language booleans and null values as keywords', () => {
+  it('recognizes language booleans and null values as constants', () => {
     for (const value of ['true', 'false', 'True', 'False', 'None', 'nil', 'null', 'nullptr']) {
-      expect(tokens(`value = ${value}`)).toContainEqual({ text: value, role: 'keyword' });
+      expect(tokens(`value = ${value}`)).toContainEqual({ text: value, role: 'constant' });
     }
+  });
+
+  it.each([
+    ['MAX_RETRIES = 10', 'MAX_RETRIES', 'constant'],
+    ['var count int = 0', 'int', 'typeName'],
+    ['items []string = nil', 'string', 'typeName'],
+    ['Result = compute(42)', 'compute', 'function'],
+    ['total += count', '+=', 'operator'],
+    ['echo $HOME ${PATH}', '$HOME', 'variable'],
+    ['echo $HOME ${PATH}', '${PATH}', 'variable'],
+    ['<div class="x">', '<div', 'tag'],
+    ['@staticmethod', '@staticmethod', 'preprocessor'],
+    ['user.name = "x"', 'name', 'property'],
+    ['// note', '// note', 'comment'],
+    ['/* block */ int x;', '/* block */', 'comment'],
+    ['type Client struct {', 'Client', 'typeName'],
+  ])('assigns the expanded category for %s', (text, token, role) => {
+    expect(tokens(text)).toContainEqual({ text: token, role });
   });
 });
 
@@ -85,7 +103,7 @@ describe('TerminalVimDecoration', () => {
     const terminal = new Terminal({ allowProposedApi: true, cols: 100, rows: 7 });
     await write(terminal, '\x1b[?1049h\x1b[H\x1b[2Jdef total(count=42):\r\n    return "value"\r\n# comment\r\n~\r\n-- INSERT --\r\n"demo.py" 4L, 80B');
     const registrations = captureRegistrations(terminal);
-    const palette = { ...load(), keyword: '#101112', string: '#202122', number: '#303132', muted: '#404142' };
+    const palette = { ...load(), keyword: '#101112', string: '#202122', number: '#303132', muted: '#404142', comment: '#404142' };
     const decorator = new TerminalVimDecoration(terminal, () => true, () => palette);
     const cursorBefore = [terminal.buffer.active.cursorX, terminal.buffer.active.cursorY];
     decorator.update();
@@ -130,6 +148,22 @@ describe('TerminalVimDecoration', () => {
     const decorator = new TerminalVimDecoration(terminal, () => true);
     decorator.update();
     expect(registrations.length).toBeGreaterThan(0);
+    decorator.dispose();
+    terminal.dispose();
+  });
+
+  it('paints relative line numbers with the dedicated lineNumber color', async () => {
+    const terminal = new Terminal({ allowProposedApi: true, cols: 100, rows: 5 });
+    await write(terminal, '\x1b[?1049h\x1b[H\x1b[2J  1 def greet():\r\n~\r\n"demo.py" 2L, 20B');
+    const registrations = captureRegistrations(terminal);
+    const palette = { ...load(), lineNumber: '#505152', keyword: '#101112' };
+    const decorator = new TerminalVimDecoration(terminal, () => true, () => palette);
+    decorator.update();
+    const gutter = registrations.find((item) => item.color === '#505152');
+    expect(gutter).toBeDefined();
+    expect(gutter?.row).toBe(0);
+    expect(gutter?.x).toBe(2);
+    expect(gutter?.width).toBe(1);
     decorator.dispose();
     terminal.dispose();
   });

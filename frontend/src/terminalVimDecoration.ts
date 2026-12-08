@@ -20,15 +20,37 @@ const keywords = new Set([
   'super', 'switch', 'synchronized', 'template', 'this', 'throw', 'throws', 'transient',
   'typedef', 'typeof', 'union', 'unsigned', 'using', 'virtual', 'void', 'volatile', 'while',
   '_Bool', '_Complex', '_Imaginary',
-  // Common literal values.
-  'true', 'false', 'TRUE', 'FALSE', 'True', 'False', 'None', 'nil', 'null', 'NULL', 'nullptr',
   // C preprocessor words (the leading # is handled separately).
   'include', 'define', 'undef', 'ifdef', 'ifndef', 'endif', 'pragma',
+]);
+
+// Literal values get their own constant color, separate from control keywords.
+const constants = new Set([
+  'true', 'false', 'TRUE', 'FALSE', 'True', 'False', 'None', 'nil', 'null', 'NULL', 'nullptr',
+  'undefined', 'NaN', 'Infinity', 'yes', 'no', 'on', 'off',
+]);
+
+// Common builtin types across Go/Java/C/Rust/Python: a distinct type color.
+const typeNames = new Set([
+  'string', 'bool', 'int8', 'int16', 'int32', 'int64', 'uint', 'uint8', 'uint16', 'uint32', 'uint64',
+  'byte', 'rune', 'float32', 'float64', 'complex64', 'complex128', 'error', 'any',
+  'String', 'Integer', 'Long', 'Double', 'Float', 'Boolean', 'Character', 'Object', 'List', 'Map', 'Set',
+  'ArrayList', 'HashMap', 'HashSet', 'Optional', 'StringBuilder', 'Exception', 'Thread',
+  'size_t', 'ssize_t', 'ptrdiff_t', 'wchar_t', 'int8_t', 'int16_t', 'int32_t', 'int64_t',
+  'uint8_t', 'uint16_t', 'uint32_t', 'uint64_t', 'intptr_t', 'uintptr_t', 'FILE',
+  'i8', 'i16', 'i32', 'i64', 'i128', 'u8', 'u16', 'u32', 'u64', 'u128', 'f32', 'f64', 'usize', 'isize',
+  'str', 'Str', 'Vec', 'Box', 'Arc', 'Rc', 'Option', 'Result', 'Some', 'Ok', 'Err',
+  'dict', 'list', 'tuple', 'set', 'frozenset', 'bytes', 'bytearray', 'object',
+  'DataFrame', 'Series', 'ndarray',
 ]);
 
 const identifierStart = /[A-Za-z_$]/;
 const identifierPart = /[A-Za-z0-9_$]/;
 const preprocessor = /^#\s*(?:include|define|undef|if|ifdef|ifndef|elif|else|endif|pragma|error|warning)\b/;
+const operatorPattern = /^(?:=>|->|::|\+\+|--|&&|\|\||==|!=|<=|>=|<<|>>|\+=|-=|\*=|\/=|%=|&=|\|=|\^=|\?\?|[+\-*/%=<>!&|^~?:])/;
+const variablePattern = /^\$\{?[A-Za-z_][A-Za-z0-9_]*\}?|^\$[0-9@*#?$!]/;
+const tagPattern = /^<\/?[A-Za-z][\w.:-]*|^\/?>/;
+const decoratorPattern = /^@[A-Za-z_][\w.]*/;
 
 /** A code-only lexer for Vim rows; shell prompts and command output use terminalSyntax instead. */
 export function vimSyntaxSpans(text: string): SyntaxSpan[] {
@@ -36,15 +58,41 @@ export function vimSyntaxSpans(text: string): SyntaxSpan[] {
   let index = 0;
   while (index < text.length) {
     const rest = text.slice(index);
+    if (preprocessor.test(rest)) {
+      const directive = /^#\s*[A-Za-z_]+/.exec(rest)?.[0] ?? '#';
+      spans.push({ start: index, end: index + directive.length, role: 'preprocessor' });
+      index += directive.length;
+      continue;
+    }
     if (rest.startsWith('//') || (text[index] === '#' && !preprocessor.test(rest))) {
-      spans.push({ start: index, end: text.length, role: 'muted' });
+      spans.push({ start: index, end: text.length, role: 'comment' });
       break;
     }
     if (rest.startsWith('/*')) {
       const close = text.indexOf('*/', index + 2);
       const end = close < 0 ? text.length : close + 2;
-      spans.push({ start: index, end, role: 'muted' });
+      spans.push({ start: index, end, role: 'comment' });
       index = end;
+      continue;
+    }
+    if (text[index] === '@' && decoratorPattern.test(rest)) {
+      const decorator = decoratorPattern.exec(rest)?.[0] ?? '@';
+      spans.push({ start: index, end: index + decorator.length, role: 'preprocessor' });
+      index += decorator.length;
+      continue;
+    }
+    if (text[index] === '$') {
+      const variable = variablePattern.exec(rest)?.[0];
+      if (variable) {
+        spans.push({ start: index, end: index + variable.length, role: 'variable' });
+        index += variable.length;
+        continue;
+      }
+    }
+    if (text[index] === '<' && tagPattern.test(rest)) {
+      const tag = tagPattern.exec(rest)?.[0] ?? '<';
+      spans.push({ start: index, end: index + tag.length, role: 'tag' });
+      index += tag.length;
       continue;
     }
     const quote = text[index];
@@ -71,8 +119,25 @@ export function vimSyntaxSpans(text: string): SyntaxSpan[] {
       let end = index + 1;
       while (end < text.length && identifierPart.test(text[end])) end += 1;
       const word = text.slice(index, end);
-      if (keywords.has(word)) spans.push({ start: index, end, role: 'keyword' });
+      const next = text.slice(end).match(/^\s*/)?.[0].length ?? 0;
+      if (constants.has(word)) spans.push({ start: index, end, role: 'constant' });
+      else if (keywords.has(word)) {
+        // Language types share the keyword list but deserve their own color.
+        const role = ['boolean', 'byte', 'char', 'double', 'float', 'int', 'long', 'short', 'signed', 'unsigned', 'void', 'str'].includes(word) ? 'typeName' : 'keyword';
+        spans.push({ start: index, end, role });
+      }
+      else if (typeNames.has(word)) spans.push({ start: index, end, role: 'typeName' });
+      else if (text[end + next] === '(') spans.push({ start: index, end, role: 'function' });
+      else if (/^[A-Z][A-Z0-9_]+$/.test(word) && word.length > 1) spans.push({ start: index, end, role: 'constant' });
+      else if (/^[A-Z]/.test(word)) spans.push({ start: index, end, role: 'typeName' });
+      else if (text[index - 1] === '.') spans.push({ start: index, end, role: 'property' });
       index = end;
+      continue;
+    }
+    const operator = operatorPattern.exec(rest)?.[0];
+    if (operator) {
+      spans.push({ start: index, end: index + operator.length, role: 'operator' });
+      index += operator.length;
       continue;
     }
     index += 1;
@@ -192,8 +257,14 @@ export class TerminalVimDecoration {
     this.remove(row);
     const entry: VimLineEntry = { text, nativeColors, decorations: [] };
     this.lines.set(row, entry);
-    const gutter = /^\s{0,7}\d+\s+/.exec(text)?.[0].length ?? 0;
+    const gutterMatch = /^(\s{0,7})(\d+)(\s+)/.exec(text);
+    const gutter = gutterMatch?.[0].length ?? 0;
     const offsets = columnOffsets(text, cells);
+    if (gutterMatch) {
+      // Relative line numbers get their own subdued color before the code spans.
+      const numberStart = gutterMatch[1].length;
+      this.paint(buffer, row, entry, offsets[numberStart], offsets[numberStart + gutterMatch[2].length] - offsets[numberStart], 'lineNumber', appearance);
+    }
     for (const span of vimSyntaxSpans(text.slice(gutter))) {
       const start = offsets[span.start + gutter];
       const end = offsets[span.end + gutter];

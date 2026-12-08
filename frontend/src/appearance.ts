@@ -41,6 +41,16 @@ export interface CustomAppearance {
   string: string;
   keyword: string;
   muted: string;
+  comment: string;
+  constant: string;
+  function: string;
+  typeName: string;
+  operator: string;
+  property: string;
+  preprocessor: string;
+  tag: string;
+  variable: string;
+  lineNumber: string;
 }
 
 export type AppearancePreset = 'soft' | 'vivid' | 'classic';
@@ -70,6 +80,8 @@ const softDark: SemanticRoles = {
   promptUser: '#c1e7ad', promptHost: '#a9e5ec', promptPath: '#e9dda2', currentTimestamp: '#ffa7b5',
   command: '#c1e7ad', option: '#e9dda2', error: '#ff9b9b', warning: '#ebc680', success: '#b7ddb0', info: '#a9e5ec',
   number: '#d4b8f5', path: '#a9c8ff', url: '#a9e5ec', string: '#e9dda2', keyword: '#c9a4e8', muted: '#b3aab4',
+  comment: '#a49dae', constant: '#f2a9d0', function: '#8fdcc4', typeName: '#ffc9a3', operator: '#c9ced9',
+  property: '#b9b4f0', preprocessor: '#d9b991', tag: '#9fd4f0', variable: '#f5cf9a', lineNumber: '#8f8a99',
 };
 
 // Higher-energy alternative preset, still contrast-checked on both dark surfaces.
@@ -80,6 +92,8 @@ const vividDark: SemanticRoles = {
   promptUser: '#a9f34c', promptHost: '#75e7fa', promptPath: '#f4e68a', currentTimestamp: '#ff6f9d',
   command: '#a9f34c', option: '#f4e68a', error: '#ff6f9d', warning: '#f4b942', success: '#b5f23c', info: '#75e7fa',
   number: '#d19bff', path: '#7eb4ff', url: '#75e7fa', string: '#f4e68a', keyword: '#cba0ff', muted: '#b0a8b5',
+  comment: '#a9a2b8', constant: '#ff8ad4', function: '#5fe8c0', typeName: '#ffb877', operator: '#d4dae8',
+  property: '#a89dff', preprocessor: '#e0b070', tag: '#7fd4ff', variable: '#ffd070', lineNumber: '#9a94a8',
 };
 
 const softLight: SemanticRoles = {
@@ -89,6 +103,8 @@ const softLight: SemanticRoles = {
   promptUser: '#2f7d32', promptHost: '#11707f', promptPath: '#8a6100', currentTimestamp: '#c0303f',
   command: '#2f7d32', option: '#8a6100', error: '#c0303f', warning: '#8a6100', success: '#2f7d32', info: '#11707f',
   number: '#7a4fc0', path: '#1f5fbf', url: '#11707f', string: '#8a6100', keyword: '#7a4fc0', muted: '#6e6e73',
+  comment: '#6b6577', constant: '#b0308a', function: '#0e7a63', typeName: '#a04f16', operator: '#4a4f5c',
+  property: '#5a52b8', preprocessor: '#8a6a2f', tag: '#0f6a96', variable: '#9a6212', lineNumber: '#6e6b7a',
 };
 
 const vividLight: SemanticRoles = {
@@ -98,6 +114,8 @@ const vividLight: SemanticRoles = {
   promptUser: '#1d7331', promptHost: '#0071a4', promptPath: '#8a6100', currentTimestamp: '#d70015',
   command: '#1d7331', option: '#8a6100', error: '#d70015', warning: '#8a6100', success: '#1d7331', info: '#0071a4',
   number: '#8944ab', path: '#0a5fd6', url: '#0071a4', string: '#8a6100', keyword: '#8944ab', muted: '#6e6e73',
+  comment: '#655e75', constant: '#c0188c', function: '#00755c', typeName: '#b34700', operator: '#3f4452',
+  property: '#4a3fd0', preprocessor: '#7d5c1a', tag: '#005f9e', variable: '#8f5400', lineNumber: '#67647a',
 };
 
 // Classic preset: token colors copied unchanged from the reference scheme.
@@ -108,6 +126,8 @@ const classicDark: SemanticRoles = {
   promptUser: '#ffffff', promptHost: '#ffffff', promptPath: '#ff5f91', currentTimestamp: '#ff5f91',
   command: '#7de8f5', option: '#ffab61', error: '#ff6565', warning: '#e2ad45', success: '#74dc74', info: '#82afff',
   number: '#c29bff', path: '#f4e78c', url: '#7de8f5', string: '#f4e78c', keyword: '#ff5f91', muted: '#aaa58f',
+  comment: '#b0aa96', constant: '#ff9ecb', function: '#74e0c8', typeName: '#ffbe8a', operator: '#d8d8d0',
+  property: '#b0a8ff', preprocessor: '#e6c07a', tag: '#8fd8ff', variable: '#ffd88a', lineNumber: '#a09a88',
 };
 
 const classicLight: SemanticRoles = {
@@ -117,6 +137,8 @@ const classicLight: SemanticRoles = {
   promptUser: '#333333', promptHost: '#333333', promptPath: '#4b69c6', currentTimestamp: '#f92672',
   command: '#1e90ff', option: '#fd971f', error: '#f44747', warning: '#cd9731', success: '#32cd32', info: '#6796e6',
   number: '#dda0dd', path: '#ff8c00', url: '#66d9ef', string: '#448c27', keyword: '#4b69c6', muted: '#aaaaaa',
+  comment: '#75715e', constant: '#c7267e', function: '#0c7a5e', typeName: '#c2570f', operator: '#4a4a44',
+  property: '#5f52c7', preprocessor: '#8a6d1f', tag: '#0d6da8', variable: '#996200', lineNumber: '#76766a',
 };
 
 const historyForeground: Record<ThemeName, Record<AppearancePreset, string>> = {
@@ -173,6 +195,8 @@ const legacyVivid: CustomAppearance = {
   promptUser: '#a6e22e', promptHost: '#66d9ef', promptPath: '#e6db74', currentTimestamp: '#f92672', historyTimestamp: '#f8f8f2',
   command: '#a6e22e', option: '#e6db74', error: '#f92672', warning: '#dda01d', success: '#9ee900', info: '#66d9ef',
   number: '#c088ff', path: '#63a0ee', url: '#66d9ef', string: '#e6db74', keyword: '#ae81ff', muted: '#888888',
+  comment: '#a9a2b8', constant: '#ff8ad4', function: '#5fe8c0', typeName: '#ffb877', operator: '#d4dae8',
+  property: '#a89dff', preprocessor: '#e0b070', tag: '#7fd4ff', variable: '#ffd070', lineNumber: '#9a94a8',
 };
 const legacyExtras: Partial<Record<keyof CustomAppearance, string[]>> = {
   permission: ['#b267e6', '#f92672', '#ff6188'],
