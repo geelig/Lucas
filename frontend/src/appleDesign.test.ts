@@ -9,7 +9,8 @@ const main = read('./main.tsx');
 describe('Apple design language', () => {
   it('loads the Apple pass after every other stylesheet', () => {
     const imports = [...main.matchAll(/import '\.\/([\w-]+\.css)'/g)].map((m) => m[1]);
-    expect(imports[imports.length - 1]).toBe('apple-design.css');
+    expect(imports[imports.length - 1]).toBe('stately.css');
+    expect(imports[imports.length - 2]).toBe('apple-design.css');
     expect(imports).not.toContain('flat-workbench.css');
   });
 
