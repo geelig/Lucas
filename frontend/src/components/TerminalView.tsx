@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
-import { ArrowDown, ArrowUp, CircleAlert, LoaderCircle, RotateCcw, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleAlert, LoaderCircle, Power, RotateCcw, Search, X } from 'lucide-react';
 import type { Preferences, Session } from '../types';
 import { backend, onTerminalData } from '../backend';
 import { decodeBase64, encodeBase64 } from '../utils';
@@ -300,10 +300,10 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       <IconButton label="上一个匹配项" onClick={() => find(true)}><ArrowUp size={15} /></IconButton><IconButton label="下一个匹配项" onClick={() => find()}><ArrowDown size={15} /></IconButton><IconButton label="关闭搜索" onClick={() => setSearchOpen(false)}><X size={15} /></IconButton>
     </div>}
     {session.state === 'connecting' && <div className="terminal-state"><LoaderCircle className="spin" size={25} /><strong>正在建立连接</strong><span>{session.message || '正在协商安全会话…'}</span></div>}
-    {['error', 'disconnected', 'closed'].includes(session.state) && <div className="terminal-disconnected" onContextMenu={(event) => event.stopPropagation()}>
-      <CircleAlert size={16} />
+    {['error', 'disconnected', 'closed'].includes(session.state) && <div className="terminal-disconnected" data-state={session.state} onContextMenu={(event) => event.stopPropagation()}>
+      <span className="terminal-disconnected-glyph">{session.state === 'closed' ? <Power size={14} /> : <CircleAlert size={15} />}</span>
       <div className="terminal-disconnected-text"><strong>{session.state === 'closed' ? '会话已关闭' : '连接已中断'}</strong><span title={session.message || undefined}>{session.message || '终端会话已停止。'}</span></div>
-      <button className="button secondary" onClick={onReconnect}><RotateCcw size={14} />重新连接</button>
+      <button className="button secondary" onClick={onReconnect}><RotateCcw size={13} />重新连接</button>
     </div>}
   </div>;
 });
