@@ -12,10 +12,9 @@ describe('disconnected terminal keeps history readable', () => {
     expect(styles).not.toContain('.terminal-state.ended');
   });
 
-  it('never dims the scrollback: the card is a bottom pill, not an inset overlay', () => {
+  it('never dims the scrollback: the card is a floating pill, not an inset overlay', () => {
     const card = styles.match(/\.terminal-disconnected \{([^}]*)\}/)?.[1] ?? '';
     expect(card).toContain('position: absolute');
-    expect(card).toContain('bottom: 16px');
     expect(card).not.toContain('inset: 0');
     expect(card).not.toContain('color-mix');
     expect(card).toContain('border-radius: 12px');

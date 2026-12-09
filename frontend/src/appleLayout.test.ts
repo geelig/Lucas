@@ -43,6 +43,7 @@ describe('Apple layout language', () => {
 
   it('rebuilds the disconnected banner as a macOS notification capsule', () => {
     expect(layout).toMatch(/\.terminal-disconnected \{[^}]*border-radius: 999px/);
+    expect(layout).toMatch(/\.terminal-disconnected \{[^}]*top: 16px; bottom: auto;/);
     expect(layout).toMatch(/\.terminal-disconnected \{[^}]*background: var\(--surface-2\)/);
     expect(layout).toMatch(/\.terminal-disconnected\[data-state='closed'\] \.terminal-disconnected-glyph \{[^}]*color: var\(--faint\)/);
     expect(layout).toMatch(/\.terminal-disconnected:not\(\[data-state='closed'\]\) \.terminal-disconnected-glyph \{[^}]*color: var\(--danger\)/);
@@ -51,6 +52,14 @@ describe('Apple layout language', () => {
     expect(view).toContain('data-state={session.state}');
     expect(view).toContain('terminal-disconnected-glyph');
     expect(view).toContain('<Power size={14} />');
+  });
+
+  it('drops the live cursor and focus once a session has stopped', () => {
+    const view = read('./components/TerminalView.tsx');
+    expect(view).toContain("term.options.cursorBlink = !ended;");
+    expect(view).toContain("term.options.cursorInactiveStyle = ended ? 'none' : 'outline';");
+    expect(view).toContain('if (ended) term.blur();');
+    expect(view).toContain("if (terminal.current && !['error', 'disconnected', 'closed'].includes(session.state)) terminal.current.focus();");
   });
 
   it('rebuilds folders and sessions as a Finder outline', () => {

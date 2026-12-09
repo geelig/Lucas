@@ -58,14 +58,14 @@
 /* Disconnected banner: a quiet macOS notification capsule — hairline material,
    tinted status glyph, single-line copy, solid accent pill action. */
 .terminal-disconnected {
-  bottom: 20px; gap: 12px; max-width: min(640px, 94%);
+  top: 16px; bottom: auto; gap: 12px; max-width: min(640px, 94%);
   padding: 8px 8px 8px 14px; border: 1px solid var(--line);
   border-radius: 999px; background: var(--surface-2);
   box-shadow: 0 12px 36px var(--soft-shadow-ink), inset 0 1px 0 rgba(255, 255, 255, .06);
   color: var(--text); animation: lucas-banner-in .28s ease-out;
 }
 @keyframes lucas-banner-in {
-  from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+  from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
   to { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 .terminal-disconnected .terminal-disconnected-glyph {

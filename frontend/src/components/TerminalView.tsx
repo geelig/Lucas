@@ -267,7 +267,18 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     terminal.current.options.theme = themeFor(preferences);
     requestAnimationFrame(() => syncSize.current?.());
   }, [preferences.fontFamily, preferences.fontSize, preferences.terminalLineHeight, preferences.terminalLetterSpacing, preferences.theme, preferences.terminalPalette]);
-  useEffect(() => { if (active) requestAnimationFrame(() => { syncSize.current?.(); terminal.current?.focus(); }); }, [active]);
+  useEffect(() => { if (active) requestAnimationFrame(() => { syncSize.current?.(); if (terminal.current && !['error', 'disconnected', 'closed'].includes(session.state)) terminal.current.focus(); }); }, [active]);
+
+  // A stopped session must not show a live blinking cursor or steal focus.
+  useEffect(() => {
+    const term = terminal.current;
+    if (!term) return;
+    const ended = ['error', 'disconnected', 'closed'].includes(session.state);
+    term.options.cursorBlink = !ended;
+    term.options.cursorInactiveStyle = ended ? 'none' : 'outline';
+    if (ended) term.blur();
+    else if (active) term.focus();
+  }, [session.state, active]);
 
   useEffect(() => {
     if (!zmodemPath) return;
