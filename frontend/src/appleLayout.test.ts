@@ -41,6 +41,16 @@ describe('Apple layout language', () => {
     expect(layout).toMatch(/\.modal-backdrop, \.palette-backdrop \{ background: var\(--scrim\); \}/);
   });
 
+  it('rebuilds folders and sessions as a Finder outline', () => {
+    expect(layout).toMatch(/\.sidebar \.group-name \.finder-folder \{[^}]*width: 19px/);
+    expect(layout).toMatch(/\.sidebar \.group-copy small \{[^}]*border-radius: 999px/);
+    expect(layout).toMatch(/\.sidebar \.protocol-gem \{[^}]*background: transparent/);
+    expect(layout).toMatch(/\.sidebar \.profile-copy \.connection-address \{[^}]*font-family: var\(--font-mono\)/);
+    const sidebar = read('./components/Sidebar.tsx');
+    expect(sidebar).toContain('8 + depth * 20');
+    expect(sidebar).toContain('depth * 20');
+  });
+
   it('never touches terminal surfaces or palette values', () => {
     expect(layout).not.toContain('--terminal:');
     expect(layout).not.toContain('#000000');

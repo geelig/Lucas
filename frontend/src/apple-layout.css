@@ -19,6 +19,26 @@
 /* Source-list section headers align with the inset rows, Finder-style. */
 .sidebar .section-label { padding: 16px 18px 6px; font-size: 11px; font-weight: 600; letter-spacing: .01em; }
 
+/* Finder outline folders: quiet rows, prominent folder glyph, tabular count badge. */
+.sidebar .group-row { min-height: 32px; }
+.sidebar .group-toggle { color: var(--faint); }
+.sidebar .group-name { gap: 8px; }
+.sidebar .group-name .finder-folder { width: 19px; height: 19px; flex: none; }
+.sidebar .group-copy { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.sidebar .group-copy strong { color: var(--text); font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar .group-copy small { margin-left: auto; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--surface-3) 70%, transparent); color: var(--faint); font-size: 10px; font-variant-numeric: tabular-nums; }
+.sidebar .group-row:hover .group-copy small { background: var(--surface-3); }
+
+/* Session rows: bare system glyph like Finder list icons, quiet two-line copy. */
+.sidebar .protocol-gem { width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; }
+.sidebar .profile-open { gap: 9px; }
+.sidebar .profile-copy { gap: 2px; }
+.sidebar .profile-copy .connection-address { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0; }
+.sidebar .profile-row.selected .protocol-gem { background: rgba(255, 255, 255, .16); }
+
+/* Search field sits on the sidebar material like a Finder toolbar search. */
+.sidebar .search-box { background: color-mix(in srgb, var(--bg) 26%, var(--sidebar-material)); }
+
 /* Welcome reads like an Apple product page: centered hero, pill CTA, borderless tiles. */
 .welcome-scroll > * { width: min(100%, 980px); margin-inline: auto; }
 .welcome-hero { grid-template-columns: 1fr; justify-items: center; text-align: center; border-bottom: 0; padding: clamp(32px, 5vw, 60px) clamp(20px, 4vw, 56px); }
