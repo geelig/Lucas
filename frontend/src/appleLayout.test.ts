@@ -41,6 +41,18 @@ describe('Apple layout language', () => {
     expect(layout).toMatch(/\.modal-backdrop, \.palette-backdrop \{ background: var\(--scrim\); \}/);
   });
 
+  it('rebuilds the disconnected banner as a macOS notification capsule', () => {
+    expect(layout).toMatch(/\.terminal-disconnected \{[^}]*border-radius: 999px/);
+    expect(layout).toMatch(/\.terminal-disconnected \{[^}]*background: var\(--surface-2\)/);
+    expect(layout).toMatch(/\.terminal-disconnected\[data-state='closed'\] \.terminal-disconnected-glyph \{[^}]*color: var\(--faint\)/);
+    expect(layout).toMatch(/\.terminal-disconnected:not\(\[data-state='closed'\]\) \.terminal-disconnected-glyph \{[^}]*color: var\(--danger\)/);
+    expect(layout).toMatch(/\.terminal-disconnected \.button\.secondary \{[^}]*border-radius: 999px;[^}]*background: var\(--accent\); color: #fff;/);
+    const view = read('./components/TerminalView.tsx');
+    expect(view).toContain('data-state={session.state}');
+    expect(view).toContain('terminal-disconnected-glyph');
+    expect(view).toContain('<Power size={14} />');
+  });
+
   it('rebuilds folders and sessions as a Finder outline', () => {
     expect(layout).toMatch(/\.sidebar \.group-name \.finder-folder \{[^}]*width: 19px/);
     expect(layout).toMatch(/\.sidebar \.group-copy small \{[^}]*border-radius: 999px/);

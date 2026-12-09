@@ -54,3 +54,35 @@
 
 /* Sheets dim with the neutral theme scrim instead of a blue-black wash. */
 .modal-backdrop, .palette-backdrop { background: var(--scrim); }
+
+/* Disconnected banner: a quiet macOS notification capsule — hairline material,
+   tinted status glyph, single-line copy, solid accent pill action. */
+.terminal-disconnected {
+  bottom: 20px; gap: 12px; max-width: min(640px, 94%);
+  padding: 8px 8px 8px 14px; border: 1px solid var(--line);
+  border-radius: 999px; background: var(--surface-2);
+  box-shadow: 0 12px 36px var(--soft-shadow-ink), inset 0 1px 0 rgba(255, 255, 255, .06);
+  color: var(--text); animation: lucas-banner-in .28s ease-out;
+}
+@keyframes lucas-banner-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.terminal-disconnected .terminal-disconnected-glyph {
+  flex: none; width: 28px; height: 28px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.terminal-disconnected[data-state='closed'] .terminal-disconnected-glyph {
+  color: var(--faint); background: color-mix(in srgb, var(--surface-3) 80%, transparent);
+}
+.terminal-disconnected:not([data-state='closed']) .terminal-disconnected-glyph {
+  color: var(--danger); background: color-mix(in srgb, var(--danger) 16%, transparent);
+}
+.terminal-disconnected .terminal-disconnected-text { flex-direction: row; align-items: baseline; gap: 9px; }
+.terminal-disconnected .terminal-disconnected-text strong { font-size: 12.5px; font-weight: 600; letter-spacing: .1px; white-space: nowrap; }
+.terminal-disconnected .terminal-disconnected-text span { font-size: 11.5px; color: var(--faint); }
+.terminal-disconnected .button.secondary {
+  min-height: 30px; padding: 0 15px; border: 0; border-radius: 999px;
+  background: var(--accent); color: #fff; font-size: 12px; font-weight: 600;
+}
+.terminal-disconnected .button.secondary:hover { background: color-mix(in srgb, var(--accent) 86%, white); }
