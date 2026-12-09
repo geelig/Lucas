@@ -1,0 +1,20 @@
+/* Apple layout pass: Finder source-list material, unified toolbar, centered canvas. */
+
+/* Finder sidebar material: one quiet step above the content surface, never a colored wash. */
+:root { --sidebar-material: color-mix(in srgb, var(--surface-2) 30%, var(--surface)); }
+.sidebar-shell .sidebar, .sidebar-shell .left-console { background: var(--sidebar-material); }
+.sidebar-shell .panel-dock-tabs { background: var(--sidebar-material); }
+.resource-shell .panel-dock-tabs, .workspace-header { background: var(--surface); }
+
+/* One continuous toolbar hairline across sidebar and content at the same 44px height. */
+.panel-dock-tabs, .workspace-header { border-bottom: 1px solid var(--line); }
+
+/* Source-list section headers align with the inset rows, Finder-style. */
+.sidebar .section-label { padding: 16px 18px 6px; font-size: 11px; font-weight: 600; letter-spacing: .01em; }
+
+/* Welcome reads like an Apple product page: a centered, width-capped canvas. */
+.welcome-scroll > * { width: min(100%, 1060px); margin-inline: auto; }
+.welcome-hero { border-bottom: 0; }
+
+/* Sheets dim with the neutral theme scrim instead of a blue-black wash. */
+.modal-backdrop, .palette-backdrop { background: var(--scrim); }

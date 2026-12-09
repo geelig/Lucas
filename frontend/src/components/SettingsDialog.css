@@ -26,9 +26,9 @@
   align-items: center;
   gap: 10px;
   margin: 3px 0;
-  padding: 10px;
+  padding: 8px 10px;
   border: 1px solid transparent;
-  border-radius: 11px;
+  border-radius: 8px;
   background: transparent;
   color: var(--muted);
   text-align: left;
@@ -41,25 +41,29 @@
 }
 
 .lucas-settings-category.selected {
-  border-color: color-mix(in srgb, var(--mint) 24%, var(--line));
-  background: color-mix(in srgb, var(--mint) 9%, var(--surface-2));
-  color: var(--text);
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+
+.lucas-settings-category.selected small {
+  color: rgba(255, 255, 255, .78);
 }
 
 .lucas-settings-category-icon {
-  width: 31px;
-  height: 31px;
+  width: 26px;
+  height: 26px;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: 7px;
   background: var(--surface-3);
   color: var(--muted);
 }
 
 .lucas-settings-category.selected .lucas-settings-category-icon {
-  background: color-mix(in srgb, var(--mint) 13%, transparent);
-  color: var(--mint);
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
 }
 
 .lucas-settings-category > span:last-child {
@@ -94,7 +98,7 @@
 }
 
 .lucas-settings-content-header > span {
-  color: var(--mint);
+  color: var(--faint);
   font-size: 12px;
   font-weight: 650;
 }
@@ -220,9 +224,9 @@
 }
 
 .shortcut-capture.recording {
-  border-color: var(--mint);
-  color: var(--mint);
-  background: color-mix(in srgb, var(--mint) 9%, transparent);
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
   animation: shortcut-pulse 1.2s ease-in-out infinite;
 }
 
