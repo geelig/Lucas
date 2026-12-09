@@ -12,25 +12,28 @@ describe('Apple layout language', () => {
     expect(imports[imports.length - 1]).toBe('apple-layout.css');
   });
 
-  it('gives the source list a Finder material distinct from the content toolbar', () => {
-    expect(layout).toContain('--sidebar-material: color-mix(in srgb, var(--surface-2) 30%, var(--surface));');
-    expect(layout).toMatch(/\.sidebar-shell \.sidebar, \.sidebar-shell \.left-console \{[^}]*background: var\(--sidebar-material\)/);
-    expect(layout).toMatch(/\.sidebar-shell \.panel-dock-tabs \{[^}]*background: var\(--sidebar-material\)/);
-    expect(layout).toMatch(/\.resource-shell \.panel-dock-tabs, \.workspace-header \{[^}]*background: var\(--surface\)/);
+  it('gives the source list a visibly distinct Finder material', () => {
+    expect(layout).toContain('--sidebar-material: color-mix(in srgb, var(--surface-2) 80%, var(--surface));');
+    expect(layout).toMatch(/\.sidebar-shell \.sidebar, \.sidebar-shell \.left-console, \.sidebar-shell \.file-panel \{[^}]*background: var\(--sidebar-material\)/);
   });
 
-  it('keeps one continuous toolbar hairline', () => {
-    expect(layout).toMatch(/\.panel-dock-tabs, \.workspace-header \{ border-bottom: 1px solid var\(--line\); \}/);
+  it('keeps one unified toolbar band with a single hairline', () => {
+    expect(layout).toMatch(/\.panel-dock-tabs, \.workspace-header \{[^}]*background: var\(--toolbar-material\);[^}]*border-bottom: 1px solid var\(--line\)/);
   });
 
-  it('centers the welcome canvas like an Apple product page', () => {
-    expect(layout).toMatch(/\.welcome-scroll > \* \{[^}]*width: min\(100%, 1060px\)/);
-    expect(layout).toMatch(/\.welcome-scroll > \* \{[^}]*margin-inline: auto/);
+  it('selects sessions like Finder: solid accent with white content', () => {
+    expect(layout).toMatch(/\.sidebar \.profile-row\.selected, \.sidebar \.profile-row\.selected:hover \{ background: var\(--accent\); \}/);
+    expect(layout).toMatch(/\.sidebar \.profile-row\.selected \.profile-copy strong[^{]*\{ color: #fff; \}/);
+  });
+
+  it('centers the welcome hero like an Apple product page with a pill CTA', () => {
+    expect(layout).toMatch(/\.welcome-scroll > \* \{[^}]*width: min\(100%, 980px\)/);
+    expect(layout).toMatch(/\.welcome-hero \{[^}]*grid-template-columns: 1fr;[^}]*text-align: center/);
+    expect(layout).toMatch(/\.hero-button \{[^}]*border-radius: 999px/);
   });
 
   it('uses the macOS System Settings solid accent selection', () => {
     expect(settings).toMatch(/\.lucas-settings-category\.selected \{[^}]*background: var\(--accent\);[^}]*color: #fff;/);
-    expect(settings).not.toMatch(/\.lucas-settings-category\.selected \{[^}]*--mint/);
     expect(settings).toMatch(/\.shortcut-capture\.recording \{[^}]*border-color: var\(--accent\)/);
   });
 
