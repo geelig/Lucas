@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  ArrowUpDown, Check, Command, Database, Download, History, Keyboard,
+  ArrowUpDown, Check, ChevronRight, Command, Database, Download, History, Keyboard,
   LayoutGrid, Monitor, Moon, Palette, PanelBottom, PanelLeft, PanelRight,
   Plug, Plus, RefreshCw, RotateCcw, Settings2, SquareTerminal, Sun, Terminal, Type, Upload,
 } from 'lucide-react';
@@ -61,7 +61,7 @@ function PanelDockPicker<T extends 'left' | 'right' | 'bottom'>({ label, value, 
 function SettingsSection({ icon: Icon, title, detail, children }: { icon: typeof Moon; title: string; detail: string; children: ReactNode }) {
   return <section className="settings-section lucas-settings-section">
     <div className="settings-title"><Icon size={17} /><div><h3>{title}</h3><p>{detail}</p></div></div>
-    {children}
+    <div className="settings-group-card">{children}</div>
   </section>;
 }
 
@@ -127,15 +127,15 @@ export function SettingsDialog({
           aria-current={category === id ? 'page' : undefined}
           onClick={() => setCategory(id)}
         >
-          <span className="lucas-settings-category-icon"><Icon size={17} /></span>
+          <span className={`lucas-settings-category-icon tone-${id}`}><Icon size={17} /></span>
           <span><strong>{label}</strong><small>{detail}</small></span>
         </button>)}
       </nav>
 
       <main className="lucas-settings-content" key={category}>
         <header className="lucas-settings-content-header">
-          <span>{activeCategory.label}</span>
-          <h3>{activeCategory.detail}</h3>
+          <h3>{activeCategory.label}</h3>
+          <p>{activeCategory.detail}</p>
         </header>
 
         {category === 'appearance' && <>
@@ -207,7 +207,7 @@ export function SettingsDialog({
             </div>
           </SettingsSection>
           {panelActions.length > 0 && <SettingsSection icon={LayoutGrid} title="面板与操作" detail="集中使用原顶部工具栏的功能。">
-            <div className="lucas-settings-actions">{panelActions.map(({ label, detail, icon: Icon, callback }) => <button type="button" className="lucas-settings-action" key={label} onClick={callback}><span><Icon size={17} /></span><div><strong>{label}</strong><small>{detail}</small></div></button>)}</div>
+            <div className="lucas-settings-actions">{panelActions.map(({ label, detail, icon: Icon, callback }) => <button type="button" className="lucas-settings-action" key={label} onClick={callback}><span><Icon size={17} /></span><div><strong>{label}</strong><small>{detail}</small></div><ChevronRight size={14} className="lucas-settings-action-chevron" /></button>)}</div>
           </SettingsSection>}
         </>}
 

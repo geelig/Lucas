@@ -78,3 +78,58 @@ describe('Apple layout language', () => {
     expect(layout).not.toMatch(/\.terminal-host|\.xterm/);
   });
 });
+
+describe('Apple layout v3.4.0 refinement', () => {
+  it('gives both docks the same Finder source-list material', () => {
+    expect(layout).toMatch(/\.resource-shell \.resource-panel, \.resource-shell \.resource-history, \.resource-shell \.file-panel {[^}]*background: var\(--sidebar-material\)/);
+    expect(layout).toMatch(/\.resource-shell \.file-table-heading {[^}]*background: var\(--sidebar-material\)/);
+  });
+
+  it('aligns every dock search field on the 8px inset grid with one focus ring', () => {
+    expect(layout).toMatch(/\.sidebar \.search-box {[^}]*margin: 8px;/);
+    expect(layout).toMatch(/\.panel-dock \.resource-panel \.resource-filter {[^}]*height: 32px; margin: 8px; padding: 0 9px;/);
+    expect(layout).toMatch(/\.panel-dock \.resource-panel \.resource-filter {[^}]*border-radius: 8px;/);
+    expect(layout).toMatch(/\.panel-dock \.resource-panel \.resource-filter:focus-within {[^}]*border-color: var\(--accent\); box-shadow: 0 0 0 3px var\(--focus-halo\);/);
+    expect(layout).toMatch(/\.panel-dock \.resource-history \.resource-history-search:focus-within {[^}]*border-color: var\(--accent\)/);
+  });
+
+  it('keeps hover a translucent whisper instead of a solid slab', () => {
+    expect(layout).toMatch(/\.sidebar \.profile-row:hover, \.sidebar \.group-row:hover { background: color-mix\(in srgb, var\(--surface-3\) 55%, transparent\); }/);
+    expect(layout).toMatch(/\.work-tab:hover { background: color-mix\(in srgb, var\(--surface-3\) 55%, transparent\); }/);
+    expect(layout).toMatch(/\.file-table \.file-row:hover { background: color-mix\(in srgb, var\(--surface-3\) 55%, transparent\); }/);
+    expect(layout).toMatch(/\.work-tab\.active, \.work-tab\.active:hover { background: var\(--surface-3\); }/);
+    expect(layout).toMatch(/\.file-table \.file-row\.selected, \.file-table \.file-row\.selected:hover { background: var\(--selected\); }/);
+  });
+
+  it('settles welcome cards on one 12px radius with quiet hairlines and 12px gutters', () => {
+    expect(layout).toMatch(/\.new-protocol-card {[^}]*border-color: color-mix\(in srgb, var\(--line\) 55%, transparent\); border-radius: 12px;/);
+    expect(layout).toMatch(/\.recent-card {[^}]*border-color: color-mix\(in srgb, var\(--line\) 55%, transparent\); border-radius: 12px;/);
+    expect(layout).toMatch(/\.new-protocol-grid, \.recent-grid { gap: 12px; }/);
+    expect(layout).toMatch(/\.welcome-scroll { padding: 24px 32px; }/);
+    expect(layout).toMatch(/\.visual-window { border-radius: 12px; border-color: var\(--line\); }/);
+  });
+
+  it('composes empty states with a tinted glyph tile and a single pill call to action', () => {
+    expect(layout).toMatch(/\.sidebar \.library-empty > svg {[^}]*border-radius: 12px; color: var\(--accent\)/);
+    expect(layout).toMatch(/\.sidebar \.library-empty strong {[^}]*font-size: 13px;/);
+    expect(layout).toMatch(/\.sidebar \.library-empty p {[^}]*font-size: 11px;/);
+    expect(layout).toMatch(/\.sidebar \.library-empty button {[^}]*border-radius: 999px; background: var\(--accent\); color: #fff;/);
+    expect(layout).toMatch(/\.panel-dock \.resource-panel \.resource-empty strong { font-size: 13px; font-weight: 600; }/);
+    expect(layout).toMatch(/\.panel-dock \.resource-panel \.resource-empty p {[^}]*font-size: 11px;/);
+  });
+
+  it('lays resource data on quiet inset tiles with tabular numerals', () => {
+    expect(layout).toMatch(/\.panel-dock \.resource-panel \.resource-metric {[^}]*border-radius: 8px; background: color-mix\(in srgb, var\(--surface-3\) 30%, transparent\);/);
+    expect(layout).toMatch(/\.panel-dock \.resource-panel \.resource-metrics { gap: 8px; }/);
+    expect(layout).toMatch(/\.panel-dock \.resource-panel \.resource-card-title strong { font-size: 13px; font-weight: 550; }/);
+    expect(layout).toMatch(/\.sidebar \.group-copy small {[^}]*background: transparent;[^}]*font-size: 11px; font-variant-numeric: tabular-nums;/);
+  });
+
+  it('reads banner and chrome captions on the 13/11 type scale', () => {
+    expect(layout).toMatch(/\.terminal-disconnected \.terminal-disconnected-text strong { font-size: 13px;/);
+    expect(layout).toMatch(/\.terminal-disconnected \.terminal-disconnected-text span { font-size: 11px;/);
+    expect(layout).toMatch(/\.file-table-heading \.file-heading-cell > button { color: var\(--faint\); font-size: 11px; }/);
+    expect(layout).toMatch(/\.panel-dock \.resource-history \.resource-history-command small { font-size: 11px; }/);
+    expect(layout).toMatch(/\.section-heading > span { font-size: 11px; }/);
+  });
+});

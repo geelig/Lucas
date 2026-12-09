@@ -26,8 +26,8 @@
 .sidebar .group-name .finder-folder { width: 19px; height: 19px; flex: none; }
 .sidebar .group-copy { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .sidebar .group-copy strong { color: var(--text); font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar .group-copy small { margin-left: auto; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--surface-3) 70%, transparent); color: var(--faint); font-size: 10px; font-variant-numeric: tabular-nums; }
-.sidebar .group-row:hover .group-copy small { background: var(--surface-3); }
+.sidebar .group-copy small { margin-left: auto; padding: 0 2px; border-radius: 999px; background: transparent; color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
+.sidebar .group-row:hover .group-copy small { color: var(--muted); }
 
 /* Session rows: bare system glyph like Finder list icons, quiet two-line copy. */
 .sidebar .protocol-gem { width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; }
@@ -37,7 +37,7 @@
 .sidebar .profile-row.selected .protocol-gem { background: rgba(255, 255, 255, .16); }
 
 /* Search field sits on the sidebar material like a Finder toolbar search. */
-.sidebar .search-box { background: color-mix(in srgb, var(--bg) 26%, var(--sidebar-material)); }
+.sidebar .search-box { margin: 8px; background: color-mix(in srgb, var(--bg) 26%, var(--sidebar-material)); }
 
 /* Welcome reads like an Apple product page: centered hero, pill CTA, borderless tiles. */
 .welcome-scroll > * { width: min(100%, 980px); margin-inline: auto; }
@@ -47,10 +47,10 @@
 .hero-copy h2 { font-size: clamp(34px, 4.2vw, 54px); }
 .hero-copy p { font-size: 14px; }
 .hero-button { min-height: 44px; margin: 14px auto 0; padding: 0 24px; border-radius: 999px; font-size: 13px; }
-.hero-visual { width: min(100%, 520px); margin-top: 36px; }
+.hero-visual { width: min(100%, 520px); margin-top: 40px; }
 .section-heading h3 { font-size: 22px; }
-.new-protocol-card { border-color: transparent; border-radius: 14px; }
-.recent-card { border-color: transparent; }
+.new-protocol-card { border-color: color-mix(in srgb, var(--line) 55%, transparent); border-radius: 12px; }
+.recent-card { border-color: color-mix(in srgb, var(--line) 55%, transparent); border-radius: 12px; }
 
 /* Sheets dim with the neutral theme scrim instead of a blue-black wash. */
 .modal-backdrop, .palette-backdrop { background: var(--scrim); }
@@ -59,7 +59,7 @@
    tinted status glyph, single-line copy, solid accent pill action. */
 .terminal-disconnected {
   top: 16px; bottom: auto; gap: 12px; max-width: min(640px, 94%);
-  padding: 8px 8px 8px 14px; border: 1px solid var(--line);
+  padding: 8px 8px 8px 16px; border: 1px solid var(--line);
   border-radius: 999px; background: var(--surface-2);
   box-shadow: 0 12px 36px var(--soft-shadow-ink), inset 0 1px 0 rgba(255, 255, 255, .06);
   color: var(--text); animation: lucas-banner-in .28s ease-out;
@@ -79,10 +79,90 @@
   color: var(--danger); background: color-mix(in srgb, var(--danger) 16%, transparent);
 }
 .terminal-disconnected .terminal-disconnected-text { flex-direction: row; align-items: baseline; gap: 9px; }
-.terminal-disconnected .terminal-disconnected-text strong { font-size: 12.5px; font-weight: 600; letter-spacing: .1px; white-space: nowrap; }
-.terminal-disconnected .terminal-disconnected-text span { font-size: 11.5px; color: var(--faint); }
+.terminal-disconnected .terminal-disconnected-text strong { font-size: 13px; font-weight: 600; letter-spacing: .1px; white-space: nowrap; }
+.terminal-disconnected .terminal-disconnected-text span { font-size: 11px; color: var(--faint); }
 .terminal-disconnected .button.secondary {
   min-height: 30px; padding: 0 15px; border: 0; border-radius: 999px;
   background: var(--accent); color: #fff; font-size: 12px; font-weight: 600;
 }
 .terminal-disconnected .button.secondary:hover { background: color-mix(in srgb, var(--accent) 86%, white); }
+
+/* ---- v3.4.0 refinement: one material ladder, 4/8 grid, quiet states ---- */
+
+/* Both docks share the Finder source-list material; the workspace stays the content plane. */
+.resource-shell .resource-panel, .resource-shell .resource-history, .resource-shell .file-panel { background: var(--sidebar-material); }
+.resource-shell .file-table-heading { background: var(--sidebar-material); }
+
+/* Inset search fields on both docks: same 8px inset, 32px control height, one focus ring. */
+.panel-dock .resource-panel .resource-filter {
+  height: 32px; margin: 8px; padding: 0 9px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: color-mix(in srgb, var(--bg) 26%, var(--sidebar-material));
+}
+.panel-dock .resource-panel .resource-filter input { height: 100%; color: var(--text); font-size: 12px; }
+.panel-dock .resource-panel .resource-filter:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-halo); }
+.panel-dock .resource-history .resource-history-body { padding: 0 8px 8px; }
+.panel-dock .resource-history .resource-history-search { margin-top: 8px; background: color-mix(in srgb, var(--bg) 26%, var(--sidebar-material)); }
+.panel-dock .resource-history .resource-history-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-halo); }
+
+/* Hover is a whisper of surface-3, never a solid slab; selection stays solid accent. */
+.sidebar .profile-row, .sidebar .group-row, .work-tab { transition: background .12s ease; }
+.sidebar .profile-row:hover, .sidebar .group-row:hover { background: color-mix(in srgb, var(--surface-3) 55%, transparent); }
+.sidebar .profile-row.current:hover { background: color-mix(in srgb, var(--mint) 20%, var(--surface-2)); }
+.work-tab:hover { background: color-mix(in srgb, var(--surface-3) 55%, transparent); }
+.work-tab.active, .work-tab.active:hover { background: var(--surface-3); }
+.file-table .file-row:hover { background: color-mix(in srgb, var(--surface-3) 55%, transparent); }
+.file-table .file-row.selected, .file-table .file-row.selected:hover { background: var(--selected); }
+.panel-dock .resource-history .resource-history-row:hover:not(:disabled) { background: color-mix(in srgb, var(--surface-3) 55%, transparent); color: var(--text); }
+.panel-dock .resource-panel .resource-process-row:hover { background: color-mix(in srgb, var(--surface-3) 45%, transparent); }
+
+/* Welcome: 12px gutters, one 12px card radius, quiet hairlines, arrows aligned to the icon row. */
+.welcome-scroll { padding: 24px 32px; }
+.welcome-section { padding: 32px 0 8px; }
+.new-protocol-grid, .recent-grid { gap: 12px; }
+.new-protocol-card { min-height: 148px; padding: 20px; }
+.new-protocol-icon { width: 36px; height: 36px; border-radius: 10px; }
+.new-protocol-card strong { margin-top: 12px; font-size: 13px; }
+.new-protocol-card p { line-height: 1.5; }
+.card-arrow { top: 30px; right: 20px; transition: color .15s ease, transform .15s ease; }
+.new-protocol-card:hover .card-arrow { color: var(--text); transform: translateX(2px); }
+.recent-card { padding: 12px 16px; }
+.recent-card:hover { background: var(--surface-3); }
+.recent-card:hover > svg { color: var(--accent); }
+.section-heading > span { font-size: 11px; }
+.visual-window { border-radius: 12px; border-color: var(--line); }
+.visual-top span, .visual-status, .floating-chip { font-size: 10px; }
+.floating-chip { border-radius: 8px; }
+
+/* Resource dock: tabular data on quiet inset tiles, primary-scale session titles. */
+.panel-dock .resource-panel .resource-card-title strong { font-size: 13px; font-weight: 550; }
+.panel-dock .resource-panel .resource-card-focus { padding: 8px 28px 8px 12px; }
+.panel-dock .resource-panel .resource-card-close { top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 6px; }
+.panel-dock .resource-panel .resource-metrics { gap: 8px; }
+.panel-dock .resource-panel .resource-metric { padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--surface-3) 30%, transparent); }
+.panel-dock .resource-panel .resource-metric.level-danger { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.panel-dock .resource-panel .resource-process-command small { font-size: 11px; }
+.panel-dock .resource-history .resource-history-command small { font-size: 11px; }
+
+/* Empty states: one tinted glyph tile, 13/11 type, a single pill call to action. */
+.sidebar .library-empty { padding: 40px 20px; }
+.sidebar .library-empty > svg { box-sizing: content-box; padding: 12px; border-radius: 12px; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.sidebar .library-empty strong { margin: 14px 0 6px; font-size: 13px; }
+.sidebar .library-empty p { margin: 0; color: var(--faint); font-size: 11px; line-height: 1.6; }
+.sidebar .library-empty button { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 7px 16px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; }
+.sidebar .library-empty button:hover { background: color-mix(in srgb, var(--accent) 86%, white); }
+.sidebar .search-empty { padding: 24px 16px; color: var(--faint); font-size: 11px; }
+.panel-dock .resource-panel .resource-empty-icon { border-radius: 12px; }
+.panel-dock .resource-panel .resource-empty strong { font-size: 13px; font-weight: 600; }
+.panel-dock .resource-panel .resource-empty p { max-width: 220px; font-size: 11px; line-height: 1.6; }
+
+/* Column headers and chrome captions sit on the auxiliary scale. */
+.file-table-heading { color: var(--faint); font-size: 11px; font-weight: 600; }
+.file-table-heading .file-heading-cell > button { color: var(--faint); font-size: 11px; }
+.pane-caption { padding: 0 12px; }
+.app-status-bar { padding: 0 12px; }
+
+@media (max-width: 1100px) {
+  .welcome-scroll { padding: 16px; }
+  .welcome-hero { padding: 28px 20px; }
+}

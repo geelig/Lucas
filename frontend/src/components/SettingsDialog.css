@@ -1,19 +1,25 @@
+/* macOS System Settings language: fixed category rail + scrolling inset grouped lists. */
 .lucas-settings {
+  --settings-hairline: color-mix(in srgb, var(--line) 42%, transparent);
+  --settings-card: var(--surface-2);
   display: grid;
-  grid-template-columns: 196px minmax(0, 1fr);
-  gap: 24px;
-  min-height: 480px;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: 0;
+  height: max(380px, min(620px, calc(100vh - 224px)));
   margin: -20px -22px;
 }
 
+/* ---- Category rail ---- */
 .lucas-settings-nav {
-  padding: 20px 12px;
-  border-right: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface-2) 48%, transparent);
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 12px;
+  border-right: 1px solid var(--settings-hairline);
+  background: color-mix(in srgb, var(--inset) 45%, transparent);
 }
 
 .lucas-settings-nav-heading {
-  padding: 0 11px 12px;
+  padding: 0 11px 10px;
   color: var(--faint);
   font-size: 11px;
   font-weight: 650;
@@ -25,18 +31,18 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 3px 0;
-  padding: 8px 10px;
+  margin: 2px 0;
+  padding: 7px 10px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
   color: var(--muted);
   text-align: left;
-  transition: color .15s, background .15s, border-color .15s;
+  transition: color .15s, background .15s;
 }
 
 .lucas-settings-category:hover {
-  background: var(--surface-3);
+  background: color-mix(in srgb, var(--surface-3) 65%, transparent);
   color: var(--text);
 }
 
@@ -61,8 +67,33 @@
   color: var(--muted);
 }
 
+.lucas-settings-category-icon.tone-appearance {
+  background: color-mix(in srgb, var(--violet) 20%, transparent);
+  color: var(--violet);
+}
+
+.lucas-settings-category-icon.tone-terminal {
+  background: color-mix(in srgb, var(--mint) 18%, transparent);
+  color: var(--mint);
+}
+
+.lucas-settings-category-icon.tone-panels {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent);
+}
+
+.lucas-settings-category-icon.tone-connection {
+  background: color-mix(in srgb, var(--warning) 18%, transparent);
+  color: var(--warning);
+}
+
+.lucas-settings-category-icon.tone-data {
+  background: color-mix(in srgb, var(--address-host) 22%, transparent);
+  color: var(--address-host);
+}
+
 .lucas-settings-category.selected .lucas-settings-category-icon {
-  background: rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .18);
   color: #fff;
 }
 
@@ -70,7 +101,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .lucas-settings-category strong {
@@ -86,75 +117,267 @@
   white-space: nowrap;
 }
 
+/* ---- Scrolling content pane ---- */
 .lucas-settings-content {
   min-width: 0;
-  padding: 20px 22px 4px 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 24px 24px;
 }
 
 .lucas-settings-content-header {
-  margin-bottom: 22px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.lucas-settings-content-header > span {
-  color: var(--faint);
-  font-size: 12px;
-  font-weight: 650;
+  margin: 0 2px 18px;
 }
 
 .lucas-settings-content-header h3 {
-  margin: 5px 0 0;
+  margin: 0;
   color: var(--text);
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 650;
   letter-spacing: -.02em;
 }
 
+.lucas-settings-content-header p {
+  margin: 4px 0 0;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+/* ---- Group headers + inset grouped cards ---- */
+.lucas-settings .settings-section {
+  margin-bottom: 24px;
+}
+
 .lucas-settings-section:last-child {
-  margin-bottom: 20px;
+  margin-bottom: 4px;
+}
+
+.lucas-settings .settings-title {
+  align-items: center;
+  gap: 7px;
+  margin: 0 4px 9px;
+  color: var(--faint);
+}
+
+.lucas-settings .settings-title > svg {
+  width: 15px;
+  height: 15px;
+}
+
+.lucas-settings .settings-title h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lucas-settings .settings-title p {
+  margin: 2px 0 0;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.settings-group-card {
+  overflow: hidden;
+  border: 1px solid var(--settings-hairline);
+  border-radius: 12px;
+  background: var(--settings-card);
+}
+
+/* ---- Rows: label left, control right ---- */
+.lucas-settings .preference-list {
+  margin-top: 0;
+}
+
+.lucas-settings .preference-row {
+  gap: 16px;
+  padding: 11px 16px;
+  border-bottom: 0;
+}
+
+.lucas-settings .preference-row > span {
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+
+.lucas-settings .preference-row strong {
+  font-weight: 600;
+}
+
+.lucas-settings .preference-row small {
+  color: var(--faint);
+  line-height: 1.45;
+}
+
+.lucas-settings .settings-group-card .field {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.lucas-settings .settings-group-card .field > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.lucas-settings .settings-group-card .form-grid .field,
+.lucas-settings .settings-group-card .command-rules .field {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.lucas-settings .settings-group-card .form-grid .field > span,
+.lucas-settings .settings-group-card .command-rules .field > span {
+  flex: none;
+}
+
+.lucas-settings .settings-group-card .field > select {
+  width: auto;
+  min-width: 150px;
+  height: 30px;
+  border-radius: 8px;
+  border-color: var(--settings-hairline);
+  background: var(--surface-3);
+  font-size: 12px;
+}
+
+.lucas-settings select:disabled {
+  opacity: .45;
+}
+
+.lucas-settings .stepper input {
+  width: 55px;
+  height: 30px;
+}
+
+.lucas-settings .stepper button {
+  height: 30px;
+  background: var(--surface-3);
+}
+
+.lucas-settings .settings-inline {
+  display: block;
+  margin-top: 0;
+}
+
+.lucas-settings .setting-segment {
+  margin-top: 0;
+}
+
+.lucas-settings .setting-segment button {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* ---- Hairline separators between rows (inset grouped) ---- */
+.lucas-settings .settings-group-card > .field,
+.lucas-settings .settings-group-card > .preference-list > .preference-row,
+.lucas-settings .settings-group-card > .preference-list > .field,
+.lucas-settings .settings-group-card > .preference-list > div,
+.lucas-settings .settings-inline > .field,
+.lucas-settings .preference-list > div > .preference-row,
+.lucas-settings .shortcut-toolbar,
+.lucas-settings .shortcut-editor > div,
+.lucas-settings .lucas-settings-action {
+  border-bottom: 1px solid var(--settings-hairline);
+}
+
+.lucas-settings .settings-group-card > .field:last-child,
+.lucas-settings .settings-group-card > .preference-list:last-child > .preference-row:last-child,
+.lucas-settings .settings-group-card > .preference-list:last-child > .field:last-child,
+.lucas-settings .settings-group-card > .preference-list:last-child > div:last-child,
+.lucas-settings .settings-inline > .field:last-child,
+.lucas-settings .preference-list > div > .preference-row:last-child,
+.lucas-settings .shortcut-editor > div:last-child,
+.lucas-settings .lucas-settings-action:last-child {
+  border-bottom: 0;
+}
+
+/* ---- Appearance ---- */
+.lucas-settings .theme-grid {
+  margin-top: 0;
+  padding: 14px 16px;
+}
+
+.lucas-settings .theme-card {
+  background: var(--surface);
+  border-color: var(--settings-hairline);
+}
+
+.lucas-settings .theme-card.selected {
+  border-color: var(--accent);
+}
+
+.lucas-settings .font-preview {
+  margin: 12px 16px 14px;
+  border: 1px solid var(--settings-hairline);
 }
 
 .lucas-settings .appearance-entry-button {
-  margin: -10px 0 24px;
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 44px;
+  margin: -8px 0 24px;
+  padding: 0 16px;
+  border: 1px solid var(--settings-hairline);
+  border-radius: 12px;
+  background: var(--settings-card);
+  font-weight: 550;
 }
 
+.lucas-settings .appearance-entry-button:hover {
+  background: var(--surface-3);
+}
+
+/* ---- Panel quick actions: drill-in rows ---- */
 .lucas-settings-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 13px;
+  display: block;
+  margin-top: 0;
 }
 
 .lucas-settings-action {
+  width: 100%;
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 11px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--surface-2);
+  gap: 12px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--muted);
   text-align: left;
 }
 
 .lucas-settings-action:hover {
-  border-color: var(--line-strong);
-  background: var(--surface-3);
+  background: color-mix(in srgb, var(--surface-3) 60%, transparent);
   color: var(--text);
 }
 
 .lucas-settings-action > span {
   flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--mint) 16%, transparent);
   color: var(--mint);
 }
 
 .lucas-settings-action > div {
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .lucas-settings-action strong {
@@ -170,31 +393,56 @@
   white-space: nowrap;
 }
 
-.lucas-settings-export-option {
-  margin-top: 14px;
+.lucas-settings-action-chevron {
+  flex: none;
+  color: var(--faint);
 }
 
-.lucas-settings .shortcut-list {
+/* ---- Connection forms ---- */
+.lucas-settings .form-grid {
+  padding: 14px 16px;
+}
+
+.lucas-settings .command-rules {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 24px;
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+.lucas-settings .command-rules .field-help {
+  margin: 0;
+}
+
+.lucas-settings .command-rules .button {
+  justify-self: start;
+}
+
+/* ---- Shortcut editor ---- */
+.lucas-settings .shortcut-list {
+  display: block;
+  margin-top: 0;
 }
 
 .shortcut-toolbar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  margin-top: 12px;
+  margin-top: 0;
+  padding: 10px 16px;
 }
 
 .shortcut-editor > div {
-  gap: 7px;
+  gap: 8px;
+  padding: 8px 16px;
 }
 
 .shortcut-editor .shortcut-label {
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -267,14 +515,45 @@
 }
 
 .shortcut-notice {
-  margin-top: 10px;
+  margin: 0;
+  padding: 8px 16px 10px;
   color: var(--warning);
+}
+
+.lucas-settings .shortcut-tip {
+  margin: 0;
+  padding: 10px 16px;
+  border-top: 1px solid var(--settings-hairline);
+  color: var(--faint);
+  font-size: 11px;
+}
+
+/* ---- Data ---- */
+.lucas-settings .config-directory {
+  flex-wrap: wrap;
+  margin-top: 0;
+  padding: 12px 16px;
+}
+
+.lucas-settings .settings-group-card > .field-help {
+  margin: 0;
+  padding: 0 16px 12px;
+}
+
+.lucas-settings .settings-data-actions {
+  margin-top: 0;
+  padding: 12px 16px;
+}
+
+.lucas-settings-export-option {
+  margin-top: 0;
+  border-top: 1px solid var(--settings-hairline);
 }
 
 @media (max-width: 700px) {
   .lucas-settings {
     grid-template-columns: 1fr;
-    gap: 16px;
+    height: auto;
     min-height: 0;
   }
 
@@ -282,9 +561,9 @@
     display: flex;
     gap: 5px;
     overflow-x: auto;
-    padding: 0 0 12px;
+    padding: 12px;
     border-right: 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--settings-hairline);
   }
 
   .lucas-settings-nav-heading,
@@ -299,18 +578,9 @@
     padding: 7px 10px;
   }
 
-  .lucas-settings-category-icon {
-    width: auto;
-    height: auto;
-    background: transparent;
-  }
-
   .lucas-settings-content {
-    padding: 0;
-  }
-
-  .lucas-settings-actions,
-  .lucas-settings .shortcut-list {
-    grid-template-columns: 1fr;
+    overflow-y: visible;
+    padding: 16px 12px;
   }
 }
+
