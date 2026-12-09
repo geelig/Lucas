@@ -65,9 +65,9 @@ describe('clean session list', () => {
       onGroupNew={() => undefined} onGroupEdit={() => undefined} onGroupDelete={() => undefined}
       onGroupMove={() => undefined} systemIcons={false} onDetectGroupOS={() => undefined} detectingGroup={false}
     />);
-    expect(html).toContain('class="profile-row" style="padding-left:20px"');
-    expect(html).toContain('class="profile-row" style="padding-left:32px"');
-    expect(html).toContain('class="group-row " style="padding-left:12px"');
+    expect(html).toContain('class="profile-row" style="padding-left:28px"');
+    expect(html).toContain('class="profile-row" style="padding-left:48px"');
+    expect(html).toContain('class="group-row " style="padding-left:20px"');
     expect(html).toContain('<small>1</small>');
     expect(html).not.toContain('1 项');
   });

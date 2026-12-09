@@ -103,7 +103,7 @@ export function Sidebar(props: Props) {
   const profileRow = (profile: Profile, depth = 0) => <div
     key={profile.id}
     className={profileRowClass(activeProfileId === profile.id, selectedProfileId === profile.id)}
-    style={depth > 0 ? { paddingLeft: `${8 + depth * 12}px` } : undefined}
+    style={{ paddingLeft: `${8 + depth * 20}px` }}
     onContextMenu={(event) => showMenu(event, 'profile', profile.id)}
   >
     <button className="profile-open" aria-pressed={selectedProfileId === profile.id} aria-description="按 Enter 连接" aria-keyshortcuts="Enter" onClick={() => activateProfile(profile)} onKeyDown={(event) => openProfileWithKeyboard(event, profile)} title={`单击定位，双击连接 ${profile.name}；右键编辑`}>
@@ -131,7 +131,7 @@ export function Sidebar(props: Props) {
     return <div className="group-block" key={group.id}>
       <div
         className={`group-row ${dragOver === group.id ? 'drag-over' : ''}`}
-        style={{ paddingLeft: `${depth * 12}px` }}
+        style={{ paddingLeft: `${depth * 20}px` }}
         onContextMenu={(event) => showMenu(event, 'group', group.id)}
         onDragOver={(event) => { event.preventDefault(); setDragOver(group.id); }}
         onDragLeave={() => setDragOver('')}
