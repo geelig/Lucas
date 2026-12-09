@@ -1,20 +1,36 @@
-/* Apple layout pass: Finder source-list material, unified toolbar, centered canvas. */
+/* Apple layout pass: Finder source list, unified toolbar band, product-page welcome. */
 
-/* Finder sidebar material: one quiet step above the content surface, never a colored wash. */
-:root { --sidebar-material: color-mix(in srgb, var(--surface-2) 30%, var(--surface)); }
-.sidebar-shell .sidebar, .sidebar-shell .left-console { background: var(--sidebar-material); }
-.sidebar-shell .panel-dock-tabs { background: var(--sidebar-material); }
-.resource-shell .panel-dock-tabs, .workspace-header { background: var(--surface); }
+/* Finder sidebar material: a clear neutral step above the content surface. */
+:root { --sidebar-material: color-mix(in srgb, var(--surface-2) 80%, var(--surface)); --toolbar-material: color-mix(in srgb, var(--surface-2) 55%, var(--surface)); }
+.sidebar-shell .sidebar, .sidebar-shell .left-console, .sidebar-shell .file-panel { background: var(--sidebar-material); }
+.sidebar-shell .file-table-heading { background: var(--sidebar-material); }
 
-/* One continuous toolbar hairline across sidebar and content at the same 44px height. */
-.panel-dock-tabs, .workspace-header { border-bottom: 1px solid var(--line); }
+/* One unified toolbar band across sidebar, workspace and resource docks. */
+.panel-dock-tabs, .workspace-header { background: var(--toolbar-material); border-bottom: 1px solid var(--line); }
+
+/* Finder selection: solid system accent with white content. */
+.sidebar .profile-row.current { background: var(--current); }
+.sidebar .profile-row.selected, .sidebar .profile-row.selected:hover { background: var(--accent); }
+.sidebar .profile-row.selected .profile-copy strong, .sidebar .profile-row.selected .profile-copy small,
+.sidebar .profile-row.selected .connection-address span { color: #fff; }
+.sidebar .profile-row.selected .protocol-gem { color: #fff; background: rgba(255, 255, 255, .16); border-color: transparent; }
+.sidebar .profile-row.selected .live-dot { background: #fff; }
 
 /* Source-list section headers align with the inset rows, Finder-style. */
 .sidebar .section-label { padding: 16px 18px 6px; font-size: 11px; font-weight: 600; letter-spacing: .01em; }
 
-/* Welcome reads like an Apple product page: a centered, width-capped canvas. */
-.welcome-scroll > * { width: min(100%, 1060px); margin-inline: auto; }
-.welcome-hero { border-bottom: 0; }
+/* Welcome reads like an Apple product page: centered hero, pill CTA, borderless tiles. */
+.welcome-scroll > * { width: min(100%, 980px); margin-inline: auto; }
+.welcome-hero { grid-template-columns: 1fr; justify-items: center; text-align: center; border-bottom: 0; padding: clamp(32px, 5vw, 60px) clamp(20px, 4vw, 56px); }
+.hero-copy { max-width: 680px; }
+.hero-kicker { justify-content: center; }
+.hero-copy h2 { font-size: clamp(34px, 4.2vw, 54px); }
+.hero-copy p { font-size: 14px; }
+.hero-button { min-height: 44px; margin: 14px auto 0; padding: 0 24px; border-radius: 999px; font-size: 13px; }
+.hero-visual { width: min(100%, 520px); margin-top: 36px; }
+.section-heading h3 { font-size: 22px; }
+.new-protocol-card { border-color: transparent; border-radius: 14px; }
+.recent-card { border-color: transparent; }
 
 /* Sheets dim with the neutral theme scrim instead of a blue-black wash. */
 .modal-backdrop, .palette-backdrop { background: var(--scrim); }
