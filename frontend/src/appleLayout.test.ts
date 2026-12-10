@@ -133,3 +133,26 @@ describe('Apple layout v3.4.0 refinement', () => {
     expect(layout).toMatch(/\.section-heading > span { font-size: 11px; }/);
   });
 });
+
+describe('Apple layout v3.4.1 session outline', () => {
+  it('keeps folder counts readable at the visible edge as a Finder capsule', () => {
+    expect(layout).toMatch(/\.sidebar \.group-copy small \{[^}]*position: sticky; right: 8px;[^}]*background: color-mix\(in srgb, var\(--surface-3\) 62%, transparent\)/);
+    expect(layout).toMatch(/\.sidebar \.group-row:hover \.group-copy small \{[^}]*background: color-mix\(in srgb, var\(--surface-3\) 82%, transparent\)/);
+  });
+
+  it('aligns folder glyphs and session glyphs on fixed icon columns', () => {
+    expect(layout).toMatch(/\.sidebar \.group-toggle \{[^}]*height: 24px/);
+    expect(layout).toMatch(/\.sidebar \.protocol-gem \{[^}]*width: 20px; height: 20px;/);
+    expect(layout).toMatch(/\.sidebar \.profile-open \{[^}]*gap: 8px; padding: 4px 6px 4px 13px;/);
+    const sidebar = read('./components/Sidebar.tsx');
+    expect(sidebar).toContain('size={16}');
+  });
+
+  it('tightens the outline rhythm without shrinking the type scale', () => {
+    expect(layout).toMatch(/\.sidebar \.group-row \{ min-height: 28px; \}/);
+    expect(layout).toMatch(/\.sidebar \.profile-copy \{ gap: 1px; \}/);
+    expect(layout).toMatch(/\.sidebar \.profile-copy \.connection-address \{[^}]*font-size: 11px;/);
+    const stately = read('./stately.css');
+    expect(stately).toContain('.sidebar .profile-copy strong { font-size: 13px; line-height: 18px; }');
+  });
+});

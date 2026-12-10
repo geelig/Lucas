@@ -20,8 +20,8 @@
 .sidebar .section-label { padding: 16px 18px 6px; font-size: 11px; font-weight: 600; letter-spacing: .01em; }
 
 /* Finder outline folders: quiet rows, prominent folder glyph, tabular count badge. */
-.sidebar .group-row { min-height: 32px; }
-.sidebar .group-toggle { color: var(--faint); }
+.sidebar .group-row { min-height: 28px; }
+.sidebar .group-toggle { height: 24px; color: var(--faint); }
 .sidebar .group-name { gap: 8px; }
 .sidebar .group-name .finder-folder { width: 19px; height: 19px; flex: none; }
 .sidebar .group-copy { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
@@ -30,10 +30,10 @@
 .sidebar .group-row:hover .group-copy small { color: var(--muted); }
 
 /* Session rows: bare system glyph like Finder list icons, quiet two-line copy. */
-.sidebar .protocol-gem { width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; }
-.sidebar .profile-open { gap: 9px; }
-.sidebar .profile-copy { gap: 2px; }
-.sidebar .profile-copy .connection-address { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0; }
+.sidebar .protocol-gem { width: 20px; height: 20px; border: 0; border-radius: 6px; background: transparent; }
+.sidebar .profile-open { gap: 8px; padding: 4px 6px 4px 13px; }
+.sidebar .profile-copy { gap: 1px; }
+.sidebar .profile-copy .connection-address { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0; }
 .sidebar .profile-row.selected .protocol-gem { background: rgba(255, 255, 255, .16); }
 
 /* Search field sits on the sidebar material like a Finder toolbar search. */
@@ -166,3 +166,14 @@
   .welcome-scroll { padding: 16px; }
   .welcome-hero { padding: 28px 20px; }
 }
+
+/* ---- v3.4.1 session outline: one icon column, one text column, live counts ---- */
+
+/* Folder totals ride the visible right edge as a Finder count capsule even
+   when a long session name stretches the outline for horizontal dragging. */
+.sidebar .group-copy small {
+  position: sticky; right: 8px; min-width: 22px; padding: 0 7px;
+  background: color-mix(in srgb, var(--surface-3) 62%, transparent);
+  color: var(--muted); line-height: 16px; text-align: center;
+}
+.sidebar .group-row:hover .group-copy small { background: color-mix(in srgb, var(--surface-3) 82%, transparent); }

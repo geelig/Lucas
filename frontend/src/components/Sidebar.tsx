@@ -107,7 +107,7 @@ export function Sidebar(props: Props) {
     onContextMenu={(event) => showMenu(event, 'profile', profile.id)}
   >
     <button className="profile-open" aria-pressed={selectedProfileId === profile.id} aria-description="按 Enter 连接" aria-keyshortcuts="Enter" onClick={() => activateProfile(profile)} onKeyDown={(event) => openProfileWithKeyboard(event, profile)} title={`单击定位，双击连接 ${profile.name}；右键编辑`}>
-      <span className="protocol-gem profile-system-drag" draggable onDragStart={(event) => { activation.reset(); event.dataTransfer.setData('application/x-lucas-profile', profile.id); event.dataTransfer.effectAllowed = 'move'; }} title={`拖动 ${profile.name} 到分组`} style={{ '--profile-color': profile.color || protocolInfo[profile.protocol].color } as React.CSSProperties}><SystemIcon os={props.systemIcons ? profile.os || sessions.find((item) => item.profileId === profile.id && item.os)?.os : ''} protocol={profile.protocol} size={15} /></span>
+      <span className="protocol-gem profile-system-drag" draggable onDragStart={(event) => { activation.reset(); event.dataTransfer.setData('application/x-lucas-profile', profile.id); event.dataTransfer.effectAllowed = 'move'; }} title={`拖动 ${profile.name} 到分组`} style={{ '--profile-color': profile.color || protocolInfo[profile.protocol].color } as React.CSSProperties}><SystemIcon os={props.systemIcons ? profile.os || sessions.find((item) => item.profileId === profile.id && item.os)?.os : ''} protocol={profile.protocol} size={16} /></span>
       <span className="profile-copy"><strong>{profileDisplayName(profile)}</strong><ConnectionAddress profile={profile} /></span>
       {hasActive(profile.id) && <span className="live-dot" title="会话已连接" />}
     </button>
