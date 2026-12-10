@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Cable, Folder, Network, Terminal } from 'lucide-react';
+import { Cable, Folder, Network, Server, Terminal } from 'lucide-react';
 import {
   siAlmalinux,
   siAlpinelinux,
@@ -89,22 +89,23 @@ const operatingSystems: OperatingSystemIcon[] = [
   { pattern: /linux|unix|\bamzn\b/, icon: siLinux, label: 'Linux' },
 ];
 
-const fallbackIcons = {
+const fallbackIcons: Record<Protocol, { Icon: typeof Terminal; label: string; color?: string }> = {
   local: { Icon: Terminal, label: '本地终端' },
-  ssh: { Icon: Network, label: 'SSH 会话' },
+  ssh: { Icon: Server, label: 'SSH 会话', color: '#a3b3c7' },
   telnet: { Icon: Network, label: 'Telnet 会话' },
   serial: { Icon: Cable, label: '串口会话' },
   ftp: { Icon: Folder, label: 'FTP 会话' },
-} satisfies Record<Protocol, { Icon: typeof Terminal; label: string }>;
+};
 
 export function SystemIcon({ os, protocol, size = 20 }: SystemIconProps) {
   const normalizedOS = os?.trim().toLowerCase() || '';
   const match = operatingSystems.find(({ pattern }) => pattern.test(normalizedOS));
-  const color = match?.color || (match ? accessibleColors[match.label] || `#${match.icon.hex}` : 'currentColor');
+  const fallback = fallbackIcons[protocol];
+  const color = match?.color || (match ? accessibleColors[match.label] || `#${match.icon.hex}` : fallback.color || 'currentColor');
   const style = { '--system-icon-color': color } as CSSProperties;
 
   if (!match) {
-    const { Icon, label } = fallbackIcons[protocol];
+    const { Icon, label } = fallback;
     return (
       <span
         className={`system-icon system-icon-${protocol}`}
