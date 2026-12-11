@@ -84,6 +84,29 @@ describe('importSSH', () => {
     expect(backend.saveProfile).not.toHaveBeenCalled();
     expect(ctx.loadState).not.toHaveBeenCalled();
   });
+
+  it('finishes every profile write before reloading state and notifying', async () => {
+    const ctx = context();
+    await importSSH('Host a\n  HostName 10.0.0.1\nHost b\n  HostName 10.0.0.2\nHost c\n  HostName 10.0.0.3\n', ctx);
+
+    const writes = vi.mocked(backend.saveProfile).mock.invocationCallOrder;
+    const reload = ctx.loadState.mock.invocationCallOrder[0];
+    const notice = ctx.notify.mock.invocationCallOrder[0];
+    expect(writes).toHaveLength(3);
+    expect(Math.max(...writes)).toBeLessThan(reload);
+    expect(reload).toBeLessThan(notice);
+  });
+
+  it('stops without reloading or notifying when a profile write fails', async () => {
+    const ctx = context();
+    vi.mocked(backend.saveProfile).mockRejectedValueOnce(new Error('写库失败'));
+
+    await expect(importSSH('Host a\nHost b\n', ctx)).rejects.toThrow('写库失败');
+    expect(backend.saveProfile).toHaveBeenCalledTimes(1);
+    expect(store.profiles).toHaveLength(0);
+    expect(ctx.loadState).not.toHaveBeenCalled();
+    expect(ctx.notify).not.toHaveBeenCalled();
+  });
 });
 
 describe('importLegacy', () => {
@@ -127,6 +150,39 @@ describe('importLegacy', () => {
     const ctx = context();
     await expect(importLegacy(JSON.stringify({ groups: [] }), ctx)).rejects.toThrow('没有找到连接配置');
     expect(ctx.loadState).not.toHaveBeenCalled();
+  });
+
+  it('writes every group before any profile, then reloads state and notifies', async () => {
+    const ctx = context();
+    await importLegacy(JSON.stringify({
+      groups: [{ id: 'g1', name: '生产', order: 0 }, { id: 'g2', name: '测试', order: 1 }],
+      profiles: [{ name: 'db-1', protocol: 'ssh', host: '10.0.0.2' }, { name: 'db-2', protocol: 'ssh', host: '10.0.0.3' }],
+    }), ctx);
+
+    const groupWrites = vi.mocked(backend.saveGroup).mock.invocationCallOrder;
+    const profileWrites = vi.mocked(backend.saveProfile).mock.invocationCallOrder;
+    const reload = ctx.loadState.mock.invocationCallOrder[0];
+    const notice = ctx.notify.mock.invocationCallOrder[0];
+    expect(groupWrites).toHaveLength(2);
+    expect(Math.max(...groupWrites)).toBeLessThan(Math.min(...profileWrites));
+    expect(Math.max(...profileWrites)).toBeLessThan(reload);
+    expect(reload).toBeLessThan(notice);
+  });
+
+  it('keeps saved groups but skips reload and notify when a profile write fails', async () => {
+    const ctx = context();
+    vi.mocked(backend.saveProfile).mockRejectedValueOnce(new Error('写库失败'));
+
+    await expect(importLegacy(JSON.stringify({
+      groups: [{ id: 'g1', name: '生产', order: 0 }, { id: 'g2', name: '测试', order: 1 }],
+      profiles: [{ name: 'db-1', protocol: 'ssh', host: '10.0.0.2' }],
+    }), ctx)).rejects.toThrow('写库失败');
+
+    expect(backend.saveGroup).toHaveBeenCalledTimes(2);
+    expect(store.groups).toHaveLength(2);
+    expect(store.profiles).toHaveLength(0);
+    expect(ctx.loadState).not.toHaveBeenCalled();
+    expect(ctx.notify).not.toHaveBeenCalled();
   });
 });
 
@@ -176,5 +232,23 @@ describe('importData', () => {
     await importData('{"version":3,"profiles":[]}', 'auto', ctx);
     expect(ctx.applySavedCommands).toHaveBeenCalledWith([]);
     expect(ctx.notify).toHaveBeenCalledWith('Lucas 配置导入完成；新增 0 条历史、0 条常用命令', 'success');
+  });
+
+  it('imports the backend document, then local data, then reloads and notifies', async () => {
+    const ctx = context();
+    const document = JSON.stringify({
+      version: 3,
+      profiles: [],
+      savedCommands: [{ id: 'c1', name: '磁盘', command: 'df -h' }],
+    });
+    await importData(document, 'lucas', ctx);
+
+    const backendCall = vi.mocked(backend.importData).mock.invocationCallOrder[0];
+    const localImport = ctx.applySavedCommands.mock.invocationCallOrder[0];
+    const reload = ctx.loadState.mock.invocationCallOrder[0];
+    const notice = ctx.notify.mock.invocationCallOrder[0];
+    expect(backendCall).toBeLessThan(localImport);
+    expect(localImport).toBeLessThan(reload);
+    expect(reload).toBeLessThan(notice);
   });
 });
