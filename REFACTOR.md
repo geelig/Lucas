@@ -31,7 +31,7 @@
 |---|---|---|
 | P0 | 基线验证 + 重构清单 + 风险地图 | 已完成（未改源码） |
 | P1 | 前端纯逻辑层提取与等价性判定 | 已完成 |
-| P2 | 大组件拆分（受限：冻结被源码断言钉死的四个文件，见 §7 D2） | 待进行 |
+| P2 | 大组件拆分（受限：冻结被源码断言钉死的四个文件，见 §7 D2） | 已完成 |
 | P3 | CSS 补丁层收敛（按 §7 D1/C1 改写受牵连断言 + 声明级等价比对） | 待进行 |
 | P4 | Go 侧分层与错误类型统一 | 待进行 |
 | P5 | 全量回归 + 构建安装 + 回滚验证 | 待进行 |
@@ -60,6 +60,91 @@
 | `appearance.ts` 拆分 | 该文件已是单一内聚的纯逻辑模块（调色板计算 / 预设数据 / 存储 / DOM 应用 / 终端主题），拆分只产生跨文件 import 改写与再导出层，无行为或测试收益，且被 6 个以上测试与模块引用 |
 | `formatBytes` 合并 | 见 §3，三份语义不同，合并即改变可见文本 |
 | 时间格式化合并 | 见 §3，三份输出形态与空值处理不同 |
+
+---
+
+## 2A. Phase 2（受限拆分）：文件 → 新文件映射
+
+### 2A.1 `App.tsx` 拆出 hooks 与对话框聚合
+
+| 原位置（P1 后 `App.tsx`） | 新文件 | 内容 | 调用位置 |
+|---|---|---|---|
+| 44-45、206-339 | `frontend/src/hooks/useSessionTabs.ts` | `tabs` / `activeTabId` / `tabsRef` / `activeTabIdRef` / `openingProfiles`，派生 `activeTab` / `activeSession` / `activeProfile`，以及 `addSessionTab` / `openProfile` / `connectEdited` / `markClosed` / `closeSession` / `closeTab` / `closeOthers` / `closeAll` / `split` | 紧跟 `loadState` 之后调用（无 effect，不影响注册顺序） |
+| 62、107-138 | `frontend/src/hooks/useBackendEvents.ts` | `onSessionState` / `onTransfer` / `onPrompt` / `onCwd` 四个订阅 effect | 与原 4 个 effect 同一位置 |
+| 374-410 | `frontend/src/hooks/useShortcuts.ts` | 全局 keydown effect（`matchShortcut` 分发） | 原 keydown effect 的位置 |
+| 69 + `detectGroupOperatingSystems` | `frontend/src/hooks/useOsDetection.ts` | `osDetection` 状态、`osDetectionCancel` ref、`detectGroupOperatingSystems` | `toggleRecording` 之前，与原 `detectGroupOperatingSystems` 定义处一致 |
+| 类型定义 | `frontend/src/appTypes.ts` | `ProfileEditor` / `GroupEditor` / `DeleteRequest` / `OSDetectionState` | 仅类型 |
+| 622-723 的对话框 JSX | `frontend/src/components/AppDialogs.tsx` | 13 个 App 级模态（Profile / Group / Confirm / Settings / Appearance / Import / Command / Palette / Prompt / PanelMenu / History / Transfers / OS 检测），逐字搬运并按原顺序排列 | 原对话框所在位置，`<Toasts>` 之前 |
+
+### 2A.2 `ResourcePanel.tsx` 拆出纯格式化
+
+| 原位置 | 新文件 | 内容 |
+|---|---|---|
+| 10-31、64-166 | `frontend/src/resourceFormatters.ts` | `ProcessInfo` / `ResourceMetrics` / `SessionDetails` 类型，`protocolLabels` / `stateLabels`，`addressOf` / `openedTimestamp` / `processDisplayName` / `formatDuration` / `openedTimeLabel` / `formatPercent` / `isPrivateAddress` / `formatBytes`，`UsageLevel` / `usageLevel` / `resourceAlerts` |
+
+`ResourcePanel.tsx` 保留 `styles` 内联 CSS 模板与全部 JSX，并通过 `export type { ... } from '../resourceFormatters'` / `export { resourceAlerts, usageLevel } from '../resourceFormatters'` 维持对外 API（`ResourceMetrics.test.tsx` 仍从 `./ResourcePanel` 导入）。此处承接的是 §3.1 表中 `ResourcePanel.tsx:161` 那一份 `formatBytes`，**函数体与取整规则逐字不变**，三份仍不合并。
+
+### 2A.3 `SettingsDialog.tsx` 拆分
+
+| 原位置 | 新文件 | 内容 |
+|---|---|---|
+| 30 的 `categories` / `Category` / 两个面板级小组件 | `frontend/src/components/SettingsPanels.tsx` | `categories` 元组、`Category` 类型、`PreferenceToggle`、`PanelDockPicker`、`SettingsSection`，以及 `terminal` / `panels` / `connection` / `data` 四类面板 JSX |
+| 150-168 的左侧导航 | `frontend/src/components/SettingsCategoryList.tsx` | `aria-label="设置分类"` 的 `<nav>`、`lucas-settings-category` 按钮与 `tone-${id}` 图标 |
+
+`SettingsDialog.tsx` 保留：`SettingsDialogProps`、`category` / `configDir` / `configMessage` / `recording` / `shortcutNotice` 状态、两个 effect（读取配置目录、录制快捷键的 `keydown` 捕获，依赖仍为 `[recording, preferences]`）、`panelActions`、`<Modal>` 外壳，以及**外观面板的 JSX 内联**。
+
+**外观面板为何留在 `SettingsDialog.tsx`**：源码文本测试要求 `components/SettingsDialog.tsx` 内含字体选项字面量 `<option value="ui-monospace, SFMono-Regular, Menlo, monospace">SF Mono</option>`；把它挪进 `SettingsPanels.tsx` 会让该断言失败。这是任务书「SettingsPanels 拆为独立文件」与「该字面量必须保留在 SettingsDialog.tsx」两条约束的冲突点，取舍为：字面量留在原文件，其余四类面板拆出。渲染结果与条件分支顺序不变（`category === 'appearance' ? 外观 : <SettingsPanels/>`，后者内部仍是四个互斥的 `category === ... && ...`）。
+
+### 2A.4 `AppearanceStudio.tsx` 抽出 `usePaletteDraft`
+
+| 原位置 | 新文件 | 内容 |
+|---|---|---|
+| 112-193 | `frontend/src/hooks/usePaletteDraft.ts` | `appearance` / `hexDrafts` / `draftPreferences` / `message` / `error` / `busy` 状态，`paletteKeyRef`，单一 preference 同步 effect（依赖 `[preferences]` 不变），`setColor` / `setHexDraft` / `commitHexDraft` / `rebaseAppearance` / `setPreference` / `saveAndApply` / `restoreDefaults` / `exportAppearance` |
+
+`AppearanceStudio.tsx` 保留 `colorFields` / `themes` / `studioStyles` 与全部 JSX（预览区、颜色输入、滑杆）。
+
+### 2A.5 行数变化（P1 提交后 → P2）
+
+| 文件 | P1 后 | P2 后 | 变化 |
+|---|---|---|---|
+| `App.tsx` | 727 | 464 | −263 |
+| `components/ResourcePanel.tsx` | 482 | 375 | −107 |
+| `components/SettingsDialog.tsx` | 267 | 125 | −142 |
+| `components/AppearanceStudio.tsx` | 266 | 188 | −78 |
+| 新增 `hooks/useSessionTabs.ts` | — | 171 | +171 |
+| 新增 `hooks/usePaletteDraft.ts` | — | 99 | +99 |
+| 新增 `hooks/useShortcuts.ts` | — | 73 | +73 |
+| 新增 `hooks/useBackendEvents.ts` | — | 47 | +47 |
+| 新增 `hooks/useOsDetection.ts` | — | 42 | +42 |
+| 新增 `components/AppDialogs.tsx` | — | 166 | +166 |
+| 新增 `components/SettingsPanels.tsx` | — | 187 | +187 |
+| 新增 `components/SettingsCategoryList.tsx` | — | 24 | +24 |
+| 新增 `resourceFormatters.ts` | — | 127 | +127 |
+| 新增 `appTypes.ts` | — | 6 | +6 |
+
+### 2A.6 effect 注册顺序核对（13 个，逐位对应）
+
+| 序 | P1 后 `App.tsx` | P2 后位置 | 依赖数组 |
+|---|---|---|---|
+| 1 | `useEffect(loadState)` | `App.tsx` `useEffect(() => { void loadState(); }, [loadState])` | `[loadState]` |
+| 2 | 外观应用 + 订阅 | `App.tsx` 同名 effect | `[preferences.theme, preferences.terminalPalette]` |
+| 3 | `onSessionState` | `useBackendEvents` 第 1 个 effect | `[]` |
+| 4 | `onTransfer` | `useBackendEvents` 第 2 个 effect | `[]` |
+| 5 | `onPrompt` | `useBackendEvents` 第 3 个 effect | `[]` |
+| 6 | `onCwd` | `useBackendEvents` 第 4 个 effect | `[]` |
+| 7 | preferences 落盘 + `dataset.theme` | `App.tsx` | `[preferences]` |
+| 8 | `setVimEnhancedColors` | `App.tsx` | `[preferences.vimEnhancedColors]` |
+| 9 | commands 落盘 | `App.tsx` | `[savedCommands]` |
+| 10 | 资源指标采样 | `App.tsx` | `[activeSession?.id, activeSession?.state, preferences.resourceMetrics, preferences.metricsInterval, metricsReload]` |
+| 11 | 全局 keydown | `useShortcuts` 内唯一 effect | `[activeSession, activeTabId, closeTab, fullscreen, split, tabs, toggleRecording, preferences, revealModule]` |
+| 12 | 左侧模块纠正 | `App.tsx` | `[leftPanel, leftModuleKey]` |
+| 13 | 右侧模块纠正 | `App.tsx` | `[rightPanel, rightModuleKey]` |
+
+`useSessionTabs` / `useOsDetection` / `usePaletteDraft` 内部无 effect 之外的位置变化：`useSessionTabs` 与 `useOsDetection` 只含 state/ref/`useCallback`，`usePaletteDraft` 的单一 effect 仍是 `[preferences]`；因此整棵树的 effect 顺序、执行时机与清理顺序与 P1 后完全一致。`detectGroupOperatingSystems` 的依赖数组逐字为 `[osDetection, snapshot.groups, snapshot.profiles, loadState, notify]`；`readCommands` 仍是 `useState(readCommands)` 惰性初始化。
+
+### 2A.7 P2 冻结项核对
+
+`TerminalView.tsx` / `FilePanel.tsx` / `Sidebar.tsx` / `CommandDock.tsx` / `main.tsx` 自 `8931959` 起 diff 为空；全部 `*.css` 无改动（CSS 产物仍为 93.83 KB）。P2 未新增、未修改任何测试文件。
 
 ---
 
@@ -122,7 +207,9 @@
 | 文件 | 用例数 | 覆盖 |
 |---|---|---|
 | `frontend/src/appHelpers.test.ts` | 14 | `errorText`（Error / 字符串 / 数字 / null / 对象 / 空消息）；`readCommands`（缺失键、字段过滤、坏 JSON、非数组、存储抛错）；`sortedSnapshot`（order 回退 0、zh-CN 名称排序、入参不被修改、`sessions` 引用透传）；`collectGroupScope`（多层后代、无关分组、不存在的根、父子环）；`collectGroupTargets`（空 groupId 与无 groupId 被排除） |
-| `frontend/src/imports.test.ts` | 11 | `importSSH`（多 Host、HostName/User/Port/IdentityFile 共享、引号剥离、通配符 `*`/`?` 跳过、端口非法回退 22、无 Host 报错且不落库）；`importLegacy`（分组 id 重写与 parentId/profile groupId 重映射、裸数组、缺 profile 列表报错）；`importData`（空内容、auto 识别 ssh/legacy、显式格式、Lucas 文档走 backend + 本地命令刷新 + 计数文案） |
+| `frontend/src/imports.test.ts` | 16 | `importSSH`（多 Host、HostName/User/Port/IdentityFile 共享、引号剥离、通配符 `*`/`?` 跳过、端口非法回退 22、无 Host 报错且不落库）；`importLegacy`（分组 id 重写与 parentId/profile groupId 重映射、裸数组、缺 profile 列表报错；**写入顺序：先全部 group 再全部 profile**；**profile 写入失败时保留已写分组、跳过 reload 与 notify**）；`importData`（空内容、auto 识别 ssh/legacy、显式格式、Lucas 文档走 backend + 本地命令刷新 + 计数文案；Lucas 文档「先后端文档、再本地数据、最后 reload + notify」的顺序） |
+
+其中「写入顺序」与「失败短路」两组共 5 条用例由 P1 收尾提交 `8931959` 追加（11 → 16），仅新增断言，未改动既有断言。
 
 测试通过 mock `./backend` 的写库方法，保留真实 `normalizeProfile` / `normalizeGroup`，因此断言的是真实归一化结果。
 
@@ -153,6 +240,28 @@ cd frontend && npm run build   # 通过 ≈3.4s；1685 modules
 | `go vet ./...` | 0 告警 | — |
 | `go test ./... -count=1` | 4 包 / **82** 个 Test / 0 失败 | 与基线一致 |
 | `git status --short` | 仅 `M frontend/src/App.tsx` + 4 个新增源码/测试文件 + 原有未跟踪 `build/darwin/Info.dev.plist` | 无越界改动 |
+
+### Phase 1 收尾（提交 `8931959`，文档订正 + 测试加固）
+
+| 命令 | 结果 | 对比 Phase 1 |
+|---|---|---|
+| `go build ./...` | 通过 | — |
+| `go vet ./...` | 0 输出 | — |
+| `go test ./... -count=1` | 4 包 / **82** 个 Test / 0 失败 | 一致 |
+| `cd frontend && npm run test` | **57 文件 / 428 用例全通过** | 423 → +5（仅 `imports.test.ts` 新增） |
+| `cd frontend && npm run build` | 通过，1696 modules；JS **885.60 KB**（gzip 261.56） | 885.60 KB 不变；模块数含测试无关模块 |
+
+### Phase 2（提交二）
+
+| 命令 | 结果 | 对比 Phase 1 |
+|---|---|---|
+| `cd frontend && npx tsc -b` | 0 错误 | — |
+| `cd frontend && npm run test` | **57 文件 / 428 用例全通过**（2.76s） | 用例数与文件数不变（P2 未改测试） |
+| `cd frontend && npm run build` | 通过，**1696 modules**；JS **889.25 KB**（gzip 263.43） | +3.65 KB，来自新增模块边界与导出再导出；无新依赖 |
+| CSS 产物 | **93.83 KB**（gzip 17.83） | 与基线完全一致（未触碰 CSS） |
+| `go build ./...` / `go vet ./...` / `go test ./... -count=1` | 通过 / 0 输出 / 4 包 82 Test 全 ok | 与基线一致 |
+| 冻结文件 diff | `git diff 8931959 -- TerminalView.tsx FilePanel.tsx Sidebar.tsx CommandDock.tsx main.tsx` 为空 | 0 改动 |
+| `git status --short` | 4 个已跟踪文件修改 + 10 个新增源码文件 + 原有未跟踪 `build/darwin/Info.dev.plist` | 未 add 该 plist，未改 `.gitignore` |
 
 ### 各阶段统一门禁（P2 起逐提交执行）
 
