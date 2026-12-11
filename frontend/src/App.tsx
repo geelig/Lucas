@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, History, Rows3 } from 'lucide-react';
-import { backend, normalizeGroup, normalizeProfile, onCwd, onPrompt, onSessionState, onTransfer } from './backend';
+import { backend, onCwd, onPrompt, onSessionState, onTransfer } from './backend';
 import type { Group, Preferences, Profile, PromptRequest, Protocol, SavedCommand, Session, Snapshot, Transfer, WorkTab } from './types';
-import { defaultPort, uid } from './utils';
+import { uid } from './utils';
+import { collectGroupScope, collectGroupTargets, errorText, readCommands, sortedSnapshot } from './appHelpers';
+import { importData as runImportData } from './imports';
 import { dockModules, readPreferences, type PanelModule, type PanelSide } from './preferences';
 import { Sidebar } from './components/Sidebar';
 import { Workspace } from './components/Workspace';
@@ -24,31 +26,13 @@ import { TransfersDialog } from './components/TransfersDialog';
 import { AppearanceStudio } from './components/AppearanceStudio';
 import { apply as applyAppearance, load as loadAppearance, subscribe as subscribeAppearance } from './appearance';
 import { addHistory } from './commandHistory';
-import { addLocalDataToExport, importLocalData } from './dataExchange';
+import { addLocalDataToExport } from './dataExchange';
 import { LucasLogo } from './components/LucasLogo';
-import { readStored, writeStored } from './storage';
+import { writeStored } from './storage';
 import { matchShortcut } from './shortcuts';
 import { WindowFullscreen, WindowIsFullscreen, WindowUnfullscreen } from '../wailsjs/runtime/runtime';
 
 const emptySnapshot: Snapshot = { profiles: [], groups: [], sessions: [] };
-const errorText = (reason: unknown) => reason instanceof Error ? reason.message : String(reason);
-
-function readCommands(): SavedCommand[] {
-  try {
-    const value = JSON.parse(readStored('commands') || '[]');
-    return Array.isArray(value) ? value.filter((item) => item && item.id && item.command) : [];
-  } catch {
-    return [];
-  }
-}
-
-function sortedSnapshot(snapshot: Snapshot): Snapshot {
-  return {
-    profiles: [...snapshot.profiles].sort((a, b) => (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name, 'zh-CN')),
-    groups: [...snapshot.groups].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'zh-CN')),
-    sessions: snapshot.sessions,
-  };
-}
 
 type ProfileEditor = { profile?: Profile; protocol?: Protocol; groupId?: string };
 type GroupEditor = { group?: Group; parentId?: string };
@@ -185,15 +169,8 @@ export default function App() {
 
   const detectGroupOperatingSystems = useCallback(async (group: Group) => {
     if (osDetection) return;
-    const groupIds = new Set([group.id]);
-    let changed = true;
-    while (changed) {
-      changed = false;
-      snapshot.groups.forEach((item) => {
-        if (item.parentId && groupIds.has(item.parentId) && !groupIds.has(item.id)) { groupIds.add(item.id); changed = true; }
-      });
-    }
-    const targets = snapshot.profiles.filter((profile) => profile.groupId && groupIds.has(profile.groupId));
+    const groupIds = collectGroupScope(snapshot.groups, group.id);
+    const targets = collectGroupTargets(snapshot.profiles, groupIds);
     if (!targets.length) { notify('此分组没有可检测的连接', 'info'); return; }
     osDetectionCancel.current = false;
     let done = 0;
@@ -485,75 +462,11 @@ export default function App() {
     } catch (reason) { notify(`导出失败：${errorText(reason)}`, 'error'); }
   };
 
-  const importSSH = async (data: string) => {
-    const profiles: Profile[] = [];
-    let current: Profile[] = [];
-    for (const line of data.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith('#')) continue;
-      const match = trimmed.match(/^(\S+)\s+(.+)$/);
-      if (!match) continue;
-      const [, rawKey, rawValue] = match;
-      const key = rawKey.toLowerCase();
-      const value = rawValue.replace(/^['"]|['"]$/g, '');
-      if (key === 'host') {
-        current = value.split(/\s+/).filter((name) => name && !/[?!*]/.test(name)).map((name) => normalizeProfile({
-          id: uid(), name, host: name, protocol: 'ssh', port: 22, auth: 'password',
-        }));
-        profiles.push(...current);
-      } else if (key === 'hostname') current.forEach((profile) => { profile.host = value; });
-      else if (key === 'user') current.forEach((profile) => { profile.username = value; });
-      else if (key === 'port') current.forEach((profile) => { profile.port = Number(value) || 22; });
-      else if (key === 'identityfile') current.forEach((profile) => { profile.auth = 'key'; profile.privateKeyPath = value; });
-    }
-    if (!profiles.length) throw new Error('SSH 配置中没有可导入的 Host');
-    for (const profile of profiles) await backend.saveProfile(profile);
-    await loadState();
-    notify(`已导入 ${profiles.length} 个 SSH 连接`, 'success');
-  };
-
-  const importLegacy = async (data: string) => {
-    const parsed = JSON.parse(data);
-    const values = Array.isArray(parsed) ? parsed : parsed.profiles;
-    if (!Array.isArray(values)) throw new Error('没有找到连接配置');
-    const rawGroups = !Array.isArray(parsed) && Array.isArray(parsed.groups) ? parsed.groups : [];
-    const groupIds = new Map<string, string>();
-    const groups = rawGroups.map((value: unknown) => {
-      const group = normalizeGroup(value);
-      const id = uid();
-      if (group.id) groupIds.set(group.id, id);
-      return { ...group, id };
-    });
-    for (const group of groups) {
-      await backend.saveGroup({ ...group, parentId: group.parentId ? groupIds.get(group.parentId) || '' : '' });
-    }
-    for (const value of values) {
-      const profile = normalizeProfile(value);
-      await backend.saveProfile({
-        ...profile,
-        id: uid(),
-        port: Number(profile.port || defaultPort(profile.protocol)),
-        groupId: profile.groupId ? groupIds.get(profile.groupId) || '' : '',
-      });
-    }
-    await loadState();
-    notify(`已导入 ${values.length} 个连接${groups.length ? `、${groups.length} 个分组` : ''}`, 'success');
-  };
-
-  const importData = async (data: string, format: string) => {
-    const trimmed = data.trim();
-    if (!trimmed) throw new Error('导入内容为空');
-    const detected = format === 'auto'
-      ? /^\s*Host\s+\S+/im.test(trimmed) ? 'ssh' : trimmed.startsWith('[') ? 'legacy' : 'lucas'
-      : format;
-    if (detected === 'ssh') { await importSSH(trimmed); return; }
-    if (detected === 'legacy') { await importLegacy(trimmed); return; }
-    await backend.importData(trimmed);
-    const local = importLocalData(trimmed);
-    setSavedCommands(readCommands());
-    await loadState();
-    notify(`Lucas 配置导入完成；新增 ${local.history} 条历史、${local.savedCommands} 条常用命令`, 'success');
-  };
+  const importData = (data: string, format: string) => runImportData(data, format, {
+    notify,
+    loadState,
+    applySavedCommands: setSavedCommands,
+  });
 
   const cycleTheme = () => {
     const themes: Preferences['theme'][] = ['midnight', 'graphite', 'daylight'];
