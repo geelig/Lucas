@@ -57,8 +57,9 @@ func New() (*Store, error) {
 	return NewAt(dir)
 }
 
-// NewAt opens a store at dir. An optional legacy path is intended for isolated
-// tests and migration tooling; the default is ~/.lucas/profiles.json.
+// NewAt opens the destination store at dir. The optional legacyPath names an
+// old-data migration source (default ~/.lucas/profiles.json), not the current
+// store directory; isolated tests and migration tooling can override it.
 func NewAt(dir string, legacyPath ...string) (*Store, error) {
 	if dir == "" {
 		return nil, fmt.Errorf("%w: empty directory", ErrInvalid)

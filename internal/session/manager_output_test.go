@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -118,11 +119,24 @@ func TestManagerOutputRetainsLatestMiB(t *testing.T) {
 
 func TestOutputSequenceTracksRawBytes(t *testing.T) {
 	conn := newFakeConnection()
+	defer conn.Close()
 	m := NewManager()
 	_ = m.Register("local", func(store.Profile) Connector { return fakeConnector{conn: conn} })
 	var sequence uint64
+	var sequenceMu sync.Mutex
+	sequenceDone := make(chan struct{}, 1)
 	info, err := m.Open(context.Background(), store.Profile{Protocol: "local"}, ConnectOptions{}, Hooks{
-		Sequence: func(_ string, value uint64, _ []byte) { sequence = value },
+		Sequence: func(_ string, value uint64, _ []byte) {
+			sequenceMu.Lock()
+			sequence = value
+			sequenceMu.Unlock()
+			if value >= 5 {
+				select {
+				case sequenceDone <- struct{}{}:
+				default:
+				}
+			}
+		},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -134,12 +148,19 @@ func TestOutputSequenceTracksRawBytes(t *testing.T) {
 	if _, err := conn.writes.Write([]byte("de")); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.Now().Add(2 * time.Second)
-	for sequence < 5 && time.Now().Before(deadline) {
-		time.Sleep(time.Millisecond)
+	select {
+	case <-sequenceDone:
+	case <-time.After(2 * time.Second):
+		sequenceMu.Lock()
+		gotSequence := sequence
+		sequenceMu.Unlock()
+		t.Fatalf("timed out waiting for event sequence = 5: sequence = %d", gotSequence)
 	}
-	if sequence != 5 {
-		t.Fatalf("event sequence = %d", sequence)
+	sequenceMu.Lock()
+	gotSequence := sequence
+	sequenceMu.Unlock()
+	if gotSequence != 5 {
+		t.Fatalf("event sequence = %d", gotSequence)
 	}
 	state, err := m.OutputWithSequence(info.ID)
 	if err != nil {

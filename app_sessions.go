@@ -1,0 +1,163 @@
+package main
+
+import (
+	"context"
+	"encoding/base64"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/google/uuid"
+	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
+
+	appkit "lucas/internal/app"
+	"lucas/internal/session"
+	"lucas/internal/store"
+)
+
+// SetVimEnhancedColors mirrors the frontend preference so new local sessions
+// know whether to provide the fallback Vim color configuration.
+func (a *App) SetVimEnhancedColors(enabled bool) { a.vimColors.Store(enabled) }
+
+func (a *App) hooks() session.Hooks {
+	return session.Hooks{
+		Sequence: func(id string, sequence uint64, data []byte) {
+			wruntime.EventsEmit(a.ctx, "lucas:data", map[string]any{"id": id, "data": base64.StdEncoding.EncodeToString(data), "sequence": sequence})
+		},
+		State: func(id, state, message string) {
+			wruntime.EventsEmit(a.ctx, "lucas:state", map[string]any{"id": id, "state": state, "message": message})
+		},
+		Transfer: func(update session.Transfer) { wruntime.EventsEmit(a.ctx, "lucas:transfer", update) },
+		Prompt:   a.prompts.Ask,
+		HostKey: func(host, fingerprint string) (bool, error) {
+			return a.prompts.Confirm(appkit.PromptRequest{Kind: "hostkey", Title: "验证主机身份", Message: "首次连接到 " + host + "。请核对指纹后再接受。", Fingerprint: fingerprint})
+		},
+		HostKeyChanged: func(host, fingerprint string) (bool, error) {
+			return a.prompts.Confirm(appkit.PromptRequest{Kind: "hostkey", Title: "主机密钥已变更", Message: host + " 返回了与已保存记录不同的主机密钥。请通过可信渠道核实新指纹；只有确认服务器变更可信后才接受。", Fingerprint: fingerprint, Changed: true})
+		},
+		Cwd: func(id, cwd string) { wruntime.EventsEmit(a.ctx, "lucas:cwd", map[string]string{"id": id, "cwd": cwd}) },
+	}
+}
+
+func (a *App) OpenSession(profileID string, cols, rows int) (session.Info, error) {
+	p, ok := a.store.Profile(profileID)
+	if !ok {
+		return session.Info{}, fmt.Errorf("连接配置不存在或已删除")
+	}
+	info, err := a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows, VimColors: a.vimColors.Load()}, a.hooks())
+	if err == nil && info.OS != "" && info.OS != p.OS {
+		p.OS = info.OS
+		_ = a.store.SaveProfile(p)
+	}
+	return info, err
+}
+
+func (a *App) OpenAdHoc(p store.Profile, save bool, cols, rows int) (session.Info, error) {
+	if p.ID == "" {
+		p.ID = uuid.NewString()
+	}
+	if save {
+		if err := a.store.SaveProfile(p); err != nil {
+			return session.Info{}, err
+		}
+	}
+	info, err := a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows, VimColors: a.vimColors.Load()}, a.hooks())
+	if save && err == nil && info.OS != "" && info.OS != p.OS {
+		p.OS = info.OS
+		_ = a.store.SaveProfile(p)
+	}
+	return info, err
+}
+
+// DetectProfileOperatingSystem performs one bounded probe without emitting a
+// terminal tab. The temporary session is always closed before returning.
+func (a *App) DetectProfileOperatingSystem(profileID string) (info session.Info, err error) {
+	p, ok := a.store.Profile(profileID)
+	if !ok {
+		return info, fmt.Errorf("连接配置不存在或已删除")
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 8*time.Second)
+	defer cancel()
+	info, err = a.sessions.Open(ctx, p, session.ConnectOptions{Cols: 80, Rows: 24}, session.Hooks{})
+	if info.ID != "" {
+		defer func() {
+			if closeErr := a.sessions.Close(info.ID); err == nil {
+				err = closeErr
+			}
+		}()
+	}
+	if err != nil {
+		return info, err
+	}
+	if info.OS == "" {
+		return info, fmt.Errorf("无法识别操作系统")
+	}
+	p.OS = info.OS
+	if err = a.store.SaveProfile(p); err != nil {
+		return info, err
+	}
+	return info, nil
+}
+
+func (a *App) Write(id, text string) error { return a.sessions.Write(id, []byte(text)) }
+func (a *App) WriteBinary(id, data string) error {
+	raw, err := base64.StdEncoding.DecodeString(data)
+	if err != nil {
+		return err
+	}
+	return a.sessions.Write(id, raw)
+}
+
+func (a *App) Resize(id string, cols, rows int) error { return a.sessions.Resize(id, cols, rows) }
+func (a *App) CloseSession(id string) error           { return a.sessions.Close(id) }
+func (a *App) AnswerPrompt(id, answer string) error   { return a.prompts.Answer(id, answer) }
+
+func (a *App) GetOutput(id string) (string, error) {
+	data, err := a.sessions.Output(id)
+	if err != nil {
+		return "", err
+	}
+	return base64.StdEncoding.EncodeToString(data), nil
+}
+
+type OutputView struct {
+	Data     string `json:"data"`
+	Sequence uint64 `json:"sequence"`
+}
+
+func (a *App) GetOutputState(id string) (OutputView, error) {
+	state, err := a.sessions.OutputWithSequence(id)
+	if err != nil {
+		return OutputView{}, err
+	}
+	return OutputView{Data: base64.StdEncoding.EncodeToString(state.Data), Sequence: state.Sequence}, nil
+}
+
+func (a *App) SetRecording(id string, enabled bool) error {
+	if !enabled {
+		return a.sessions.SetRecording(id, "")
+	}
+	dir, err := a.ConfigDirectory()
+	if err != nil {
+		return err
+	}
+	dir = filepath.Join(dir, "recordings")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	name := time.Now().Format("20060102-150405") + "-" + id + ".log"
+	return a.sessions.SetRecording(id, filepath.Join(dir, name))
+}
+
+func (a *App) GetSessionMetrics(id string) (session.Metrics, error) {
+	ctx, cancel := context.WithTimeout(a.ctx, 5*time.Second)
+	defer cancel()
+	return a.sessions.Metrics(ctx, id)
+}
+
+func (a *App) TerminateProcess(id string, pid int) error {
+	ctx, cancel := context.WithTimeout(a.ctx, 5*time.Second)
+	defer cancel()
+	return a.sessions.TerminateProcess(ctx, id, pid, "TERM")
+}
