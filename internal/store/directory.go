@@ -67,18 +67,44 @@ func defaultStoreDirectoryAt(home string) (string, error) {
 	if len(entries) > 0 {
 		return base, nil
 	}
-	if err := os.MkdirAll(base, 0o700); err != nil {
-		return "", err
-	}
-	for _, name := range []string{profilesFileName, credentialsFileName, keyFileName, "sender_commands.json", "command_history.json", "appearance.json"} {
-		if err := copyStoreFile(filepath.Join(legacy, name), filepath.Join(base, name)); err != nil {
-			return "", err
-		}
-	}
-	if err := copyStoreRecordings(filepath.Join(legacy, "recordings"), filepath.Join(base, "recordings")); err != nil {
+	if err := migrateLegacy(legacy, base); err != nil {
 		return "", err
 	}
 	return base, nil
+}
+
+func migrateLegacy(legacy, base string) error {
+	parent := filepath.Dir(base)
+	if err := os.MkdirAll(parent, 0o700); err != nil {
+		return err
+	}
+	stage, err := os.MkdirTemp(parent, ".lucas-legacy-migrate-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(stage)
+	for _, name := range []string{profilesFileName, credentialsFileName, keyFileName, "sender_commands.json", "command_history.json", "appearance.json"} {
+		if err := copyStoreFile(filepath.Join(legacy, name), filepath.Join(stage, name)); err != nil {
+			return err
+		}
+	}
+	if err := copyStoreRecordings(filepath.Join(legacy, "recordings"), filepath.Join(stage, "recordings")); err != nil {
+		return err
+	}
+	// Refuse a destination that became non-empty while copying.
+	if entries, err := os.ReadDir(base); err == nil && len(entries) > 0 {
+		return fmt.Errorf("%w: destination is not empty", ErrConflict)
+	} else if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if _, err := os.Stat(base); err == nil {
+		if err := os.Remove(base); err != nil {
+			return err
+		}
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	return os.Rename(stage, base)
 }
 
 func (s *Store) Directory() string {

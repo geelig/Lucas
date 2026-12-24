@@ -77,6 +77,65 @@ func TestSaveProfileCredentialFailureDoesNotPartiallyPersist(t *testing.T) {
 	}
 }
 
+func TestSaveProfilesPersistenceFailureLeavesNoPartialBatch(t *testing.T) {
+	s, root := testStore(t)
+	if err := s.SaveProfile(Profile{ID: "existing", Name: "Existing", Protocol: "ssh", Password: "existing-secret"}); err != nil {
+		t.Fatal(err)
+	}
+	beforeProfiles, beforeSecrets := readStorePair(t, s.Directory())
+	credentialPath := filepath.Join(s.Directory(), credentialsFileName)
+	backup := filepath.Join(root, "credentials-backup")
+	if err := os.Rename(credentialPath, backup); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(credentialPath, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	err := s.SaveProfiles([]Profile{
+		{ID: "first", Name: "First", Protocol: "ssh", Password: "first-secret"},
+		{ID: "second", Name: "Second", Protocol: "ssh", Password: "second-secret"},
+	})
+	if err == nil {
+		t.Fatal("expected batch persistence failure")
+	}
+	if got := len(s.Snapshot().Profiles); got != 1 {
+		t.Fatalf("failed batch changed in-memory profile count to %d", got)
+	}
+	if _, ok := s.Profile("first"); ok {
+		t.Fatal("failed batch retained an in-memory profile")
+	}
+	afterProfiles, err := os.ReadFile(filepath.Join(s.Directory(), profilesFileName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(afterProfiles, beforeProfiles) {
+		t.Fatal("failed batch partially changed profiles.json")
+	}
+	if err := os.Remove(credentialPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(backup, credentialPath); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := NewAt(s.Directory(), filepath.Join(root, "missing.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(reopened.Snapshot().Profiles); got != 1 {
+		t.Fatalf("reopened store contains %d profiles, want 1", got)
+	}
+	if got, ok := reopened.Profile("existing"); !ok || got.Password != "existing-secret" {
+		t.Fatalf("existing profile or credential changed: %+v, %v", got, ok)
+	}
+	afterSecrets, err := os.ReadFile(credentialPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(afterSecrets, beforeSecrets) {
+		t.Fatal("failed batch changed credentials.json after recovery")
+	}
+}
+
 func TestWriteStorePairWriteFailuresRestoreOriginalBytes(t *testing.T) {
 	for _, failure := range []string{"profiles", "credentials", "credentials after rename"} {
 		t.Run(failure, func(t *testing.T) {

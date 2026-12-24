@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -149,5 +150,106 @@ func TestExportDocumentToPreservesHistory(t *testing.T) {
 	data, err = os.ReadFile(saved)
 	if err != nil || string(data) != document {
 		t.Fatalf("rejected export changed the existing file: %q, %v", data, err)
+	}
+}
+
+func TestExportFailurePreservesExistingBackup(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "backup.lucas")
+	if err := os.WriteFile(path, []byte("old backup"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	originalRename := replaceExportFile
+	replaceExportFile = func(string, string) error { return errors.New("injected replace failure") }
+	defer func() { replaceExportFile = originalRename }()
+	if _, err := writeExportDocument(path, []byte("partial new backup")); err == nil {
+		t.Fatal("expected export failure")
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || string(data) != "old backup" {
+		t.Fatalf("existing backup changed: %q, %v", data, err)
+	}
+	leftovers, err := filepath.Glob(filepath.Join(dir, ".lucas-export-*"))
+	if err != nil || len(leftovers) != 0 {
+		t.Fatalf("temporary exports remain: %v, %v", leftovers, err)
+	}
+}
+
+func TestImportSSHConfigAddsConflictingIDsAndReturnsCount(t *testing.T) {
+	dir := t.TempDir()
+	st, err := store.NewAt(filepath.Join(dir, "store"), filepath.Join(dir, "missing.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SaveProfile(store.Profile{ID: "ssh-alpha", Name: "Existing", Protocol: "ssh", Host: "old.test", Password: "old-password", Passphrase: "old-passphrase"}); err != nil {
+		t.Fatal(err)
+	}
+	configPath := filepath.Join(dir, "ssh_config")
+	if err := os.WriteFile(configPath, []byte("Host alpha\n  HostName new.test\nHost beta\n  User bob\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a := &App{store: st}
+	count, err := a.ImportSSHConfig(configPath)
+	if err != nil || count != 2 {
+		t.Fatalf("ImportSSHConfig() = %d, %v; want 2, nil", count, err)
+	}
+	existing, ok := st.Profile("ssh-alpha")
+	if !ok || existing.Name != "Existing" || existing.Host != "old.test" || existing.Password != "old-password" || existing.Passphrase != "old-passphrase" {
+		t.Fatalf("existing profile was overwritten: %+v, %v", existing, ok)
+	}
+	alpha, ok := st.Profile("ssh-alpha-2")
+	if !ok || alpha.Name != "alpha" || alpha.Host != "new.test" || alpha.Password != "" || alpha.Passphrase != "" {
+		t.Fatalf("conflicting import = %+v, %v", alpha, ok)
+	}
+	if beta, ok := st.Profile("ssh-beta"); !ok || beta.Username != "bob" {
+		t.Fatalf("second import = %+v, %v", beta, ok)
+	}
+}
+
+func TestImportSSHConfigPersistenceFailureImportsNothing(t *testing.T) {
+	dir := t.TempDir()
+	storeDir := filepath.Join(dir, "store")
+	st, err := store.NewAt(storeDir, filepath.Join(dir, "missing.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SaveProfile(store.Profile{ID: "existing", Name: "Existing", Protocol: "local"}); err != nil {
+		t.Fatal(err)
+	}
+	credentialPath := filepath.Join(storeDir, "credentials.json")
+	backup := filepath.Join(dir, "credentials-backup")
+	if err := os.Rename(credentialPath, backup); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(credentialPath, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	configPath := filepath.Join(dir, "ssh_config")
+	if err := os.WriteFile(configPath, []byte("Host first\nHost second\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a := &App{store: st}
+	count, err := a.ImportSSHConfig(configPath)
+	if err == nil || count != 0 {
+		t.Fatalf("ImportSSHConfig() = %d, %v; want 0, error", count, err)
+	}
+	if got := len(st.Snapshot().Profiles); got != 1 {
+		t.Fatalf("failed import changed profile count to %d", got)
+	}
+	if _, ok := st.Profile("ssh-first"); ok {
+		t.Fatal("failed import saved a prefix of the batch")
+	}
+	if err := os.Remove(credentialPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(backup, credentialPath); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := store.NewAt(storeDir, filepath.Join(dir, "missing.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(reopened.Snapshot().Profiles); got != 1 {
+		t.Fatalf("reopened store contains %d profiles after failed import, want 1", got)
 	}
 }

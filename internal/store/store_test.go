@@ -140,6 +140,25 @@ func TestLegacyImportCompatibilityAndRedaction(t *testing.T) {
 	}
 }
 
+func TestLegacyImportSupportsTelnetAndFTPDefaults(t *testing.T) {
+	root := t.TempDir()
+	legacyPath := filepath.Join(root, ".lucas", "profiles.json")
+	writeJSON(t, legacyPath, map[string]any{"profiles": []any{
+		map[string]any{"id": "telnet", "protocol": "telnet", "host": "telnet.test"},
+		map[string]any{"id": "ftp", "protocol": "ftp", "host": "ftp.test"},
+	}})
+	s, err := NewAt(filepath.Join(root, "store"), legacyPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, port := range map[string]int{"telnet": 23, "ftp": 21} {
+		profile, ok := s.Profile(id)
+		if !ok || profile.Protocol != id || profile.Port != port {
+			t.Errorf("migrated %s profile = %+v, %v; want port %d", id, profile, ok, port)
+		}
+	}
+}
+
 func TestSaveDuplicateDeleteAndPersistence(t *testing.T) {
 	s, root := testStore(t)
 	if err := s.SaveGroup(Group{ID: "work", Name: "Work"}); err != nil {
@@ -396,6 +415,71 @@ Host *.wild !excluded
 	}
 	if _, err := ParseSSHConfig("Host bad\nPort nope\n"); err == nil {
 		t.Fatal("expected invalid port error")
+	}
+}
+
+func TestSaveProfilesAlwaysAddsWithReadableUniqueIDs(t *testing.T) {
+	s, _ := testStore(t)
+	if err := s.SaveProfile(Profile{ID: "ssh-alpha", Name: "Existing", Protocol: "ssh", Host: "old.test", Password: "old-password", Passphrase: "old-passphrase"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveProfiles([]Profile{
+		{ID: "ssh-alpha", Name: "First", Protocol: " SSH ", Host: "first.test", Password: "first-password", Passphrase: "first-passphrase"},
+		{ID: "ssh-alpha", Name: "Second", Protocol: "ssh", Host: "second.test", Password: "second-password"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := len(s.Snapshot().Profiles); got != 3 {
+		t.Fatalf("profiles = %d, want 3", got)
+	}
+	existing, ok := s.Profile("ssh-alpha")
+	if !ok || existing.Name != "Existing" || existing.Host != "old.test" || existing.Password != "old-password" || existing.Passphrase != "old-passphrase" {
+		t.Fatalf("existing profile changed: %+v, %v", existing, ok)
+	}
+	first, ok := s.Profile("ssh-alpha-2")
+	if !ok || first.Name != "First" || first.Host != "first.test" || first.Port != 22 || first.Password != "first-password" || first.Passphrase != "first-passphrase" {
+		t.Fatalf("first imported profile = %+v, %v", first, ok)
+	}
+	second, ok := s.Profile("ssh-alpha-3")
+	if !ok || second.Name != "Second" || second.Host != "second.test" || second.Password != "second-password" {
+		t.Fatalf("second imported profile = %+v, %v", second, ok)
+	}
+	for _, name := range []string{profilesFileName, credentialsFileName} {
+		data, err := os.ReadFile(filepath.Join(s.Directory(), name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, secret := range []string{"old-password", "old-passphrase", "first-password", "first-passphrase", "second-password"} {
+			if strings.Contains(string(data), secret) {
+				t.Fatalf("%s contains plaintext credential %q", name, secret)
+			}
+		}
+	}
+}
+
+func TestSaveProfilesRejectsWholeBatchBeforePersisting(t *testing.T) {
+	s, _ := testStore(t)
+	if err := s.SaveProfile(Profile{ID: "existing", Name: "Existing", Protocol: "local"}); err != nil {
+		t.Fatal(err)
+	}
+	beforeProfiles, beforeSecrets := readStorePair(t, s.Directory())
+	err := s.SaveProfiles([]Profile{
+		{ID: "valid", Name: "Valid", Protocol: "ssh", Password: "not-persisted"},
+		{ID: "invalid", Name: "Invalid", Protocol: "unsupported"},
+	})
+	if err == nil {
+		t.Fatal("expected invalid batch to fail")
+	}
+	if got := len(s.Snapshot().Profiles); got != 1 {
+		t.Fatalf("failed batch changed in-memory profile count to %d", got)
+	}
+	if _, ok := s.Profile("valid"); ok {
+		t.Fatal("valid prefix of invalid batch was saved")
+	}
+	afterProfiles, afterSecrets := readStorePair(t, s.Directory())
+	if string(afterProfiles) != string(beforeProfiles) || string(afterSecrets) != string(beforeSecrets) {
+		t.Fatal("invalid batch changed persisted data")
 	}
 }
 

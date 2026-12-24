@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import Zmodem from "zmodem.js/src/zsentry";
-import { createZmodemHandler, type ZmodemFile } from "./zmodem";
+import { createZmodemHandler, DEFAULT_ZMODEM_MAX_FILE_BYTES, type ZmodemFile } from "./zmodem";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -15,7 +15,7 @@ function uploadRequest(): Uint8Array {
   );
 }
 
-function createTestHandler(save: any = vi.fn()) {
+function createTestHandler(save: any = vi.fn(), maxFileBytes?: number) {
   const sent: number[][] = [];
   const output: number[][] = [];
   const errors: Error[] = [];
@@ -24,6 +24,7 @@ function createTestHandler(save: any = vi.fn()) {
 
   const handler = createZmodemHandler({
     enabled: true,
+    maxFileBytes,
     send(data) {
       const octets = Array.from(data);
       if (peer) peer.consume(octets);
@@ -43,6 +44,7 @@ async function sendFile(
   name: string,
   payload: Uint8Array,
   fragment = false,
+  allowSkip = false,
 ) {
   expect(context.handler.consume(initialRequest())).toBe(true);
   const response = context.sent.shift();
@@ -60,11 +62,20 @@ async function sendFile(
     }
   });
 
-  const transfer = await sender.send_offer({ name, size: payload.length });
-  expect(transfer).toBeDefined();
-  await transfer!.end(payload);
-  await sender.close();
-  context.setPeer(undefined);
+  let transfer: Awaited<ReturnType<typeof sender.send_offer>>;
+  try {
+    transfer = await sender.send_offer({ name, size: payload.length });
+    if (!transfer) {
+      if (!allowSkip) expect(transfer).toBeDefined();
+      return;
+    }
+    await transfer.end(payload);
+    await sender.close();
+  } catch (error) {
+    if (!allowSkip) throw error;
+  } finally {
+    context.setPeer(undefined);
+  }
 }
 
 describe("createZmodemHandler", () => {
@@ -84,6 +95,7 @@ describe("createZmodemHandler", () => {
     });
     expect(disabled.consume(initialRequest())).toBe(false);
     expect(errors).toEqual([]);
+    expect(DEFAULT_ZMODEM_MAX_FILE_BYTES).toBe(64 * 1024 * 1024);
   });
 
   it("buffers a fragmented offer and never displays its control sequence", () => {
@@ -128,6 +140,11 @@ describe("createZmodemHandler", () => {
     });
     expect(context.errors).toEqual([]);
     expect(decoder.decode(Uint8Array.from(context.output.flat()))).not.toContain("B00000000000000");
+
+    const actualOverflow = createTestHandler(vi.fn(), 8);
+    await sendFile(actualOverflow, "actual-overflow.bin", Uint8Array.from([0, 1, 2, 3, 4, 5, 6, 7, 8]), false, true);
+    await vi.waitFor(() => expect(actualOverflow.errors.some((error) => error.message.includes("8-byte limit"))).toBe(true));
+    expect(actualOverflow.save).not.toHaveBeenCalled();
   });
 
   it("reports rz/upload as unsupported and aborts the request", () => {
@@ -146,5 +163,10 @@ describe("createZmodemHandler", () => {
 
     await sendFile(context, "failure.txt", encoder.encode("content"));
     await vi.waitFor(() => expect(context.errors).toContain(failure));
+
+    const declaredOverflow = createTestHandler(vi.fn(), 8);
+    await sendFile(declaredOverflow, "declared-overflow.bin", Uint8Array.from([0, 1, 2, 3, 4, 5, 6, 7, 8]), false, true);
+    await vi.waitFor(() => expect(declaredOverflow.errors.some((error) => error.message.includes("8-byte limit"))).toBe(true));
+    expect(declaredOverflow.save).not.toHaveBeenCalled();
   });
 });

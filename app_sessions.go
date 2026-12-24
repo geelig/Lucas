@@ -47,8 +47,7 @@ func (a *App) OpenSession(profileID string, cols, rows int) (session.Info, error
 	}
 	info, err := a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows, VimColors: a.vimColors.Load()}, a.hooks())
 	if err == nil && info.OS != "" && info.OS != p.OS {
-		p.OS = info.OS
-		_ = a.store.SaveProfile(p)
+		_ = a.store.UpdateProfileOS(profileID, info.OS)
 	}
 	return info, err
 }
@@ -64,8 +63,7 @@ func (a *App) OpenAdHoc(p store.Profile, save bool, cols, rows int) (session.Inf
 	}
 	info, err := a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows, VimColors: a.vimColors.Load()}, a.hooks())
 	if save && err == nil && info.OS != "" && info.OS != p.OS {
-		p.OS = info.OS
-		_ = a.store.SaveProfile(p)
+		_ = a.store.UpdateProfileOS(p.ID, info.OS)
 	}
 	return info, err
 }
@@ -82,7 +80,7 @@ func (a *App) DetectProfileOperatingSystem(profileID string) (info session.Info,
 	info, err = a.sessions.Open(ctx, p, session.ConnectOptions{Cols: 80, Rows: 24}, session.Hooks{})
 	if info.ID != "" {
 		defer func() {
-			if closeErr := a.sessions.Close(info.ID); err == nil {
+			if closeErr := a.sessions.CloseAndWait(info.ID); err == nil {
 				err = closeErr
 			}
 			// The probe has no terminal tab to review; release its retained output.
@@ -95,8 +93,7 @@ func (a *App) DetectProfileOperatingSystem(profileID string) (info session.Info,
 	if info.OS == "" {
 		return info, fmt.Errorf("无法识别操作系统")
 	}
-	p.OS = info.OS
-	if err = a.store.SaveProfile(p); err != nil {
+	if err = a.store.UpdateProfileOS(profileID, info.OS); err != nil {
 		return info, err
 	}
 	return info, nil
@@ -116,7 +113,7 @@ func (a *App) Resize(id string, cols, rows int) error { return a.sessions.Resize
 // CloseSession ends a session the user explicitly closed. The tab is already
 // gone on the frontend, so its retained output is released as well.
 func (a *App) CloseSession(id string) error {
-	err := a.sessions.Close(id)
+	err := a.sessions.CloseAndWait(id)
 	a.sessions.Forget(id)
 	return err
 }

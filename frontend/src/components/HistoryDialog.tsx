@@ -8,8 +8,13 @@ interface HistoryDialogProps {
   onClose: () => void;
 }
 
+function historyDate(time: number): Date | undefined {
+  const date = new Date(time);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
 function formatTime(time: number): string {
-  return new Date(time).toLocaleString('zh-CN', { hour12: false });
+  return historyDate(time)?.toLocaleString('zh-CN', { hour12: false }) || '时间未知';
 }
 
 export function HistoryDialog({ onSend, onClose }: HistoryDialogProps) {
@@ -64,7 +69,7 @@ export function HistoryDialog({ onSend, onClose }: HistoryDialogProps) {
             <code className="history-command">{entry.command}</code>
             <span className="history-meta">
               <span className="history-session">{entry.sessionName || '未知会话'}</span>
-              <time className="history-time" dateTime={new Date(entry.time).toISOString()}><Clock3 size={12} />{formatTime(entry.time)}</time>
+              <time className="history-time" dateTime={historyDate(entry.time)?.toISOString()}><Clock3 size={12} />{formatTime(entry.time)}</time>
             </span>
           </span>
           <Send className="history-send-icon" size={16} />

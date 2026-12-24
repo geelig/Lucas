@@ -46,6 +46,12 @@ describe('TerminalOutputFlow', () => {
     tick(); tick(); tick();
     expect(written.map((item) => item.length)).toEqual([50, 100, 100, 100, 100]);
     expect(flow.pendingBytes).toBe(0);
+
+    const tiny = harness();
+    for (let index = 0; index < 50_000; index += 1) tiny.flow.push(bytes(1));
+    tiny.tick();
+    expect(tiny.flow.pendingBytes).toBe(0);
+    expect(tiny.written.reduce((total, item) => total + item.length, 0)).toBe(50_000);
   });
 
   it('drops the oldest backlog above the high-water mark and reports once', () => {

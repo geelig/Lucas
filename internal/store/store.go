@@ -255,6 +255,103 @@ func (s *Store) SaveProfile(p Profile) error {
 	return nil
 }
 
+// SaveProfiles appends a batch of new profiles in one transaction. IDs that
+// already exist in the store or earlier in the batch receive a numeric suffix;
+// existing profiles and their credentials are never replaced.
+func (s *Store) SaveProfiles(profiles []Profile) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if len(profiles) == 0 {
+		return nil
+	}
+	doc := cloneDocument(s.doc)
+	secrets := cloneSecrets(s.secrets)
+	usedIDs := make(map[string]bool, len(s.doc.Profiles)+len(profiles))
+	for _, profile := range s.doc.Profiles {
+		usedIDs[profile.ID] = true
+	}
+	now := time.Now().UTC()
+	for _, profile := range profiles {
+		p := profile
+		p.ID = strings.TrimSpace(p.ID)
+		p.Protocol = strings.ToLower(strings.TrimSpace(p.Protocol))
+		if p.Protocol == "" {
+			p.Protocol = "local"
+		}
+		if !validProtocol(p.Protocol) {
+			return fmt.Errorf("%w: unsupported protocol %q", ErrInvalid, p.Protocol)
+		}
+		if p.GroupID != "" && !s.groupExists(p.GroupID) {
+			return fmt.Errorf("%w: group %q", ErrNotFound, p.GroupID)
+		}
+		if p.Protocol == "ssh" && p.Port == 0 {
+			p.Port = 22
+		}
+		if p.Protocol == "serial" && p.Baud == 0 {
+			p.Baud = 9600
+		}
+
+		id, err := availableProfileID(p.ID, usedIDs)
+		if err != nil {
+			return err
+		}
+		p.ID = id
+		usedIDs[id] = true
+		p.UpdatedAt = now
+		if p.CreatedAt.IsZero() {
+			p.CreatedAt = now
+		}
+		secret := credentials{Password: p.Password, Passphrase: p.Passphrase}
+		p.Password, p.Passphrase = "", ""
+		doc.Profiles = append(doc.Profiles, p)
+		secrets[p.ID] = secret
+	}
+	if err := s.persist(doc, secrets); err != nil {
+		return err
+	}
+	s.doc, s.secrets = doc, secrets
+	return nil
+}
+
+func availableProfileID(id string, used map[string]bool) (string, error) {
+	if id == "" {
+		return uniqueID("profile", func(candidate string) bool { return used[candidate] })
+	}
+	if !used[id] {
+		return id, nil
+	}
+	for suffix := 2; ; suffix++ {
+		candidate := fmt.Sprintf("%s-%d", id, suffix)
+		if !used[candidate] {
+			return candidate, nil
+		}
+	}
+}
+
+// UpdateProfileOS changes only the operating system on the current profile.
+func (s *Store) UpdateProfileOS(id, operatingSystem string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	doc := cloneDocument(s.doc)
+	for i := range doc.Profiles {
+		if doc.Profiles[i].ID != id {
+			continue
+		}
+		if doc.Profiles[i].OS == operatingSystem {
+			return nil
+		}
+		doc.Profiles[i].OS = operatingSystem
+		if err := s.persist(doc, s.secrets); err != nil {
+			return err
+		}
+		s.doc = doc
+		return nil
+	}
+	return fmt.Errorf("%w: profile %q", ErrNotFound, id)
+}
+
 // Save is an alias for SaveProfile.
 func (s *Store) Save(p Profile) error { return s.SaveProfile(p) }
 

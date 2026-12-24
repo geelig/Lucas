@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findHighRiskCommand, isMultiLinePaste, unbracketTerminalPaste } from './terminalInputGuard';
+import { findHighRiskCommand, isMultiLinePaste, TerminalInputTracker, unbracketTerminalPaste } from './terminalInputGuard';
 
 describe('terminal input safety', () => {
   it('inspects the text inside native bracketed paste packets', () => {
@@ -15,6 +15,38 @@ describe('terminal input safety', () => {
     expect(findHighRiskCommand('rm -rf /tmp/example')).toContain('rm');
     expect(findHighRiskCommand('cd / && sudo mv a b')).toContain('mv');
     expect(findHighRiskCommand('echo rm && ls')).toBeUndefined();
+    expect(findHighRiskCommand('echo ok | rm -rf /tmp/example')).toContain('rm');
+    expect(findHighRiskCommand('sudo -E -u root /bin/rm -rf /tmp/example')).toContain('rm');
+    expect(findHighRiskCommand('sudo --user=root -- /usr/bin/mv a b')).toContain('mv');
+    expect(findHighRiskCommand('echo "$(sudo -u root /bin/rm -rf /tmp/example)"')).toContain('rm');
+    expect(findHighRiskCommand("echo '$(rm -rf /tmp/example)'")).toBeUndefined();
+
+    const tracker = new TerminalInputTracker();
+    tracker.consume('x');
+    tracker.consume('\x1b[H');
+    tracker.consume('rm -rf /tmp/');
+    expect(tracker.value).toBe('rm -rf /tmp/x');
+    expect(findHighRiskCommand(tracker.value)).toContain('rm');
+    tracker.reset();
+    tracker.consume('rm -rf /tmp/example');
+    tracker.consume('\x15');
+    tracker.consume('ls');
+    expect(tracker.value).toBe('ls');
+    expect(findHighRiskCommand(tracker.value)).toBeUndefined();
+
+    const combined = new TerminalInputTracker();
+    const completed = combined.consume('x\x1b[Hrm -rf /tmp/\r');
+    expect(completed).toEqual(['rm -rf /tmp/x']);
+    expect(completed.map((line) => findHighRiskCommand(line)).find(Boolean)).toContain('rm');
+
+    const emoji = new TerminalInputTracker();
+    emoji.consume('😀x');
+    emoji.consume('\x1b[H\x1b[C');
+    emoji.consume('!');
+    expect(emoji.value).toBe('😀!x');
+    emoji.reset();
+    emoji.consume('😀x\x1b[H\x1b[3~');
+    expect(emoji.value).toBe('x');
   });
 
   it('distinguishes Enter from a multiline paste', () => {

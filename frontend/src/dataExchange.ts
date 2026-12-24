@@ -29,6 +29,7 @@ function isHistoryEntry(value: unknown): value is HistoryEntry {
     && typeof entry.command === 'string'
     && typeof entry.time === 'number'
     && Number.isFinite(entry.time)
+    && !Number.isNaN(new Date(entry.time).getTime())
     && typeof entry.sessionName === 'string';
 }
 

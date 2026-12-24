@@ -2,7 +2,6 @@
 """Pin this repository's Lucas.app, replacing an old LucasTerm shortcut."""
 
 import argparse
-import datetime
 import os
 from pathlib import Path
 import plistlib
@@ -12,6 +11,16 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 OLD_BUNDLE = "com.lucasterm.desktop"
 NEW_BUNDLE = "com.lucas.terminal"
+
+
+def backup_dock_preferences(raw: bytes, directory: Path = Path("/private/tmp")) -> Path:
+    # Exclusive random creation avoids predictable-name symlink overwrites and
+    # keeps the backup private from the moment it is created.
+    with tempfile.NamedTemporaryFile(
+        dir=directory, prefix="com.apple.dock-before-lucas-", suffix=".plist", delete=False
+    ) as backup:
+        backup.write(raw)
+        return Path(backup.name)
 
 
 def dock_preferences() -> tuple[bytes, dict]:
@@ -79,10 +88,7 @@ def main() -> None:
         print(f"Ready to pin {args.app.resolve()} and remove any old LucasTerm shortcut")
         return
 
-    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    backup = Path("/private/tmp") / f"com.apple.dock-before-lucas-{stamp}.plist"
-    backup.write_bytes(raw)
-    os.chmod(backup, 0o600)
+    backup = backup_dock_preferences(raw)
     args.app.resolve().touch()
     subprocess.run([
         "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",

@@ -8,7 +8,7 @@ import { uid } from '../utils';
 import { addHistory } from '../commandHistory';
 import { ProfileDialog } from './ProfileDialog';
 import { SettingsDialog } from './SettingsDialog';
-import { CommandDialog } from './CommandDialog';
+import { CommandDialog, type CommandSendResult } from './CommandDialog';
 import { CommandPalette, GroupDialog, ImportDialog, PromptDialog } from './MiscDialogs';
 import { ConfirmDialog, Modal } from './UI';
 import { PanelMenu } from './PanelMenu';
@@ -64,6 +64,21 @@ export interface AppDialogsProps {
   osDetectionCancel: { current: boolean };
 }
 
+export async function sendCommandIndividually(
+  command: string,
+  ids: string[],
+  guard: { enabled: boolean; rules: string },
+  write: (id: string, data: string) => Promise<void>,
+): Promise<CommandSendResult> {
+  const settled = await Promise.allSettled(ids.map((id) => sendBatchCommand(command, [id], guard, write)));
+  const result: CommandSendResult = { succeeded: [], failed: [] };
+  settled.forEach((item, index) => {
+    if (item.status === 'fulfilled') result.succeeded.push(ids[index]);
+    else result.failed.push({ id: ids[index], error: errorText(item.reason) });
+  });
+  return result;
+}
+
 /** Aggregates every app-level modal so App.tsx only keeps layout wiring. */
 export function AppDialogs({
   activeSession, snapshot, preferences, setPreferences, savedCommands, setSavedCommands, transfers,
@@ -100,7 +115,7 @@ export function AppDialogs({
             : { id: uid(), name, parentId: groupEditor.parentId, order });
           await loadState();
           notify(groupEditor.group ? '分组已重命名' : '分组已创建', 'success');
-        } catch (reason) { notify(`保存分组失败：${errorText(reason)}`, 'error'); }
+        } catch (reason) { notify(`保存分组失败：${errorText(reason)}`, 'error'); throw reason; }
       }}
     />}
     {deleteRequest && <ConfirmDialog
@@ -119,9 +134,12 @@ export function AppDialogs({
       onSavedChange={setSavedCommands}
       onClose={() => setShowCommand(false)}
       onSend={async (command, ids) => {
-        await sendBatchCommand(command, ids, { enabled: preferences.commandGuard, rules: preferences.commandRules }, backend.write);
-        addHistory(command, activeSession?.name || '批量发送');
-        notify(`命令已发送到 ${ids.length} 个会话`, 'success');
+        const result = await sendCommandIndividually(command, ids, { enabled: preferences.commandGuard, rules: preferences.commandRules }, backend.write);
+        if (result.succeeded.length) {
+          addHistory(command, activeSession?.name || '批量发送');
+          notify(`命令已发送到 ${result.succeeded.length} 个会话${result.failed.length ? `，${result.failed.length} 个失败` : ''}`, result.failed.length ? 'info' : 'success');
+        }
+        return result;
       }}
     />}
     {showPalette && <CommandPalette

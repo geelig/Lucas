@@ -1,6 +1,7 @@
 package session
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -414,13 +415,20 @@ func newHostKeyCallback(name string, confirmation ...func(string, string) (bool,
 			return fmt.Errorf("%w: %s", ErrHostKeyUnknown, remote.String())
 		}
 		if changed {
-			return replaceKnownHost(name, remote, key)
+			return replaceKnownHost(name, hostname, remote, key, keyError.Want)
 		}
-		return appendKnownHost(name, remote, key)
+		return appendKnownHost(name, hostname, remote, key)
 	}, nil
 }
 
-func appendKnownHost(name string, remote net.Addr, key ssh.PublicKey) error {
+func normalizedKnownHostName(hostname string, remote net.Addr) string {
+	if hostname == "" {
+		hostname = remote.String()
+	}
+	return knownhosts.Normalize(hostname)
+}
+
+func appendKnownHost(name, hostname string, remote net.Addr, key ssh.PublicKey) error {
 	if err := os.MkdirAll(filepath.Dir(name), 0o700); err != nil {
 		return err
 	}
@@ -432,39 +440,64 @@ func appendKnownHost(name string, remote net.Addr, key ssh.PublicKey) error {
 		_ = file.Close()
 		return err
 	}
-	line := knownhosts.Line([]string{knownhosts.Normalize(remote.String())}, key)
+	line := knownhosts.Line([]string{normalizedKnownHostName(hostname, remote)}, key)
 	_, writeErr := io.WriteString(file, line+"\n")
 	closeErr := file.Close()
 	return errors.Join(writeErr, closeErr)
 }
 
-func replaceKnownHost(name string, remote net.Addr, key ssh.PublicKey) error {
+func replaceKnownHost(name, hostname string, remote net.Addr, key ssh.PublicKey, wanted []knownhosts.KnownKey) error {
 	data, err := os.ReadFile(name)
 	if err != nil {
 		return err
 	}
-	normalized := knownhosts.Normalize(remote.String())
-	hashed := knownhosts.HashHostname(normalized)
-	lines := make([]string, 0, strings.Count(string(data), "\n")+2)
-	for _, line := range strings.Split(string(data), "\n") {
-		if line == "" {
+	normalized := normalizedKnownHostName(hostname, remote)
+	matched := make(map[int]knownhosts.KnownKey, len(wanted))
+	for _, known := range wanted {
+		if known.Filename != name || known.Line < 1 {
+			return fmt.Errorf("cannot safely replace host key from %s:%d", known.Filename, known.Line)
+		}
+		matched[known.Line] = known
+	}
+	rawLines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	lines := make([]string, 0, len(rawLines)+1)
+	for index, line := range rawLines {
+		known, matchedLine := matched[index+1]
+		if !matchedLine {
+			lines = append(lines, line)
 			continue
 		}
+		if err := validateKnownHostLine(name, line, hostname, remote, known); err != nil {
+			return err
+		}
 		fields := strings.Fields(line)
-		if len(fields) > 0 && !strings.HasPrefix(fields[0], "#") && !strings.HasPrefix(fields[0], "@") {
-			hosts := strings.Split(fields[0], ",")
-			kept := make([]string, 0, len(hosts))
-			for _, host := range hosts {
-				if host != normalized && host != hashed {
-					kept = append(kept, host)
-				}
+		if len(fields) < 3 || strings.HasPrefix(fields[0], "@") {
+			return fmt.Errorf("cannot safely replace host key at %s:%d", name, index+1)
+		}
+		hosts := strings.Split(fields[0], ",")
+		kept := make([]string, 0, len(hosts))
+		found := false
+		for _, host := range hosts {
+			if strings.ContainsAny(host, "*?!") {
+				return fmt.Errorf("cannot safely replace wildcard host key at %s:%d", name, index+1)
 			}
-			if len(kept) == 0 {
+			if host == normalized || (len(hosts) == 1 && strings.HasPrefix(host, "|1|")) {
+				found = true
 				continue
 			}
-			fields[0] = strings.Join(kept, ",")
-			line = strings.Join(fields, " ")
+			if strings.HasPrefix(host, "|") {
+				return fmt.Errorf("cannot safely replace multi-host hashed key at %s:%d", name, index+1)
+			}
+			kept = append(kept, host)
 		}
+		if !found {
+			return fmt.Errorf("known_hosts entry moved before replacement at %s:%d", name, index+1)
+		}
+		if len(kept) == 0 {
+			continue
+		}
+		fields[0] = strings.Join(kept, ",")
+		line = strings.Join(fields, " ")
 		lines = append(lines, line)
 	}
 	lines = append(lines, knownhosts.Line([]string{normalized}, key))
@@ -492,10 +525,41 @@ func replaceKnownHost(name string, remote net.Addr, key ssh.PublicKey) error {
 	if err := temporary.Close(); err != nil {
 		return err
 	}
+	current, err := os.ReadFile(name)
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(current, data) {
+		return fmt.Errorf("known_hosts changed during host key replacement")
+	}
 	if err := os.Rename(temporaryName, name); err != nil {
 		return err
 	}
-	return checkKnownHost(name, remote.String(), remote, key)
+	return checkKnownHost(name, hostname, remote, key)
+}
+
+func validateKnownHostLine(name, line, hostname string, remote net.Addr, expected knownhosts.KnownKey) error {
+	temporary, err := os.CreateTemp(filepath.Dir(name), ".known-host-check-*")
+	if err != nil {
+		return err
+	}
+	temporaryName := temporary.Name()
+	defer os.Remove(temporaryName)
+	if _, err := io.WriteString(temporary, line+"\n"); err != nil {
+		_ = temporary.Close()
+		return err
+	}
+	if err := temporary.Close(); err != nil {
+		return err
+	}
+	callback, err := knownhosts.New(temporaryName)
+	if err != nil {
+		return fmt.Errorf("known_hosts entry changed at %s:%d: %w", name, expected.Line, err)
+	}
+	if err := callback(hostname, remote, expected.Key); err != nil {
+		return fmt.Errorf("known_hosts entry changed at %s:%d: %w", name, expected.Line, err)
+	}
+	return nil
 }
 
 func checkKnownHost(path, hostname string, remote net.Addr, key ssh.PublicKey) error {

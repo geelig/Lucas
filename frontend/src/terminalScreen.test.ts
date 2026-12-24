@@ -52,6 +52,14 @@ describe('AlternateScreenTracker', () => {
     const segments = tracker.split(bytes('\x1b]0;title ?1049h\x07plain'));
     expect(tracker.isActive).toBe(false);
     expect(segments.every((segment) => !segment.direct)).toBe(true);
+    const largeCsi = new Uint8Array(1_000_003);
+    largeCsi[0] = 27; largeCsi[1] = 91; largeCsi.fill(49, 2, -1); largeCsi[largeCsi.length - 1] = 109;
+    expect(() => tracker.split(largeCsi)).not.toThrow();
+    const largeMode = new Uint8Array(1_000_000);
+    largeMode[0] = 27; largeMode[1] = 91; largeMode.fill(48, 2, -7);
+    largeMode.set(bytes(';?1049h'), largeMode.length - 7);
+    expect(() => tracker.split(largeMode)).not.toThrow();
+    expect(tracker.isActive).toBe(true);
   });
 
   it('waits for a split OSC terminator instead of misreading its body', () => {

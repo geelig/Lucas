@@ -1,11 +1,19 @@
 import { useEffect, type Dispatch, type SetStateAction } from 'react';
-import { onCwd, onPrompt, onSessionState, onTransfer } from '../backend';
+import { onCwd, onPrompt, onSessionState, onTransfer, type TransferUpdate } from '../backend';
 import type { PromptRequest, Session, Snapshot, Transfer } from '../types';
 
 interface BackendEventsOptions {
   setSnapshot: Dispatch<SetStateAction<Snapshot>>;
   setTransfers: Dispatch<SetStateAction<Transfer[]>>;
   setPromptQueue: Dispatch<SetStateAction<PromptRequest[]>>;
+}
+
+export function mergeTransfer(previous: Transfer | undefined, incoming: TransferUpdate): Transfer {
+  return {
+    sessionId: '', name: '', transferred: 0, total: 0, error: '',
+    ...previous,
+    ...incoming,
+  };
 }
 
 /**
@@ -32,7 +40,7 @@ export function useBackendEvents({ setSnapshot, setTransfers, setPromptQueue }: 
     if (!incoming.id) return;
     setTransfers((current) => {
       const previous = current.find((item) => item.id === incoming.id);
-      return [...current.filter((item) => item.id !== incoming.id), { ...previous, ...incoming }].slice(-40);
+      return [...current.filter((item) => item.id !== incoming.id), mergeTransfer(previous, incoming)].slice(-40);
     });
   }), []);
 

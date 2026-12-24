@@ -304,12 +304,31 @@ func (f *ftpFileSystem) Upload(ctx context.Context, source, destination, transfe
 		return err
 	}
 	defer f.finish(op)
+	tempName, err := remoteTransferTempPath(destination)
+	if err != nil {
+		return err
+	}
+	committed := false
+	defer func() {
+		if !committed {
+			_ = op.client.Delete(tempName)
+		}
+	}()
 	if progress != nil {
 		progress(0, stat.Size())
 	}
 	reader := &ftpProgressReader{ctx: op.ctx, reader: file, total: stat.Size(), progress: progress}
-	err = op.client.Stor(destination, reader)
-	return ftpOperationError(op, err)
+	if err = op.client.Stor(tempName, reader); err != nil {
+		return ftpOperationError(op, err)
+	}
+	if err = op.ctx.Err(); err != nil {
+		return err
+	}
+	if err = op.client.Rename(tempName, destination); err != nil {
+		return ftpOperationError(op, fmt.Errorf("atomic FTP replace %q: %w", destination, err))
+	}
+	committed = true
+	return nil
 }
 
 func (f *ftpFileSystem) Download(ctx context.Context, source, destination, transferID string, progress func(int64, int64)) error {
@@ -318,6 +337,10 @@ func (f *ftpFileSystem) Download(ctx context.Context, source, destination, trans
 		return err
 	}
 	defer f.finish(op)
+	mode, err := replacementFileMode(destination)
+	if err != nil {
+		return ftpOperationError(op, err)
+	}
 	total, sizeErr := op.client.FileSize(source)
 	if sizeErr != nil {
 		if err := op.ctx.Err(); err != nil {
@@ -329,7 +352,12 @@ func (f *ftpFileSystem) Download(ctx context.Context, source, destination, trans
 	if err != nil {
 		return ftpOperationError(op, err)
 	}
-	defer response.Close()
+	responseClosed := false
+	defer func() {
+		if !responseClosed {
+			_ = response.Close()
+		}
+	}()
 
 	temp, err := os.CreateTemp(filepath.Dir(destination), ".lucas-download-*")
 	if err != nil {
@@ -337,8 +365,11 @@ func (f *ftpFileSystem) Download(ctx context.Context, source, destination, trans
 	}
 	tempName := temp.Name()
 	committed := false
+	tempClosed := false
 	defer func() {
-		_ = temp.Close()
+		if !tempClosed {
+			_ = temp.Close()
+		}
 		if !committed {
 			_ = os.Remove(tempName)
 		}
@@ -347,14 +378,14 @@ func (f *ftpFileSystem) Download(ctx context.Context, source, destination, trans
 		progress(0, total)
 	}
 	writer := &ftpProgressWriter{ctx: op.ctx, writer: temp, total: total, progress: progress}
-	if _, err = io.Copy(writer, response); err != nil {
+	_, copyErr := io.Copy(writer, response)
+	chmodErr := temp.Chmod(mode)
+	responseCloseErr := response.Close()
+	responseClosed = true
+	tempCloseErr := temp.Close()
+	tempClosed = true
+	if err = errors.Join(copyErr, chmodErr, responseCloseErr, tempCloseErr); err != nil {
 		return ftpOperationError(op, err)
-	}
-	if err = response.Close(); err != nil {
-		return ftpOperationError(op, err)
-	}
-	if err = temp.Close(); err != nil {
-		return err
 	}
 	if err = op.ctx.Err(); err != nil {
 		return err

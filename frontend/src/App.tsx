@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, History, Rows3 } from 'lucide-react';
 import { backend } from './backend';
 import type { Preferences, Profile, PromptRequest, SavedCommand, Snapshot, Transfer } from './types';
@@ -27,6 +27,8 @@ import { addHistory } from './commandHistory';
 import { addLocalDataToExport } from './dataExchange';
 import { LucasLogo } from './components/LucasLogo';
 import { writeStored } from './storage';
+import { createLatestLoadState, runLatestLoad, startResourceSampler } from './appRuntime';
+import { mergeSiblingGroupOrder } from './groupOrder';
 import { WindowFullscreen, WindowIsFullscreen, WindowUnfullscreen } from '../wailsjs/runtime/runtime';
 
 const emptySnapshot: Snapshot = { profiles: [], groups: [], sessions: [] };
@@ -55,6 +57,7 @@ export default function App() {
   const [resizing, setResizing] = useState(false);
   const [promptQueue, setPromptQueue] = useState<PromptRequest[]>([]);
   const [, setLoading] = useState(true);
+  const loadStateControl = useRef(createLatestLoadState());
   const revealModule = useCallback((module: PanelModule, side: PanelSide) => {
     if (side === 'left') setLeftPanel(module); else setRightPanel(module);
   }, []);
@@ -66,20 +69,22 @@ export default function App() {
     window.setTimeout(() => setToasts((items) => items.filter((item) => item.id !== id)), 4200);
   }, []);
 
-  const loadState = useCallback(async (announce = false) => {
-    setRefreshing(true);
-    try {
-      const next = sortedSnapshot(await backend.listState());
-      setSnapshot(next);
-      if (announce) notify('连接库已刷新', 'success');
-    } catch (reason) {
-      notify(`无法读取配置：${errorText(reason)}`, 'error');
-      if (announce) throw reason;
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [notify]);
+  const loadState = useCallback((announce = false) => runLatestLoad(
+    loadStateControl.current,
+    async () => sortedSnapshot(await backend.listState()),
+    {
+      onPending: (pending) => setRefreshing(pending > 0),
+      onValue: (next) => {
+        setSnapshot(next);
+        if (announce) notify('连接库已刷新', 'success');
+      },
+      onError: (reason) => {
+        notify(`无法读取配置：${errorText(reason)}`, 'error');
+        if (announce) throw reason;
+      },
+      onSettled: () => setLoading(false),
+    },
+  ), [notify]);
 
   const {
     tabs, setTabs, activeTabId, setActiveTabId, activeSession, activeProfile,
@@ -130,13 +135,11 @@ export default function App() {
   useEffect(() => {
     setResourceMetrics(undefined);
     if (!preferences.resourceMetrics || !activeSession || activeSession.state !== 'connected') return;
-    let stopped = false;
-    const sample = () => {
-      void backend.getSessionMetrics(activeSession.id).then((value) => { if (!stopped) setResourceMetrics(value); }).catch(() => undefined);
-    };
-    sample();
-    const timer = window.setInterval(sample, preferences.metricsInterval * 1000);
-    return () => { stopped = true; window.clearInterval(timer); };
+    return startResourceSampler({
+      intervalMs: preferences.metricsInterval * 1000,
+      sample: () => backend.getSessionMetrics(activeSession.id),
+      onValue: setResourceMetrics,
+    });
   }, [activeSession?.id, activeSession?.state, preferences.resourceMetrics, preferences.metricsInterval, metricsReload]);
   const saveProfile = useCallback(async (profile: Profile) => {
     await backend.saveProfile(profile);
@@ -210,7 +213,7 @@ export default function App() {
     if (targetIndex < 0) return;
     ordered.splice(targetIndex, 0, source);
     try {
-      await backend.setGroupOrder(ordered.map((item) => item.id));
+      await backend.setGroupOrder(mergeSiblingGroupOrder(snapshot.groups, source.parentId || '', ordered.map((item) => item.id)));
       await loadState();
     } catch (reason) { notify(`分组排序失败：${errorText(reason)}`, 'error'); }
   };

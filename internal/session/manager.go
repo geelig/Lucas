@@ -57,6 +57,10 @@ type managedSession struct {
 	outputSequence uint64
 }
 
+var openRecordingFile = func(name string) (*os.File, error) {
+	return os.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+}
+
 type managedTransfer struct {
 	sessionID string
 	cancel    context.CancelFunc
@@ -376,7 +380,8 @@ func (m *Manager) active(sessionID string) (*managedSession, error) {
 	return entry, nil
 }
 
-// Close is idempotent and waits for output, waiters and recording files to end.
+// Close requests session shutdown without waiting. It is safe to call from
+// Hooks; external owners that need completion must use CloseAndWait.
 func (m *Manager) Close(sessionID string) error {
 	m.mu.Lock()
 	entry := m.sessions[sessionID]
@@ -384,15 +389,29 @@ func (m *Manager) Close(sessionID string) error {
 		m.mu.Unlock()
 		return nil
 	}
-	if entry.info.State != StateClosing && entry.info.State != StateClosed {
+	var callback func(string, string, string)
+	if entry.info.State != StateClosing && entry.info.State != StateClosed && entry.info.State != StateError {
 		entry.info.State = StateClosing
-		if entry.hooks.State != nil {
-			entry.hooks.State(sessionID, StateClosing, "")
-		}
+		callback = entry.hooks.State
 	}
 	m.mu.Unlock()
-	err := entry.conn.Close()
-	<-entry.done
+	if callback != nil {
+		callback(sessionID, StateClosing, "")
+	}
+	return entry.conn.Close()
+}
+
+// CloseAndWait waits for the read loop, ordered hooks and final State callback.
+// Hooks must use Close instead, since waiting on their own read loop would
+// deadlock.
+func (m *Manager) CloseAndWait(sessionID string) error {
+	m.mu.RLock()
+	entry := m.sessions[sessionID]
+	m.mu.RUnlock()
+	err := m.Close(sessionID)
+	if entry != nil {
+		<-entry.done
+	}
 	return err
 }
 
@@ -405,6 +424,12 @@ func (m *Manager) Forget(sessionID string) {
 	m.mu.Lock()
 	entry := m.sessions[sessionID]
 	if entry == nil || (entry.info.State != StateClosed && entry.info.State != StateError) {
+		m.mu.Unlock()
+		return
+	}
+	select {
+	case <-entry.done:
+	default:
 		m.mu.Unlock()
 		return
 	}
@@ -462,7 +487,7 @@ func (m *Manager) SetRecording(sessionID, name string) error {
 	if err != nil {
 		return err
 	}
-	file, err := os.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	file, err := openRecordingFile(name)
 	if err != nil {
 		return err
 	}
@@ -471,6 +496,11 @@ func (m *Manager) SetRecording(sessionID, name string) error {
 		return err
 	}
 	m.mu.Lock()
+	if entry.info.State == StateClosing || entry.info.State == StateClosed || entry.info.State == StateError {
+		m.mu.Unlock()
+		_ = file.Close()
+		return errors.New("session is not active")
+	}
 	old := entry.recorder
 	entry.recorder = file
 	entry.info.Recording = true

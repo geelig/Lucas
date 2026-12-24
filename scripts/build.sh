@@ -3,14 +3,20 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 
-go test ./...
 cd frontend
 npm test
 npm run build
 cd "$ROOT"
+# main.go embeds frontend/dist, so a clean checkout must build the frontend
+# before running Go tests.
+go test ./...
+node scripts/css-cascade-cases.mjs
+python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 scripts/generate_icon.py
 python3 scripts/collect_notices.py
-"$HOME/go/bin/wails" build -platform darwin/arm64
+WAILS_BIN=$(go env GOBIN)
+if [ -z "$WAILS_BIN" ]; then WAILS_BIN="$(go env GOPATH)/bin"; fi
+"$WAILS_BIN/wails" build -s -platform darwin/arm64
 
 APP="$ROOT/build/bin/Lucas.app"
 # Use a Lucas-specific icon resource name so macOS cannot reuse the legacy

@@ -47,6 +47,7 @@ interface QueuedChunk { bytes: Uint8Array; flags: FlowFlags }
 
 export class TerminalOutputFlow {
   private queue: QueuedChunk[] = [];
+  private head = 0;
   private queuedBytes = 0;
   private skipped = 0;
   private timer: number | undefined;
@@ -77,13 +78,25 @@ export class TerminalOutputFlow {
 
   get pendingBytes(): number { return this.queuedBytes; }
   get skippedBytes(): number { return this.skipped; }
+  private get hasQueued(): boolean { return this.head < this.queue.length; }
+
+  private pop() {
+    this.head += 1;
+    if (this.head === this.queue.length) { this.queue = []; this.head = 0; }
+    // Amortize compaction and retain O(1) pops without keeping a large,
+    // permanently sparse prefix of already-written chunks alive.
+    else if (this.head >= 1024 && this.head * 2 >= this.queue.length) {
+      this.queue = this.queue.slice(this.head);
+      this.head = 0;
+    }
+  }
 
   push(bytes: Uint8Array, flags: FlowFlags = {}) {
     if (this.disposed || !bytes.length) return;
     // Interactive traffic (echo, prompts, vim) keeps the zero-latency path;
     // packets arriving back-to-back within one frame are a flood and queue up.
     const now = this.now();
-    if (!this.queue.length && this.timer === undefined && now - this.lastWriteAt >= this.interval) {
+    if (!this.hasQueued && this.timer === undefined && now - this.lastWriteAt >= this.interval) {
       this.lastWriteAt = now;
       this.options.write(bytes, flags);
       return;
@@ -97,11 +110,11 @@ export class TerminalOutputFlow {
   private trim() {
     if (this.queuedBytes <= this.highWater) return;
     this.needResync = true;
-    while (this.queue.length && this.queuedBytes > this.keep) {
-      const head = this.queue[0];
+    while (this.hasQueued && this.queuedBytes > this.keep) {
+      const head = this.queue[this.head];
       const excess = this.queuedBytes - this.keep;
       if (head.bytes.length <= excess) {
-        this.queue.shift();
+        this.pop();
         this.queuedBytes -= head.bytes.length;
         this.skipped += head.bytes.length;
       } else {
@@ -122,10 +135,10 @@ export class TerminalOutputFlow {
     this.lastWriteAt = this.now();
     if (this.needResync) { this.needResync = false; this.options.write(RESYNC, {}); }
     let budget = this.budget;
-    while (budget > 0 && this.queue.length) {
-      const head = this.queue[0];
+    while (budget > 0 && this.hasQueued) {
+      const head = this.queue[this.head];
       if (head.bytes.length <= budget) {
-        this.queue.shift();
+        this.pop();
         this.queuedBytes -= head.bytes.length;
         budget -= head.bytes.length;
         this.options.write(head.bytes, head.flags);
@@ -136,12 +149,12 @@ export class TerminalOutputFlow {
         budget = 0;
       }
     }
-    if (!this.queue.length && this.skipped > 0) {
+    if (!this.hasQueued && this.skipped > 0) {
       const skipped = this.skipped;
       this.skipped = 0;
       this.options.write(this.notice(skipped), {});
     }
-    if (this.queue.length) this.ensureScheduled();
+    if (this.hasQueued) this.ensureScheduled();
   }
 
   dispose() {
@@ -149,6 +162,7 @@ export class TerminalOutputFlow {
     if (this.timer !== undefined) this.cancel(this.timer);
     this.timer = undefined;
     this.queue = [];
+    this.head = 0;
     this.queuedBytes = 0;
     this.skipped = 0;
   }
@@ -158,6 +172,7 @@ export class TerminalOutputFlow {
     if (this.disposed) return;
     const discarded = this.queuedBytes + this.skipped;
     this.queue = [];
+    this.head = 0;
     this.queuedBytes = 0;
     this.skipped = 0;
     this.needResync = false;

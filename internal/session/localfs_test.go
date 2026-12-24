@@ -154,3 +154,103 @@ func TestTransferTrackerCancelClosesFiles(t *testing.T) {
 		t.Fatalf("cancel error = %v", err)
 	}
 }
+
+func TestTransferTrackerBeginChecksCanceledParent(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	var tracker transferTracker
+	if _, err := tracker.begin(ctx, "canceled"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("begin error = %v, want context.Canceled", err)
+	}
+	if len(tracker.transfers) != 0 {
+		t.Fatal("pre-canceled transfer was registered")
+	}
+}
+
+func TestLocalFSCanceledTransfersPreserveDestination(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		cancelMid bool
+		transfer  func(*localFileSystem, context.Context, string, string, func(int64, int64)) error
+	}{
+		{name: "pre-canceled upload", transfer: func(fs *localFileSystem, ctx context.Context, source, destination string, progress func(int64, int64)) error {
+			return fs.Upload(ctx, source, destination, "upload", progress)
+		}},
+		{name: "pre-canceled download", transfer: func(fs *localFileSystem, ctx context.Context, source, destination string, progress func(int64, int64)) error {
+			return fs.Download(ctx, source, destination, "download", progress)
+		}},
+		{name: "cancel during copy", cancelMid: true, transfer: func(fs *localFileSystem, ctx context.Context, source, destination string, progress func(int64, int64)) error {
+			return fs.Upload(ctx, source, destination, "upload", progress)
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			directory := t.TempDir()
+			source := filepath.Join(directory, "source.txt")
+			destination := filepath.Join(directory, "destination.txt")
+			if err := os.WriteFile(source, []byte("replacement"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(destination, []byte("original"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithCancel(context.Background())
+			if !test.cancelMid {
+				cancel()
+			}
+			var progress func(int64, int64)
+			if test.cancelMid {
+				progress = func(done, _ int64) {
+					if done > 0 {
+						cancel()
+					}
+				}
+			}
+			err := test.transfer(&localFileSystem{}, ctx, source, destination, progress)
+			cancel()
+			if !errors.Is(err, context.Canceled) {
+				t.Fatalf("transfer error = %v, want context.Canceled", err)
+			}
+			data, err := os.ReadFile(destination)
+			if err != nil || string(data) != "original" {
+				t.Fatalf("destination = %q, err = %v", data, err)
+			}
+			assertNoTemporaryFiles(t, directory, ".lucas-transfer-*")
+		})
+	}
+}
+
+func TestLocalFSAtomicReplacementPreservesPermissions(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX permission bits")
+	}
+	directory := t.TempDir()
+	source := filepath.Join(directory, "source.sh")
+	destination := filepath.Join(directory, "destination.sh")
+	if err := os.WriteFile(source, []byte("new"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(destination, []byte("old"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := (&localFileSystem{}).Upload(context.Background(), source, destination, "upload", nil); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(destination)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o755 {
+		t.Fatalf("destination mode = %v, want 755", info.Mode().Perm())
+	}
+}
+
+func assertNoTemporaryFiles(t *testing.T, directory, pattern string) {
+	t.Helper()
+	matches, err := filepath.Glob(filepath.Join(directory, pattern))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(matches) != 0 {
+		t.Fatalf("temporary files remain: %v", matches)
+	}
+}

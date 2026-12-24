@@ -200,7 +200,7 @@ func TestManagerMetricsForwardingAndActiveValidation(t *testing.T) {
 	if conn.pid != 123 || conn.signal != "TERM" {
 		t.Fatalf("termination = %d, %q", conn.pid, conn.signal)
 	}
-	if err := m.Close(info.ID); err != nil {
+	if err := m.CloseAndWait(info.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := m.Metrics(context.Background(), info.ID); err == nil {
@@ -225,7 +225,7 @@ func TestManagerMetricsUnsupported(t *testing.T) {
 	if err := m.TerminateProcess(context.Background(), info.ID, 123, "TERM"); err == nil {
 		t.Fatal("unsupported termination must fail")
 	}
-	_ = m.Close(info.ID)
+	_ = m.CloseAndWait(info.ID)
 }
 
 func TestParseHostIPsClassification(t *testing.T) {

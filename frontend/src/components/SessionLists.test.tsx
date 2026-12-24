@@ -20,7 +20,7 @@ describe('all session list surfaces', () => {
     const resources = renderToStaticMarkup(<ResourcePanel sessions={[session]} onFocus={() => undefined} onCloseSession={() => undefined} />);
     expect(resources).toContain(clean);
     expect(resources).toContain('title="备份服务器-192.168.30.35-renew"');
-    const commands = renderToStaticMarkup(<CommandDialog sessions={[session]} activeSessionId="s1" saved={[]} onSavedChange={() => undefined} onSend={async () => undefined} onClose={() => undefined} />);
+    const commands = renderToStaticMarkup(<CommandDialog sessions={[session]} activeSessionId="s1" saved={[]} onSavedChange={() => undefined} onSend={async () => ({ succeeded: ['s1'], failed: [] })} onClose={() => undefined} />);
     expect(commands).toContain(clean);
     expect(commands).toContain('title="备份服务器-192.168.30.35-renew"');
   });

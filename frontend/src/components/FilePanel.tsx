@@ -9,7 +9,8 @@ import { FinderFolder } from './FinderFolder';
 import { HorizontalScrollbar } from './HorizontalScrollbar';
 import { shouldFollowDirectory } from '../fileFollow';
 
-type Operation = { type: 'mkdir' | 'rename' | 'upload' | 'download'; entry?: FileEntry; base?: string };
+type OperationType = 'mkdir' | 'rename' | 'upload' | 'download';
+type Operation = { type: OperationType; entry?: FileEntry; base?: string };
 type SortKey = 'name' | 'size' | 'modified';
 type Menu = { x: number; y: number; entry?: FileEntry };
 
@@ -31,6 +32,14 @@ export function formatFileTime(value?: string): string {
 
 export function formatFileSize(value: number): string {
   return value === 0 ? '0 Bytes' : formatBytes(value);
+}
+
+export function uploadDestination(localPath: string, directory: string, remotePath = ''): string {
+  return remotePath || joinPath(directory, localPath.split(/[\\/]/).pop() || 'upload');
+}
+
+export function initialOperationRemotePath(type: OperationType, entry: FileEntry | undefined, base: string | undefined): string {
+  return type === 'upload' ? '' : entry?.path || base || '';
 }
 
 export function fileTypeLabel(entry: FileEntry): string {
@@ -118,7 +127,7 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
   const openOperation = (type: Operation['type'], entry?: FileEntry, base?: string) => {
     setOperation({ type, entry, base }); setSelected(entry);
     setName(type === 'rename' ? entry?.name || '' : '');
-    setRemotePath(entry?.path || base || (type === 'upload' ? path : ''));
+    setRemotePath(initialOperationRemotePath(type, entry, base));
     setLocalPath(type === 'download' ? `~/Downloads/${entry?.name || 'download'}` : '');
   };
   const showMenu = (event: React.MouseEvent, entry?: FileEntry) => {
@@ -168,7 +177,7 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
     try {
       if (currentOperation.type === 'mkdir') await backend.mkdir(session.id, joinPath(currentOperation.base || path, name));
       if (currentOperation.type === 'rename' && currentOperation.entry) await backend.renameFile(session.id, currentOperation.entry.path, joinPath(path, name));
-      if (currentOperation.type === 'upload') await backend.upload(session.id, localPath, remotePath || joinPath(currentOperation.base || path, localPath.split('/').pop() || 'upload'));
+      if (currentOperation.type === 'upload') await backend.upload(session.id, localPath, uploadDestination(localPath, currentOperation.base || path, remotePath));
       if (currentOperation.type === 'download') await backend.download(session.id, remotePath, localPath);
       if (currentOperation.type === 'upload') notify('上传完成', 'success');
       else if (currentOperation.type === 'download') notify(`下载完成：${localPath}`, 'success');

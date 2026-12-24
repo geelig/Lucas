@@ -12,7 +12,7 @@ import { LineTimestamp } from '../terminalStream';
 import { createZmodemHandler } from '../zmodem';
 import { load, subscribe, terminalTheme } from '../appearance';
 import { ClipboardGetText, ClipboardSetText } from '../../wailsjs/runtime/runtime';
-import { findHighRiskCommand, isMultiLinePaste, unbracketTerminalPaste } from '../terminalInputGuard';
+import { findHighRiskCommand, isMultiLinePaste, TerminalInputTracker, unbracketTerminalPaste } from '../terminalInputGuard';
 import { addHistory } from '../commandHistory';
 import { SemanticTerminalStream } from '../terminalSemantic';
 import { canFitTerminal, refreshTerminalMetrics, TerminalPtySizeSync, terminalPtyColumns } from '../terminalMetrics';
@@ -53,29 +53,36 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   const [zmodemPath, setZmodemPath] = useState('');
   const [pendingPaste, setPendingPaste] = useState('');
   const [guardWarning, setGuardWarning] = useState('');
-  const inputBuffer = useRef('');
+  const inputTracker = useRef(new TerminalInputTracker());
 
   const handleTerminalInput = (data: string, pasteConfirmed = false) => {
     const input = unbracketTerminalPaste(data);
     const bracketedPaste = input !== data;
+    const rejectDangerous = (dangerous: string) => {
+      inputTracker.current.reset();
+      setGuardWarning(dangerous);
+      void backend.write(session.id, '\x03').catch(() => undefined);
+    };
     if (preferencesRef.current.commandGuard) {
       const end = input.search(/[\r\n]/);
-      const candidate = end >= 0 ? inputBuffer.current + input.slice(0, end) : input;
+      const candidate = end >= 0 ? inputTracker.current.value + input.slice(0, end) : input;
       const dangerous = findHighRiskCommand(input, preferencesRef.current.commandRules) || findHighRiskCommand(candidate, preferencesRef.current.commandRules);
-      if (dangerous) {
-        inputBuffer.current = '';
-        setGuardWarning(dangerous);
-        void backend.write(session.id, '\x03').catch(() => undefined);
-        return;
-      }
+      if (dangerous) { rejectDangerous(dangerous); return; }
     }
     if (!pasteConfirmed && preferencesRef.current.pasteWarning && isMultiLinePaste(input)) { setPendingPaste(data); return; }
-    if (bracketedPaste) inputBuffer.current += input;
-    else if (data === '\x03') { inputBuffer.current = ''; flowRef.current?.interrupt(); }
-    else if (data === '\b' || data === '\x7f') inputBuffer.current = inputBuffer.current.slice(0, -1);
+    if (bracketedPaste) inputTracker.current.paste(input);
+    else if (data === '\x03') { inputTracker.current.reset(); flowRef.current?.interrupt(); }
     else {
-      const lines = (inputBuffer.current + input).split(/\r\n|\r|\n/);
-      inputBuffer.current = lines.pop()!;
+      const lines = inputTracker.current.consume(input);
+      if (preferencesRef.current.commandGuard) {
+        // Editing controls and Enter can share one packet. Only the completed
+        // line reflects the shell's real cursor edits, so validate every line
+        // before sending any part of the packet or writing command history.
+        for (const line of lines) {
+          const dangerous = findHighRiskCommand(line, preferencesRef.current.commandRules);
+          if (dangerous) { rejectDangerous(dangerous); return; }
+        }
+      }
       for (const line of lines) if (line.trim()) addHistory(line, session.name);
     }
     void backend.write(session.id, data).catch(() => undefined);
@@ -178,7 +185,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
         const saved = await backend.saveBinaryFile(file.name, encodeBase64(file.data));
         if (saved) { setZmodemPath(saved); setZmodemNote(`下载完成：${file.name}`); }
       },
-      onOutput: (data) => term.write(timestamps.apply(data)),
+      onOutput: (data) => flow.push(data, { zmodem: true }),
       onProgress: (progress) => { if (progress.phase === 'receiving') setZmodemPath(''); setZmodemNote(`${progress.phase === 'saved' ? '已接收' : '正在接收'} ${progress.fileName}${progress.percent === undefined ? '' : ` · ${progress.percent}%`}`); },
       onError: (error) => setZmodemNote(`ZMODEM：${error.message}`),
     });

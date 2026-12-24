@@ -27,4 +27,13 @@ describe('command history panel data', () => {
     expect(listHistory()).toEqual([]);
     expect(window.dispatchEvent).toHaveBeenCalledTimes(2);
   });
+
+  it('drops timestamps outside the Date range', () => {
+    localStorage.setItem('lucas.history', JSON.stringify([
+      { id: 'valid', command: 'ls', time: 1000, sessionName: 'local' },
+      { id: 'invalid', command: 'pwd', time: 1e100, sessionName: 'local' },
+    ]));
+
+    expect(listHistory().map((entry) => entry.id)).toEqual(['valid']);
+  });
 });

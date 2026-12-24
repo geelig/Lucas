@@ -109,10 +109,10 @@ func TestManagerLifecycleAndRawRecording(t *testing.T) {
 	if err := m.Resize(info.ID, 120, 40); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.Close(info.ID); err != nil {
+	if err := m.CloseAndWait(info.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.Close(info.ID); err != nil {
+	if err := m.CloseAndWait(info.ID); err != nil {
 		t.Fatalf("close must be idempotent: %v", err)
 	}
 	got, err := os.ReadFile(recording)
@@ -149,7 +149,7 @@ func TestManagerRejectsUnknownOperations(t *testing.T) {
 	if _, err := m.Open(context.Background(), store.Profile{Protocol: "missing"}, ConnectOptions{}, Hooks{}); err == nil {
 		t.Fatal("expected missing factory error")
 	}
-	if err := m.Close("missing"); err != nil {
+	if err := m.CloseAndWait("missing"); err != nil {
 		t.Fatalf("closing a missing session must be harmless: %v", err)
 	}
 	if err := m.Write("missing", nil); !errors.Is(err, ErrSessionNotFound) {
@@ -171,7 +171,7 @@ func TestManagerCloseWhileOutputIsBlocked(t *testing.T) {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
-	go func() { done <- m.Close(info.ID) }()
+	go func() { done <- m.CloseAndWait(info.ID) }()
 	select {
 	case err := <-done:
 		if err != nil {

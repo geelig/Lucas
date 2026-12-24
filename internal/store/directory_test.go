@@ -113,6 +113,127 @@ func TestDefaultStoreDirectoryAtMigratesLegacy(t *testing.T) {
 	}
 }
 
+func TestDefaultStoreDirectoryAtLegacyMigrationFailureIsAtomicAndRetryable(t *testing.T) {
+	home := testStoreHome(t)
+	legacy := filepath.Join(home, "Library", "Application Support", "Lucas 2")
+	legacyStore, err := NewAt(legacy, filepath.Join(home, "missing.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile := Profile{ID: "server", Name: "Server", Protocol: "ssh", Host: "example.test", Password: "secret", Passphrase: "phrase"}
+	if err := legacyStore.SaveProfile(profile); err != nil {
+		t.Fatal(err)
+	}
+	// A non-directory recordings path fails after profiles and credentials have
+	// been copied, reproducing the old partially published migration.
+	recordingsBlocker := filepath.Join(legacy, "recordings")
+	if err := os.WriteFile(recordingsBlocker, []byte("preserve-source"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	base := canonicalStoreDirectory(home)
+	if _, err := New(); err == nil {
+		t.Fatal("expected legacy migration to fail")
+	}
+	if _, err := os.Stat(base); !os.IsNotExist(err) {
+		t.Fatalf("failed migration published destination: %v", err)
+	}
+	stages, err := filepath.Glob(filepath.Join(filepath.Dir(base), ".lucas-legacy-migrate-*"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stages) != 0 {
+		t.Fatalf("failed migration left staging directories: %v", stages)
+	}
+	if raw, err := os.ReadFile(recordingsBlocker); err != nil || string(raw) != "preserve-source" {
+		t.Fatalf("legacy source changed after failure: %q, %v", raw, err)
+	}
+
+	if err := os.Remove(recordingsBlocker); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(recordingsBlocker, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(recordingsBlocker, "sample.log"), []byte("sample"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := New()
+	if err != nil {
+		t.Fatalf("retry failed: %v", err)
+	}
+	if s.Directory() != base {
+		t.Fatalf("directory = %q, want %q", s.Directory(), base)
+	}
+	got, ok := s.Profile(profile.ID)
+	if !ok || got.Password != "secret" || got.Passphrase != "phrase" {
+		t.Fatal("retry did not restore encrypted credentials")
+	}
+	for _, name := range []string{profilesFileName, credentialsFileName, keyFileName} {
+		source, err := os.ReadFile(filepath.Join(legacy, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		destination, err := os.ReadFile(filepath.Join(base, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(source) != string(destination) {
+			t.Errorf("%s differs from legacy source", name)
+		}
+		info, err := os.Stat(filepath.Join(base, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Mode().Perm() != 0o600 {
+			t.Errorf("%s mode = %o, want 600", name, info.Mode().Perm())
+		}
+	}
+	for _, dir := range []string{base, filepath.Join(base, "recordings")} {
+		info, err := os.Stat(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Mode().Perm() != 0o700 {
+			t.Errorf("%s mode = %o, want 700", dir, info.Mode().Perm())
+		}
+	}
+	if raw, err := os.ReadFile(filepath.Join(base, "recordings", "sample.log")); err != nil || string(raw) != "sample" {
+		t.Fatalf("recording was not migrated: %q, %v", raw, err)
+	}
+}
+
+func TestDefaultStoreDirectoryAtLegacyMigrationPreservesNonEmptyDestination(t *testing.T) {
+	home := testStoreHome(t)
+	legacy := filepath.Join(home, "Library", "Application Support", "Lucas 2")
+	if err := os.MkdirAll(legacy, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(legacy, profilesFileName), []byte("legacy"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	base := canonicalStoreDirectory(home)
+	if err := os.MkdirAll(base, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	keep := filepath.Join(base, "keep.txt")
+	if err := os.WriteFile(keep, []byte("keep"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := defaultStoreDirectoryAt(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != base {
+		t.Fatalf("directory = %q, want %q", got, base)
+	}
+	if raw, err := os.ReadFile(keep); err != nil || string(raw) != "keep" {
+		t.Fatalf("existing destination changed: %q, %v", raw, err)
+	}
+	if _, err := os.Stat(filepath.Join(base, profilesFileName)); !os.IsNotExist(err) {
+		t.Fatalf("legacy data was merged into destination: %v", err)
+	}
+}
+
 func TestMigrateToRepeatedRemembersLatestDirectory(t *testing.T) {
 	home := testStoreHome(t)
 	s, err := New()

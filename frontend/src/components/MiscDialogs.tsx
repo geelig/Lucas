@@ -4,9 +4,16 @@ import type { Group, Profile, PromptRequest } from '../types';
 import { displayAddress, profileDisplayName } from '../utils';
 import { Modal } from './UI';
 
+export async function submitGroupName(name: string, onSave: (name: string) => Promise<void>, onClose: () => void): Promise<void> {
+  const trimmed = name.trim();
+  if (!trimmed) return;
+  await onSave(trimmed);
+  onClose();
+}
+
 export function GroupDialog({ group, parentId, onSave, onClose }: { group?: Group; parentId?: string; onSave: (name: string) => Promise<void>; onClose: () => void }) {
   const [name, setName] = useState(group?.name || '');
-  return <Modal title={group ? '重命名分组' : '新建分组'} subtitle={parentId ? '在当前分组内创建子分组。' : '将相关连接整理在一起。'} onClose={onClose} size="small" footer={<><button className="button secondary" onClick={onClose}>取消</button><button className="button primary" disabled={!name.trim()} onClick={() => void onSave(name.trim()).then(onClose)}>{group ? '保存名称' : '创建分组'}</button></>}><label className="field"><span>分组名称</span><input value={name} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && name.trim()) void onSave(name.trim()).then(onClose); }} placeholder="例如：生产环境" /></label></Modal>;
+  return <Modal title={group ? '重命名分组' : '新建分组'} subtitle={parentId ? '在当前分组内创建子分组。' : '将相关连接整理在一起。'} onClose={onClose} size="small" footer={<><button className="button secondary" onClick={onClose}>取消</button><button className="button primary" disabled={!name.trim()} onClick={() => void submitGroupName(name, onSave, onClose).catch(() => undefined)}>{group ? '保存名称' : '创建分组'}</button></>}><label className="field"><span>分组名称</span><input value={name} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && name.trim()) void submitGroupName(name, onSave, onClose).catch(() => undefined); }} placeholder="例如：生产环境" /></label></Modal>;
 }
 
 export function ImportDialog({ onImport, onClose }: { onImport: (data: string, format: string) => Promise<void>; onClose: () => void }) {
@@ -47,6 +54,9 @@ export function PromptDialog({ prompt, onAnswer }: { prompt: PromptRequest; onAn
 }
 
 interface PaletteProps { profiles: Profile[]; onOpen: (profile: Profile) => void; onNew: () => void; onSettings: () => void; onCommand: () => void; onTheme: () => void; onImport: () => void; onClose: () => void }
+export function visiblePaletteItems<T>(items: T[]): T[] { return items.slice(0, 9); }
+export function clampPaletteIndex(index: number, count: number): number { return Math.max(0, Math.min(index, count - 1)); }
+
 export function CommandPalette(props: PaletteProps) {
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
@@ -58,7 +68,10 @@ export function CommandPalette(props: PaletteProps) {
     { id: 'import', label: '导入连接', detail: 'Lucas JSON 或 SSH 配置', search: '', icon: Upload, run: props.onImport },
     ...props.profiles.map((profile) => ({ id: profile.id, label: profileDisplayName(profile), detail: displayAddress(profile), search: profile.name, icon: ArrowRight, run: () => props.onOpen(profile) })),
   ].filter((item) => `${item.label} ${item.detail} ${item.search}`.toLowerCase().includes(query.toLowerCase())), [props.profiles, query]);
+  const visibleActions = visiblePaletteItems(actions);
+  const selectedIndex = clampPaletteIndex(index, visibleActions.length);
   useEffect(() => setIndex(0), [query]);
-  const run = (position: number) => { const item = actions[position]; if (item) { props.onClose(); item.run(); } };
-  return <div className="palette-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) props.onClose(); }}><div className="command-palette"><div className="palette-input"><Search size={19} /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); setIndex(Math.min(actions.length - 1, index + 1)); } if (event.key === 'ArrowUp') { event.preventDefault(); setIndex(Math.max(0, index - 1)); } if (event.key === 'Enter') run(index); if (event.key === 'Escape') props.onClose(); }} placeholder="搜索连接或执行操作…" /><kbd>esc</kbd><button onClick={props.onClose} aria-label="关闭快捷操作"><X size={16} /></button></div><div className="palette-results">{actions.slice(0, 9).map((item, position) => { const Icon = item.icon; return <button key={item.id} className={position === index ? 'selected' : ''} onMouseEnter={() => setIndex(position)} onClick={() => run(position)}><span><Icon size={17} /></span><div><strong>{item.label}</strong><small>{item.detail}</small></div>{position === index && <kbd>↵</kbd>}</button>; })}{!actions.length && <div className="palette-empty">没有匹配的连接或操作。</div>}</div><footer><span><kbd>↑</kbd><kbd>↓</kbd> 导航</span><span><kbd>↵</kbd> 选择</span><span className="palette-brand">Lucas 快捷操作</span></footer></div></div>;
+  useEffect(() => setIndex((current) => clampPaletteIndex(current, visibleActions.length)), [visibleActions.length]);
+  const run = (position: number) => { const item = visibleActions[position]; if (item) { props.onClose(); item.run(); } };
+  return <div className="palette-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) props.onClose(); }}><div className="command-palette"><div className="palette-input"><Search size={19} /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); setIndex(clampPaletteIndex(index + 1, visibleActions.length)); } if (event.key === 'ArrowUp') { event.preventDefault(); setIndex(clampPaletteIndex(index - 1, visibleActions.length)); } if (event.key === 'Enter') run(selectedIndex); if (event.key === 'Escape') props.onClose(); }} placeholder="搜索连接或执行操作…" /><kbd>esc</kbd><button onClick={props.onClose} aria-label="关闭快捷操作"><X size={16} /></button></div><div className="palette-results">{visibleActions.map((item, position) => { const Icon = item.icon; return <button key={item.id} className={position === selectedIndex ? 'selected' : ''} onMouseEnter={() => setIndex(position)} onClick={() => run(position)}><span><Icon size={17} /></span><div><strong>{item.label}</strong><small>{item.detail}</small></div>{position === selectedIndex && <kbd>↵</kbd>}</button>; })}{!actions.length && <div className="palette-empty">没有匹配的连接或操作。</div>}</div><footer><span><kbd>↑</kbd><kbd>↓</kbd> 导航</span><span><kbd>↵</kbd> 选择</span><span className="palette-brand">Lucas 快捷操作</span></footer></div></div>;
 }

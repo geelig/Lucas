@@ -2,6 +2,7 @@ package main
 
 import (
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 )
@@ -11,18 +12,37 @@ import (
 func migrateWebKitDataAt(home string) error {
 	source := filepath.Join(home, "Library", "WebKit", "com.lucas.independent", "WebsiteData", "Default")
 	target := filepath.Join(home, "Library", "WebKit", "com.lucas.terminal", "WebsiteData", "Default")
-	for _, first := range directories(source) {
-		for _, second := range directories(filepath.Join(source, first.Name())) {
-			for _, storage := range directories(filepath.Join(source, first.Name(), second.Name())) {
+	firstEntries, err := directories(source)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	for _, first := range firstEntries {
+		secondEntries, err := directories(filepath.Join(source, first.Name()))
+		if err != nil {
+			return err
+		}
+		for _, second := range secondEntries {
+			storageEntries, err := directories(filepath.Join(source, first.Name(), second.Name()))
+			if err != nil {
+				return err
+			}
+			for _, storage := range storageEntries {
 				if storage.Name() != "LocalStorage" {
 					continue
 				}
 				sourceDir := filepath.Join(source, first.Name(), second.Name(), storage.Name())
 				targetDir := filepath.Join(target, first.Name(), second.Name(), storage.Name())
-				if _, err := os.Stat(targetDir); err == nil {
+				exists, err := pathExists(targetDir)
+				if err != nil {
+					return err
+				}
+				if exists {
 					continue
 				}
-				if err := copyDirectoryExclusive(sourceDir, targetDir); err != nil {
+				if err := copyLocalStorage(sourceDir, targetDir); err != nil {
 					return err
 				}
 			}
@@ -31,10 +51,43 @@ func migrateWebKitDataAt(home string) error {
 	return nil
 }
 
-func directories(path string) []os.DirEntry {
+func pathExists(path string) (bool, error) {
+	if _, err := os.Lstat(path); err == nil {
+		return true, nil
+	} else if os.IsNotExist(err) {
+		return false, nil
+	} else {
+		return false, err
+	}
+}
+
+func copyLocalStorage(source, target string) error {
+	parent := filepath.Dir(target)
+	if err := os.MkdirAll(parent, 0o700); err != nil {
+		return err
+	}
+	stage, err := os.MkdirTemp(parent, ".LocalStorage.migrate-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(stage)
+	if err := copyDirectoryExclusive(source, stage); err != nil {
+		return err
+	}
+	exists, err := pathExists(target)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+	return os.Rename(stage, target)
+}
+
+func directories(path string) ([]os.DirEntry, error) {
 	entries, err := os.ReadDir(path)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	result := make([]os.DirEntry, 0, len(entries))
 	for _, entry := range entries {
@@ -42,7 +95,7 @@ func directories(path string) []os.DirEntry {
 			result = append(result, entry)
 		}
 	}
-	return result
+	return result, nil
 }
 
 func copyDirectoryExclusive(source, target string) error {
@@ -62,27 +115,35 @@ func copyDirectoryExclusive(source, target string) error {
 		if err != nil {
 			return err
 		}
-		input, err := os.Open(path)
-		if err != nil {
-			return err
-		}
-		defer input.Close()
-		output, err := os.OpenFile(destination, os.O_WRONLY|os.O_CREATE|os.O_EXCL, info.Mode().Perm())
-		if err != nil {
-			return err
-		}
-		_, copyErr := io.Copy(output, input)
-		closeErr := output.Close()
-		if copyErr != nil {
-			return copyErr
-		}
-		return closeErr
+		return copyFileExclusive(path, destination, info.Mode().Perm())
 	})
+}
+
+func copyFileExclusive(source, target string, mode os.FileMode) error {
+	input, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer input.Close()
+	output, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
+	if err != nil {
+		return err
+	}
+	_, copyErr := io.Copy(output, input)
+	closeErr := output.Close()
+	if copyErr != nil {
+		return copyErr
+	}
+	return closeErr
 }
 
 func migrateLegacyWebKitData() {
 	home, err := os.UserHomeDir()
-	if err == nil {
-		_ = migrateWebKitDataAt(home)
+	if err != nil {
+		log.Printf("Lucas WebKit migration: locate home directory: %v", err)
+		return
+	}
+	if err := migrateWebKitDataAt(home); err != nil {
+		log.Printf("Lucas WebKit migration: %v", err)
 	}
 }

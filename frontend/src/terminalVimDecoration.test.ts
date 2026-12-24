@@ -243,5 +243,6 @@ describe('TerminalView Vim wiring', () => {
     expect(source).toContain('term.onRender(() => scheduleDecorations())');
     expect(source).toContain('vimDecoration.dispose()');
     expect(source).toContain('[preferences.vimEnhancedColors]');
+    expect(source).toContain('onOutput: (data) => flow.push(data, { zmodem: true })');
   });
 });

@@ -142,4 +142,13 @@ describe('Lucas local data exchange', () => {
     expect(readStored('commands')).toBe(commandsBefore);
     expect(window.dispatchEvent).not.toHaveBeenCalled();
   });
+
+  it('rejects imported history timestamps outside the Date range', () => {
+    const result = importLocalData(JSON.stringify({
+      history: [historyEntry('out-of-range', 'ls', 1e100)],
+    }));
+
+    expect(result).toEqual({ history: 0, savedCommands: 0 });
+    expect(listHistory()).toEqual([]);
+  });
 });

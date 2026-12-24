@@ -112,21 +112,16 @@ export class LineTimestamp {
     this.pendingControl = [];
   }
 
-  private stamp(input: Uint8Array, index: number, forcedRole?: 'prompt' | 'history'): Uint8Array {
+  private stamp(input: Uint8Array, index: number, time: string, forcedRole?: 'prompt' | 'history'): Uint8Array {
     const role = forcedRole ?? (isPromptAt(input, index) ? 'prompt' : 'history');
-    const time = this.now().toLocaleTimeString('zh-CN', { hour12: false });
     return encoder.encode(`\x1b]7770;${time};${role}\x07`);
   }
 
   apply(data: Uint8Array): Uint8Array {
-    if (!this.enabled()) {
-      if (!this.pendingControl.length) return data;
-      const pending = Uint8Array.from(this.pendingControl);
-      this.pendingControl = [];
-      const output = new Uint8Array(pending.length + data.length);
-      output.set(pending); output.set(data, pending.length);
-      return output;
-    }
+    const enabled = this.enabled();
+    // Thousands of rows in one packet share its arrival time; repeatedly
+    // constructing locale formatters dominated large-output processing.
+    const time = enabled ? this.now().toLocaleTimeString('zh-CN', { hour12: false }) : '';
     let input = data;
     if (this.pendingControl.length) {
       input = new Uint8Array(this.pendingControl.length + data.length);
@@ -137,7 +132,7 @@ export class LineTimestamp {
     let zshEcho = '';
     let index = 0;
     while (index < input.length) {
-      if (this.lineStart) {
+      if (enabled && this.lineStart) {
         const marker = zshMarkerRange(input, index);
         if (marker) {
           if (marker.start > index) {
@@ -156,7 +151,7 @@ export class LineTimestamp {
           index = marker.end;
           // The zsh marker sequence is by definition a prompt redraw, even when
           // the prompt text does not end in %/$/# (custom themes).
-          chunks.push(this.stamp(input, index, 'prompt'));
+          chunks.push(this.stamp(input, index, time, 'prompt'));
           this.lineStart = false;
           this.afterCarriageReturn = false;
           continue;
@@ -184,7 +179,7 @@ export class LineTimestamp {
           index = token.end;
           continue;
         }
-        chunks.push(this.stamp(input, index));
+        if (enabled) chunks.push(this.stamp(input, index, time));
         this.lineStart = false;
       }
       chunks.push(input.subarray(index, token.end));

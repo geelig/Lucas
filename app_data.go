@@ -70,11 +70,36 @@ func writeExportDocument(path string, data []byte) (string, error) {
 	if filepath.Ext(path) == "" {
 		path += ".lucas"
 	}
-	if err := os.WriteFile(path, data, 0o600); err != nil {
+	if err := writeExportFileAtomic(path, data); err != nil {
 		return "", err
 	}
 	return path, nil
 }
+
+var replaceExportFile = os.Rename
+
+func writeExportFileAtomic(path string, data []byte) (err error) {
+	output, err := os.CreateTemp(filepath.Dir(path), ".lucas-export-*")
+	if err != nil {
+		return err
+	}
+	temporary := output.Name()
+	defer func() {
+		output.Close()
+		os.Remove(temporary)
+	}()
+	if _, err := output.Write(data); err != nil {
+		return err
+	}
+	if err := output.Sync(); err != nil {
+		return err
+	}
+	if err := output.Close(); err != nil {
+		return err
+	}
+	return replaceExportFile(temporary, path)
+}
+
 func (a *App) ImportSSHConfig(path string) (int, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -84,10 +109,8 @@ func (a *App) ImportSSHConfig(path string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	for _, p := range profiles {
-		if err := a.store.SaveProfile(p); err != nil {
-			return 0, err
-		}
+	if err := a.store.SaveProfiles(profiles); err != nil {
+		return 0, err
 	}
 	return len(profiles), nil
 }

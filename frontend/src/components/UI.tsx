@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react';
 import { AlertTriangle, Check, Info, X } from 'lucide-react';
 
 export function IconButton({ label, children, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; children: ReactNode }) {
@@ -14,6 +14,47 @@ interface ModalProps {
   size?: 'small' | 'medium' | 'large';
 }
 
+interface ModalStackEntry {
+  panel: RefObject<HTMLDivElement | null>;
+  close: () => void;
+}
+
+export function createModalStack() {
+  const entries: ModalStackEntry[] = [];
+  const top = () => entries[entries.length - 1];
+  return {
+    get size() { return entries.length; },
+    isTop: (entry: ModalStackEntry) => top() === entry,
+    register: (entry: ModalStackEntry) => {
+      entries.push(entry);
+      return () => {
+        const index = entries.indexOf(entry);
+        if (index >= 0) entries.splice(index, 1);
+      };
+    },
+    handleKeydown: (event: KeyboardEvent) => {
+      const current = top();
+      if (!current) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        current.close();
+        return;
+      }
+      if (event.key !== 'Tab' || !current.panel.current) return;
+      const items = Array.from(current.panel.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]'));
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    },
+  };
+}
+
+const modalStack = createModalStack();
+let modalKeydown: ((event: KeyboardEvent) => void) | undefined;
+
 export function Modal({ title, subtitle, children, footer, onClose, size = 'medium' }: ModalProps) {
   const panel = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -21,19 +62,22 @@ export function Modal({ title, subtitle, children, footer, onClose, size = 'medi
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const timer = window.setTimeout(() => panel.current?.querySelector<HTMLElement>('input, select, textarea, button')?.focus(), 30);
-    const keydown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.stopPropagation(); onCloseRef.current(); }
-      if (event.key === 'Tab' && panel.current) {
-        const items = Array.from(panel.current.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]'));
-        if (!items.length) return;
-        const first = items[0];
-        const last = items[items.length - 1];
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-        if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    const entry: ModalStackEntry = { panel, close: () => onCloseRef.current() };
+    if (!modalKeydown) {
+      modalKeydown = modalStack.handleKeydown;
+      document.addEventListener('keydown', modalKeydown, true);
+    }
+    const unregister = modalStack.register(entry);
+    return () => {
+      const wasTop = modalStack.isTop(entry);
+      window.clearTimeout(timer);
+      unregister();
+      if (!modalStack.size && modalKeydown) {
+        document.removeEventListener('keydown', modalKeydown, true);
+        modalKeydown = undefined;
       }
+      if (wasTop) previous?.focus();
     };
-    document.addEventListener('keydown', keydown, true);
-    return () => { window.clearTimeout(timer); document.removeEventListener('keydown', keydown, true); previous?.focus(); };
   }, []);
   return (
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>

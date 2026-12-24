@@ -133,7 +133,7 @@ describe('importLegacy', () => {
     expect(store.profiles).toHaveLength(2);
     expect(store.profiles[0].id).not.toBe('old-profile');
     expect(store.profiles[0].groupId).toBe(child.id);
-    expect(store.profiles[1]).toMatchObject({ name: 'ftp', protocol: 'ftp', port: 22, groupId: '' });
+    expect(store.profiles[1]).toMatchObject({ name: 'ftp', protocol: 'ftp', port: 21, groupId: '' });
     expect(ctx.notify).toHaveBeenCalledWith('已导入 2 个连接、2 个分组', 'success');
   });
 
@@ -142,8 +142,17 @@ describe('importLegacy', () => {
     await importLegacy(JSON.stringify([{ name: 'single', protocol: 'telnet', host: '10.0.0.4' }]), ctx);
 
     expect(store.groups).toHaveLength(0);
-    expect(store.profiles[0]).toMatchObject({ name: 'single', protocol: 'telnet', port: 22 });
+    expect(store.profiles[0]).toMatchObject({ name: 'single', protocol: 'telnet', port: 23 });
     expect(ctx.notify).toHaveBeenCalledWith('已导入 1 个连接', 'success');
+  });
+
+  it('keeps explicit FTP and Telnet ports unchanged', async () => {
+    await importLegacy(JSON.stringify([
+      { name: 'ftp-custom', protocol: 'ftp', host: '10.0.0.5', port: 2121 },
+      { name: 'telnet-custom', protocol: 'telnet', host: '10.0.0.6', port: 2323 },
+    ]), context());
+
+    expect(store.profiles.map((profile) => profile.port)).toEqual([2121, 2323]);
   });
 
   it('rejects documents without a profile list', async () => {

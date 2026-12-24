@@ -30,6 +30,24 @@ describe('LineTimestamp', () => {
   it('can be disabled without changing bytes', () => {
     const input = bytes('plain\n');
     expect(new LineTimestamp(() => false).apply(input)).toEqual(input);
+    let enabled = true;
+    const formatter = new LineTimestamp(() => enabled, () => time);
+    formatter.apply(bytes('old'));
+    enabled = false;
+    expect(formatter.apply(bytes(' line\r\n'))).toEqual(bytes(' line\r\n'));
+    enabled = true;
+    expect(decode(formatter.apply(bytes('new line')))).toBe(stamp('history') + 'new line');
+
+    enabled = false;
+    const split = new LineTimestamp(() => enabled, () => time);
+    split.apply(bytes('partial'));
+    enabled = true;
+    expect(decode(split.apply(bytes(' continuation')))).toBe(' continuation');
+    split.reset();
+    enabled = false;
+    split.apply(bytes('\x1b'));
+    enabled = true;
+    expect(decode(split.apply(bytes('[31mred')))).toBe('\x1b[31m' + stamp('history') + 'red');
   });
 
   it('does not create a timestamp-only line for terminal control packets', () => {
@@ -163,7 +181,8 @@ describe('LineTimestamp', () => {
   });
 
   it('stays linear on binary floods: a multi-megabyte packet with many newlines', () => {
-    const formatter = new LineTimestamp(() => true, () => time);
+    let clockReads = 0;
+    const formatter = new LineTimestamp(() => true, () => { clockReads += 1; return time; });
     // 4 MiB of binary junk with a newline every 64 bytes (~65k line starts).
     const line = new Uint8Array(64).fill(0xc3);
     line[63] = 10;
@@ -176,5 +195,6 @@ describe('LineTimestamp', () => {
     expect(elapsed).toBeLessThan(4000); // O(n²) full-remainder decodes took minutes
     // Timestamps still work right after the flood.
     expect(decode(formatter.apply(bytes('[root@host ~]$ ')))).toContain(stamp('prompt'));
+    expect(clockReads).toBe(2); // One clock/formatting pass per apply, not per row.
   });
 });

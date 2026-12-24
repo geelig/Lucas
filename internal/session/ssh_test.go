@@ -180,6 +180,102 @@ func TestClientConfigUsesChangedHostKeyConfirmation(t *testing.T) {
 	}
 }
 
+func TestKnownHostsHashedChangeRevokesOldKey(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "known_hosts")
+	address := testAddr("hashed.test:22")
+	oldKey, newKey := testPublicKey(t), testPublicKey(t)
+	line := knownhosts.Line([]string{knownhosts.HashHostname(knownhosts.Normalize(address.String()))}, oldKey)
+	if err := os.WriteFile(path, []byte(line+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	callback, err := newHostKeyCallback(path, nil, func(_, _ string) (bool, error) { return true, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := callback(address.String(), address, newKey); err != nil {
+		t.Fatalf("accepted hashed key change: %v", err)
+	}
+	if err := callback(address.String(), address, newKey); err != nil {
+		t.Fatalf("new key was not retained: %v", err)
+	}
+	verify, _ := newHostKeyCallback(path)
+	if err := verify(address.String(), address, oldKey); !errors.Is(err, ErrHostKeyChanged) {
+		t.Fatalf("old hashed key is still trusted: %v", err)
+	}
+}
+
+func TestKnownHostsRefusesUnsafeWildcardReplacement(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "known_hosts")
+	address := testAddr("wildcard.test:22")
+	oldKey, newKey := testPublicKey(t), testPublicKey(t)
+	original := knownhosts.Line([]string{"*.test:22"}, oldKey) + "\n"
+	if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	callback, err := newHostKeyCallback(path, nil, func(_, _ string) (bool, error) { return true, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := callback(address.String(), address, newKey); err == nil || !strings.Contains(err.Error(), "wildcard") {
+		t.Fatalf("unsafe wildcard replacement error = %v", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || string(data) != original {
+		t.Fatalf("wildcard entry changed: %q, %v", data, err)
+	}
+	if err := callback(address.String(), address, oldKey); err != nil {
+		t.Fatalf("old wildcard key no longer works: %v", err)
+	}
+}
+
+func TestKnownHostsDNSNameSurvivesFirstTrustAndChange(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "known_hosts")
+	hostname := "dns.test:22"
+	remote := testAddr("192.0.2.10:22")
+	oldKey, newKey := testPublicKey(t), testPublicKey(t)
+	callback, err := newHostKeyCallback(path, func(_, _ string) (bool, error) { return true, nil }, func(_, _ string) (bool, error) { return true, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := callback(hostname, remote, oldKey); err != nil {
+		t.Fatalf("first DNS trust: %v", err)
+	}
+	if err := callback(hostname, remote, oldKey); err != nil {
+		t.Fatalf("saved DNS key was not found: %v", err)
+	}
+	if err := callback(hostname, remote, newKey); err != nil {
+		t.Fatalf("DNS key replacement: %v", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || !strings.Contains(string(data), "dns.test") || strings.Contains(string(data), "192.0.2.10") {
+		t.Fatalf("known_hosts used the wrong identity: %q, %v", data, err)
+	}
+}
+
+func TestKnownHostsRejectsLineReplacedDuringConfirmation(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "known_hosts")
+	address := testAddr("original.test:22")
+	oldKey, newKey, unrelatedKey := testPublicKey(t), testPublicKey(t), testPublicKey(t)
+	original := knownhosts.Line([]string{knownhosts.HashHostname(knownhosts.Normalize(address.String()))}, oldKey) + "\n"
+	if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	replacement := knownhosts.Line([]string{knownhosts.HashHostname("other.test")}, unrelatedKey) + "\n"
+	callback, err := newHostKeyCallback(path, nil, func(_, _ string) (bool, error) {
+		return true, os.WriteFile(path, []byte(replacement), 0o600)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := callback(address.String(), address, newKey); err == nil || !strings.Contains(err.Error(), "entry changed") {
+		t.Fatalf("replacement accepted a moved line: %v", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil || string(data) != replacement {
+		t.Fatalf("externally replaced entry was overwritten: %q, %v", data, err)
+	}
+}
+
 func TestInteractiveAuthenticationAlias(t *testing.T) {
 	connector := &sshConnector{profile: store.Profile{Username: "alice", Host: "example.test", Auth: "interactive"}}
 	config, cleanup, err := connector.clientConfig(context.Background(), Hooks{Prompt: func(_, _ string, _ bool) (string, error) { return "answer", nil }})

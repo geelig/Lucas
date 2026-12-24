@@ -38,7 +38,7 @@ Linux 解压后如缺少执行权限，可在终端执行 `chmod +x Lucas`。不
 
 ## 从源码构建
 
-要求：Go 1.26、Node.js 22、Wails CLI 2.17.1，以及对应平台的构建环境。
+要求：Go 1.26、Node.js 22、Wails CLI 2.17.1、Python 3（含 Pillow），以及对应平台的构建环境。
 
 ```sh
 # 安装 Wails CLI
@@ -47,9 +47,9 @@ go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
 # 安装前端依赖
 cd frontend && npm ci && cd ..
 
-# 测试
+# 测试（先生成 Go 嵌入的前端资源）
+cd frontend && npm test && npm run build && cd ..
 go test ./...
-cd frontend && npm test && cd ..
 
 # macOS 构建、签名并输出应用
 sh scripts/build.sh

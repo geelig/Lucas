@@ -1,6 +1,7 @@
 import * as App from '../wailsjs/go/main/App';
 import { EventsOn } from '../wailsjs/runtime/runtime';
 import type { FileEntry, Group, Profile, PromptRequest, Session, Snapshot, Transfer } from './types';
+import { defaultPort } from './utils';
 
 type RecordValue = Record<string, any>;
 let lastTerminalSize = { cols: 100, rows: 30 };
@@ -11,11 +12,12 @@ const list = <T>(value: unknown, map: (item: unknown) => T): T[] => Array.isArra
 
 export function normalizeProfile(value: unknown): Profile {
   const raw = object(value);
+  const protocol = text(raw.protocol, 'ssh') as Profile['protocol'];
   const authValue = text(raw.auth || raw.authType, 'password');
   const auth = authValue === 'publicKey' ? 'key' : authValue === 'keyboard-interactive' ? 'interactive' : authValue;
   return {
-    id: text(raw.id), name: text(raw.name, 'Untitled'), protocol: text(raw.protocol, 'ssh') as Profile['protocol'],
-    host: text(raw.host), port: number(raw.port, 22), username: text(raw.username || raw.user),
+    id: text(raw.id), name: text(raw.name, 'Untitled'), protocol,
+    host: text(raw.host), port: number(raw.port, defaultPort(protocol)), username: text(raw.username || raw.user),
     auth: auth as Profile['auth'], privateKeyPath: text(raw.privateKeyPath || raw.keyPath),
     jumpProfileId: text(raw.jumpProfileId), serialPort: text(raw.serialPort || raw.portName),
     baudRate: number(raw.baudRate || raw.baud, 9600), dataBits: number(raw.dataBits, 8),
@@ -68,15 +70,24 @@ function normalizeFile(value: unknown): FileEntry {
   };
 }
 
-export function normalizeTransfer(value: unknown): Transfer {
+export type TransferUpdate = Partial<Omit<Transfer, 'id' | 'state'>> & Pick<Transfer, 'id' | 'state'>;
+
+export function normalizeTransferUpdate(value: unknown): TransferUpdate {
   const raw = object(value);
   const finished = raw.finished === true || raw.state === 'done';
   const state = raw.error ? 'error' : raw.state === 'cancelled' ? 'cancelled' : finished ? 'done' : 'running';
-  return {
-    id: text(raw.id), sessionId: text(raw.sessionId), name: text(raw.name || raw.path || raw.remote || raw.local),
-    direction: text(raw.direction) as Transfer['direction'], transferred: number(raw.done ?? raw.transferred),
-    total: number(raw.total), state, error: text(raw.error),
-  };
+  const update: TransferUpdate = { id: text(raw.id), state };
+  if (raw.sessionId != null) update.sessionId = text(raw.sessionId);
+  if (raw.name != null || raw.path != null || raw.remote != null || raw.local != null) update.name = text(raw.name || raw.path || raw.remote || raw.local);
+  if (raw.direction != null) update.direction = text(raw.direction) as Transfer['direction'];
+  if (raw.done != null || raw.transferred != null) update.transferred = number(raw.done ?? raw.transferred);
+  if (raw.total != null) update.total = number(raw.total);
+  if (raw.error != null) update.error = text(raw.error);
+  return update;
+}
+
+export function normalizeTransfer(value: unknown): Transfer {
+  return { sessionId: '', name: '', transferred: 0, total: 0, error: '', ...normalizeTransferUpdate(value) };
 }
 
 export const backend = {
@@ -162,8 +173,8 @@ export function onSessionState(callback: (session: Session) => void) {
   });
 }
 
-export function onTransfer(callback: (transfer: Transfer) => void) {
-  return EventsOn('lucas:transfer', (value: unknown) => callback(normalizeTransfer(value)));
+export function onTransfer(callback: (transfer: TransferUpdate) => void) {
+  return EventsOn('lucas:transfer', (value: unknown) => callback(normalizeTransferUpdate(value)));
 }
 
 export function onPrompt(callback: (prompt: PromptRequest) => void) {

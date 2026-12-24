@@ -4,12 +4,30 @@ import type { SavedCommand, Session } from '../types';
 import { sessionDisplayName } from '../utils';
 import { Modal } from './UI';
 
+export interface CommandSendResult {
+  succeeded: string[];
+  failed: { id: string; error: string }[];
+}
+
+export function connectedCommandTargets(selected: Set<string>, available: Session[]): string[] {
+  const connected = new Set(available.map((session) => session.id));
+  return [...selected].filter((id) => connected.has(id));
+}
+
+export function withoutSuccessfulTargets(selected: Set<string>, succeeded: string[]): Set<string> {
+  const next = new Set(selected);
+  succeeded.forEach((id) => next.delete(id));
+  return next;
+}
+
 export function CommandDialog({ sessions, activeSessionId, saved, onSavedChange, onSend, onClose }: {
   sessions: Session[]; activeSessionId?: string; saved: SavedCommand[];
-  onSavedChange: (commands: SavedCommand[]) => void; onSend: (command: string, ids: string[]) => Promise<void>; onClose: () => void;
+  onSavedChange: (commands: SavedCommand[]) => void; onSend: (command: string, ids: string[]) => Promise<CommandSendResult>; onClose: () => void;
 }) {
   const available = sessions.filter((session) => session.state === 'connected');
-  const [selected, setSelected] = useState<Set<string>>(() => new Set(activeSessionId ? [activeSessionId] : available[0] ? [available[0].id] : []));
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(
+    activeSessionId && available.some((session) => session.id === activeSessionId) ? [activeSessionId] : available[0] ? [available[0].id] : [],
+  ));
   const [command, setCommand] = useState('');
   const [saveName, setSaveName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -17,10 +35,22 @@ export function CommandDialog({ sessions, activeSessionId, saved, onSavedChange,
   const toggle = (id: string) => setSelected((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const send = async () => {
     if (!command.trim()) { setError('请输入要发送的命令。'); return; }
-    if (!selected.size) { setError('请至少选择一个已连接的会话。'); return; }
+    const ids = connectedCommandTargets(selected, available);
+    if (ids.length !== selected.size) setSelected(new Set(ids));
+    if (!ids.length) { setError('请至少选择一个已连接的会话。'); return; }
     setSaving(true); setError('');
     try {
-      await onSend(command, Array.from(selected));
+      const result = await onSend(command, ids);
+      if (result.failed.length) {
+        setSelected((current) => withoutSuccessfulTargets(current, result.succeeded));
+        const details = result.failed.map(({ id, error }) => {
+          const session = sessions.find((item) => item.id === id);
+          return `${session ? sessionDisplayName(session) : id}：${error}`;
+        }).join('；');
+        const partial = result.succeeded.length ? `已成功发送 ${result.succeeded.length} 个会话并移除成功项，请仅重试剩余失败项。` : '';
+        setError(`${partial}${details}`);
+        return;
+      }
       if (saveName.trim()) onSavedChange([...saved, { id: crypto.randomUUID(), name: saveName.trim(), command }]);
       onClose();
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }

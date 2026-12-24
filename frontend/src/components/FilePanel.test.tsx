@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { FileEntry, Session } from '../types';
-import { FilePanel, fileTypeLabel, formatFileSize, formatFileTime } from './FilePanel';
+import { FilePanel, fileTypeLabel, formatFileSize, formatFileTime, initialOperationRemotePath, uploadDestination } from './FilePanel';
+import { normalizeTransfer, normalizeTransferUpdate } from '../backend';
+import { mergeTransfer } from '../hooks/useBackendEvents';
 
 const session: Session = { id: 'local', profileId: 'p', name: 'Local', protocol: 'local', state: 'connected' };
 
@@ -30,5 +32,21 @@ describe('Finder-like file table', () => {
     expect(fileTypeLabel({ name: 'master.zip', path: '', size: 1, isDir: false } as FileEntry)).toBe('Zip 归档文件');
     expect(fileTypeLabel({ name: 'restart.sh', path: '', size: 1, isDir: false } as FileEntry)).toBe('Shell 脚本');
     expect(fileTypeLabel({ name: 'projects', path: '', size: 0, isDir: true } as FileEntry)).toBe('目录');
+  });
+
+  it('keeps sparse transfer progress scoped to its original session', () => {
+    const initial = normalizeTransfer({ id: 't1', sessionId: 'local', name: 'report.txt', direction: 'upload' });
+    const transfer = mergeTransfer(initial, normalizeTransferUpdate({ id: 't1', done: 5, total: 10 }));
+    const props = { transfers: [transfer], dock: 'left' as const, followCwd: true, onToggleFollowCwd: () => undefined, onClose: () => undefined, notify: () => undefined };
+
+    expect(renderToStaticMarkup(<FilePanel {...props} session={session} />)).toContain('report.txt');
+    expect(renderToStaticMarkup(<FilePanel {...props} session={{ ...session, id: 'other' }} />)).not.toContain('transfer-item');
+  });
+
+  it('uses the local basename for a default FTP upload destination', () => {
+    expect(initialOperationRemotePath('upload', undefined, undefined)).toBe('');
+    expect(uploadDestination('/tmp/a.txt', '/incoming')).toBe('/incoming/a.txt');
+    expect(uploadDestination('C:\\Users\\test\\a.txt', '/incoming')).toBe('/incoming/a.txt');
+    expect(uploadDestination('/tmp/a.txt', '/incoming', '/custom/b.txt')).toBe('/custom/b.txt');
   });
 });

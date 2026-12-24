@@ -370,12 +370,51 @@ def stage_install(source, destination, source_parent, src, source_mode, expected
                 if attempted:
                     target, child = entry_identity(parent, APP), entry_identity(stage, APP)
                     if target == candidate and child == previous:
-                        slot_child = previous if previous is not None else EMPTY
-                        clean_tree = old_tree
+                        if cause is not None:
+                            # The new bundle is visible, but its post-replacement checks failed.
+                            # Put it back in our private slot before cleaning anything. With an
+                            # old bundle this is an atomic swap; on first install it is an
+                            # atomic exclusive rename back into the now-empty slot.
+                            if previous is None:
+                                ops.replace(parent, stage, existing=False)
+                                parent_bound()
+                                require(entry_identity(parent, APP) is None,
+                                        'candidate rollback did not remove the target')
 
-                        def clean_bound():
-                            parent_bound()
-                            require_binding(parent, APP, candidate)
+                                def clean_bound():
+                                    parent_bound()
+                                    require(entry_identity(parent, APP) is None,
+                                            'target appeared during candidate cleanup')
+                            else:
+                                ops.replace(stage, parent, existing=True)
+                                parent_bound()
+                                require_binding(parent, APP, previous)
+                                with directory(APP, parent) as restored:
+                                    require(identity(os.fstat(restored)) == previous,
+                                            'opened restored bundle differs from old bundle')
+
+                                    def restored_bound():
+                                        parent_bound()
+                                        require_binding(parent, APP, previous)
+
+                                    require(check_tree(restored, restored_bound) == old_tree,
+                                            'restored old bundle tree changed; retained')
+                                    inspect_bundle(restored)  # existing version may differ
+                                    restored_bound()
+
+                                def clean_bound():
+                                    parent_bound()
+                                    require_binding(parent, APP, previous)
+                            stage_bound()
+                            require_binding(stage, APP, candidate)
+                            slot_child = candidate
+                        else:
+                            slot_child = previous if previous is not None else EMPTY
+                            clean_tree = old_tree
+
+                            def clean_bound():
+                                parent_bound()
+                                require_binding(parent, APP, candidate)
                     elif child == candidate and (target == previous or (previous is None and cause is not None)):
                         slot_child = candidate  # failed EXCL must leave a competing target untouched
                     else:

@@ -85,7 +85,7 @@ func decodeLegacy(data []byte) (Document, map[string]credentials, error) {
 		}
 		profileIDs[id] = true
 		protocol := strings.ToLower(old.Protocol)
-		if protocol != "local" && protocol != "ssh" && protocol != "serial" {
+		if !validProtocol(protocol) {
 			return Document{}, nil, fmt.Errorf("%w: legacy profile %q has unsupported protocol %q", ErrInvalid, id, old.Protocol)
 		}
 		username := old.Username
@@ -119,8 +119,15 @@ func decodeLegacy(data []byte) (Document, map[string]credentials, error) {
 			jumpID = old.JumpID
 		}
 		port := old.Port
-		if protocol == "ssh" && port == 0 {
-			port = 22
+		if port == 0 {
+			switch protocol {
+			case "ssh":
+				port = 22
+			case "telnet":
+				port = 23
+			case "ftp":
+				port = 21
+			}
 		}
 		password, err := decodeLegacySecret(old.Password)
 		if err != nil {

@@ -11,6 +11,8 @@ import tempfile
 
 def replace_home(value, old_home: str, new_home: str) -> tuple[object, int]:
     if isinstance(value, str):
+        if value == old_home:
+            return new_home, 1
         prefix = old_home + "/"
         if value.startswith(prefix):
             return new_home + value[len(old_home):], 1

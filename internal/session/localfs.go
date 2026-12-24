@@ -166,14 +166,48 @@ func (f *localFileSystem) Upload(ctx context.Context, source, destination, trans
 	if !info.Mode().IsRegular() {
 		return fmt.Errorf("source is not a regular file: %s", source)
 	}
-	output, err := os.OpenFile(destination, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+	mode, err := replacementFileMode(destination)
 	if err != nil {
 		return err
 	}
-	defer output.Close()
+	output, err := os.CreateTemp(filepath.Dir(destination), ".lucas-transfer-*")
+	if err != nil {
+		return err
+	}
+	tempName := output.Name()
+	committed := false
+	defer func() {
+		_ = output.Close()
+		if !committed {
+			_ = os.Remove(tempName)
+		}
+	}()
 	f.transfers.setFiles(transferID, input, output)
-	_, err = copyWithProgress(ctx, input, output, info.Size(), progress)
-	return err
+	_, copyErr := copyWithProgress(ctx, input, output, info.Size(), progress)
+	chmodErr := output.Chmod(mode)
+	closeErr := output.Close()
+	if err := errors.Join(copyErr, chmodErr, closeErr); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := os.Rename(tempName, destination); err != nil {
+		return err
+	}
+	committed = true
+	return nil
+}
+
+func replacementFileMode(destination string) (os.FileMode, error) {
+	info, err := os.Stat(destination)
+	if os.IsNotExist(err) {
+		return 0o600, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return info.Mode().Perm(), nil
 }
 
 // Download copies a local source file to a local destination.
@@ -218,6 +252,9 @@ type trackedTransfer struct {
 }
 
 func (t *transferTracker) begin(parent context.Context, id string) (context.Context, error) {
+	if err := parent.Err(); err != nil {
+		return nil, err
+	}
 	if id == "" {
 		return nil, errors.New("transfer ID is required")
 	}

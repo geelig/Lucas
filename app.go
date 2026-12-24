@@ -51,7 +51,7 @@ func (a *App) startup(ctx context.Context) {
 func (a *App) shutdown(context.Context) {
 	a.prompts.Close()
 	for _, item := range a.sessions.List() {
-		_ = a.sessions.Close(item.ID)
+		_ = a.sessions.CloseAndWait(item.ID)
 		a.sessions.Forget(item.ID)
 	}
 }

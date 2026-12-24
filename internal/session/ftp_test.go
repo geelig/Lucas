@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	pathpkg "path"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -93,7 +94,10 @@ func TestFTPUploadDownloadAndProgress(t *testing.T) {
 	if err := os.WriteFile(source, []byte("payload"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	client := &fakeFTPClient{data: []byte("downloaded")}
+	client := &fakeFTPClient{
+		data:        []byte("downloaded"),
+		remoteFiles: map[string][]byte{"/remote.txt": []byte("original")},
+	}
 	fs := newFakeFTPFileSystem(client)
 	var uploadProgress [][2]int64
 	if err := fs.Upload(context.Background(), source, "/remote.txt", "upload", func(done, total int64) {
@@ -101,8 +105,17 @@ func TestFTPUploadDownloadAndProgress(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if client.uploadPath != "/remote.txt" || client.uploaded.String() != "payload" {
+	if client.uploadPath == "/remote.txt" || pathpkg.Dir(client.uploadPath) != "/" || client.uploaded.String() != "payload" {
 		t.Fatalf("upload path=%q data=%q", client.uploadPath, client.uploaded.String())
+	}
+	if client.renameFrom != client.uploadPath || client.renameTo != "/remote.txt" {
+		t.Fatalf("upload rename=%q -> %q", client.renameFrom, client.renameTo)
+	}
+	if got := string(client.remoteFiles["/remote.txt"]); got != "payload" {
+		t.Fatalf("remote destination=%q", got)
+	}
+	if _, exists := client.remoteFiles[client.uploadPath]; exists {
+		t.Fatal("temporary upload remains after commit")
 	}
 	if got := uploadProgress[len(uploadProgress)-1]; got != [2]int64{7, 7} {
 		t.Fatalf("upload progress=%v", uploadProgress)
@@ -148,6 +161,71 @@ func TestFTPFailedDownloadPreservesDestination(t *testing.T) {
 	}
 }
 
+func TestFTPCanceledDownloadPreservesDestination(t *testing.T) {
+	directory := t.TempDir()
+	destination := filepath.Join(directory, "existing.txt")
+	if err := os.WriteFile(destination, []byte("original"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	client := &fakeFTPClient{data: []byte("replacement")}
+	ctx, cancel := context.WithCancel(context.Background())
+	err := newFakeFTPFileSystem(client).Download(ctx, "/remote.txt", destination, "download", func(done, _ int64) {
+		if done > 0 {
+			cancel()
+		}
+	})
+	cancel()
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("download error = %v", err)
+	}
+	data, err := os.ReadFile(destination)
+	if err != nil || string(data) != "original" {
+		t.Fatalf("destination=%q err=%v", data, err)
+	}
+	assertNoTemporaryFiles(t, directory, ".lucas-download-*")
+}
+
+func TestFTPFailedUploadPreservesDestinationAndCleansTemporaryFile(t *testing.T) {
+	storeErr := errors.New("store failed")
+	renameErr := errors.New("atomic replace unsupported")
+	for _, test := range []struct {
+		name      string
+		storeErr  error
+		renameErr error
+	}{
+		{name: "store", storeErr: storeErr},
+		{name: "rename", renameErr: renameErr},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			source := filepath.Join(t.TempDir(), "source.txt")
+			if err := os.WriteFile(source, []byte("replacement"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			client := &fakeFTPClient{
+				remoteFiles: map[string][]byte{"/remote.txt": []byte("original")},
+				storErr:     test.storeErr,
+				renameErr:   test.renameErr,
+			}
+			err := newFakeFTPFileSystem(client).Upload(context.Background(), source, "/remote.txt", "upload", nil)
+			if test.storeErr != nil && !errors.Is(err, test.storeErr) {
+				t.Fatalf("upload error = %v", err)
+			}
+			if test.renameErr != nil && !errors.Is(err, test.renameErr) {
+				t.Fatalf("upload error = %v", err)
+			}
+			if got := string(client.remoteFiles["/remote.txt"]); got != "original" {
+				t.Fatalf("remote destination=%q", got)
+			}
+			if client.uploadPath == "/remote.txt" || len(client.deletedPaths) != 1 || client.deletedPaths[0] != client.uploadPath {
+				t.Fatalf("upload path=%q deleted=%v", client.uploadPath, client.deletedPaths)
+			}
+			if _, exists := client.remoteFiles[client.uploadPath]; exists {
+				t.Fatal("temporary upload remains")
+			}
+		})
+	}
+}
+
 func TestFTPCancelActiveOperation(t *testing.T) {
 	fs := newFakeFTPFileSystem(&fakeFTPClient{})
 	op, err := fs.begin(context.Background(), "active")
@@ -174,6 +252,7 @@ func TestFTPCancelActiveUploadUsesTransferID(t *testing.T) {
 		t.Fatal(err)
 	}
 	client := &fakeFTPClient{
+		remoteFiles:   map[string][]byte{"/remote.txt": []byte("original")},
 		uploadStarted: make(chan struct{}),
 		uploadRelease: make(chan struct{}),
 	}
@@ -201,6 +280,12 @@ func TestFTPCancelActiveUploadUsesTransferID(t *testing.T) {
 		}
 	case <-time.After(time.Second):
 		t.Fatal("timed out waiting for cancelled upload")
+	}
+	if got := string(client.remoteFiles["/remote.txt"]); got != "original" {
+		t.Fatalf("remote destination=%q", got)
+	}
+	if len(client.deletedPaths) != 1 || client.deletedPaths[0] != client.uploadPath {
+		t.Fatalf("temporary cleanup=%v", client.deletedPaths)
 	}
 }
 
@@ -271,9 +356,13 @@ type fakeFTPClient struct {
 	uploaded      bytes.Buffer
 	uploadStarted chan struct{}
 	uploadRelease chan struct{}
+	remoteFiles   map[string][]byte
+	deletedPaths  []string
 
 	deleteErr error
 	retrErr   error
+	storErr   error
+	renameErr error
 }
 
 func (c *fakeFTPClient) CurrentDir() (string, error) {
@@ -289,10 +378,25 @@ func (c *fakeFTPClient) MakeDir(path string) error {
 }
 func (c *fakeFTPClient) Rename(from, to string) error {
 	c.renameFrom, c.renameTo = from, to
+	if c.renameErr != nil {
+		return c.renameErr
+	}
+	if c.remoteFiles != nil {
+		data, ok := c.remoteFiles[from]
+		if !ok {
+			return os.ErrNotExist
+		}
+		c.remoteFiles[to] = data
+		delete(c.remoteFiles, from)
+	}
 	return nil
 }
 func (c *fakeFTPClient) Delete(path string) error {
 	c.deletePath = path
+	c.deletedPaths = append(c.deletedPaths, path)
+	if c.deleteErr == nil && c.remoteFiles != nil {
+		delete(c.remoteFiles, path)
+	}
 	return c.deleteErr
 }
 func (c *fakeFTPClient) RemoveDir(path string) error {
@@ -319,6 +423,12 @@ func (c *fakeFTPClient) Stor(path string, reader io.Reader) error {
 		<-c.uploadRelease
 	}
 	_, err := io.Copy(&c.uploaded, reader)
-	return err
+	if err != nil {
+		return err
+	}
+	if c.remoteFiles != nil {
+		c.remoteFiles[path] = append([]byte(nil), c.uploaded.Bytes()...)
+	}
+	return c.storErr
 }
 func (c *fakeFTPClient) Quit() error { return nil }

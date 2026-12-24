@@ -2,8 +2,11 @@ package session
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -25,15 +28,39 @@ type sftpBackend interface {
 	Lstat(string) (os.FileInfo, error)
 	Open(string) (*sftp.File, error)
 	Create(string) (*sftp.File, error)
+	Chmod(string, os.FileMode) error
+}
+
+type sftpFile interface {
+	io.Reader
+	io.Writer
+	io.Closer
+	Stat() (os.FileInfo, error)
 }
 
 type sftpFileSystem struct {
-	client    sftpBackend
-	transfers transferTracker
+	client     sftpBackend
+	transfers  transferTracker
+	openFile   func(string) (sftpFile, error)
+	createFile func(string) (sftpFile, error)
 }
 
 func NewSFTPFileSystem(client *sftp.Client) FileSystem {
 	return &sftpFileSystem{client: client}
+}
+
+func (f *sftpFileSystem) open(name string) (sftpFile, error) {
+	if f.openFile != nil {
+		return f.openFile(name)
+	}
+	return f.client.Open(name)
+}
+
+func (f *sftpFileSystem) create(name string) (sftpFile, error) {
+	if f.createFile != nil {
+		return f.createFile(name)
+	}
+	return f.client.Create(name)
 }
 
 func cleanRemotePath(name string) string {
@@ -139,6 +166,9 @@ func (f *sftpFileSystem) Rename(ctx context.Context, oldName, newName string) er
 }
 
 func (f *sftpFileSystem) Delete(ctx context.Context, name string, recursive bool) error {
+	if name == "" {
+		return errors.New("path is required")
+	}
 	name, err := remotePath(name)
 	if err != nil {
 		return err
@@ -205,14 +235,60 @@ func (f *sftpFileSystem) Upload(ctx context.Context, source, destination, transf
 	} else if statErr != nil && !os.IsNotExist(statErr) {
 		return statErr
 	}
-	output, err := f.client.Create(destination)
+	mode := os.FileMode(0o600)
+	if destinationInfo, statErr := f.client.Stat(destination); statErr == nil {
+		mode = destinationInfo.Mode().Perm()
+	} else if !os.IsNotExist(statErr) {
+		return statErr
+	}
+	tempName, err := remoteTransferTempPath(destination)
 	if err != nil {
 		return err
 	}
-	defer output.Close()
+	output, err := f.create(tempName)
+	if err != nil {
+		return err
+	}
+	committed := false
+	defer func() {
+		_ = output.Close()
+		if !committed {
+			_ = f.client.Remove(tempName)
+		}
+	}()
 	f.transfers.setFiles(transferID, input, output)
-	_, err = copyWithProgress(ctx, input, output, info.Size(), progress)
-	return err
+	_, copyErr := copyWithProgress(ctx, input, output, info.Size(), progress)
+	closeErr := output.Close()
+	if err := errors.Join(copyErr, closeErr); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := f.client.Chmod(tempName, mode); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if _, statErr := f.client.Stat(destination); os.IsNotExist(statErr) {
+		// Standard SFTP rename is sufficient when no destination can be lost.
+		if err := f.client.Rename(tempName, destination); err != nil {
+			return fmt.Errorf("atomic SFTP rename %q: %w", destination, err)
+		}
+	} else if statErr != nil {
+		return statErr
+	} else {
+		renamer, ok := f.client.(interface{ PosixRename(string, string) error })
+		if !ok {
+			return fmt.Errorf("atomic SFTP replace %q: POSIX rename extension is unavailable", destination)
+		}
+		if err := renamer.PosixRename(tempName, destination); err != nil {
+			return fmt.Errorf("atomic SFTP replace %q: %w", destination, err)
+		}
+	}
+	committed = true
+	return nil
 }
 
 func (f *sftpFileSystem) Download(ctx context.Context, source, destination, transferID string, progress func(int64, int64)) error {
@@ -229,7 +305,7 @@ func (f *sftpFileSystem) Download(ctx context.Context, source, destination, tran
 	if err != nil {
 		return err
 	}
-	input, err := f.client.Open(source)
+	input, err := f.open(source)
 	if err != nil {
 		return err
 	}
@@ -246,14 +322,46 @@ func (f *sftpFileSystem) Download(ctx context.Context, source, destination, tran
 	} else if statErr != nil && !os.IsNotExist(statErr) {
 		return statErr
 	}
-	output, err := os.OpenFile(destination, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+	mode, err := replacementFileMode(destination)
 	if err != nil {
 		return err
 	}
-	defer output.Close()
+	output, err := os.CreateTemp(filepath.Dir(destination), ".lucas-download-*")
+	if err != nil {
+		return err
+	}
+	tempName := output.Name()
+	committed := false
+	defer func() {
+		_ = output.Close()
+		if !committed {
+			_ = os.Remove(tempName)
+		}
+	}()
 	f.transfers.setFiles(transferID, input, output)
-	_, err = copyWithProgress(ctx, input, output, info.Size(), progress)
-	return err
+	_, copyErr := copyWithProgress(ctx, input, output, info.Size(), progress)
+	chmodErr := output.Chmod(mode)
+	closeErr := output.Close()
+	if err := errors.Join(copyErr, chmodErr, closeErr); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := os.Rename(tempName, destination); err != nil {
+		return err
+	}
+	committed = true
+	return nil
+}
+
+func remoteTransferTempPath(destination string) (string, error) {
+	var suffix [16]byte
+	if _, err := rand.Read(suffix[:]); err != nil {
+		return "", fmt.Errorf("create temporary remote path: %w", err)
+	}
+	name := ".lucas-transfer-" + hex.EncodeToString(suffix[:])
+	return path.Join(path.Dir(destination), name), nil
 }
 
 func (f *sftpFileSystem) Cancel(transferID string) error {

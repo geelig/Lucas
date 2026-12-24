@@ -29,6 +29,8 @@ export interface ZmodemProgress {
 
 export interface ZmodemHandlerOptions {
   enabled: boolean;
+  /** Refuse files larger than this many bytes; defaults to 64 MiB. */
+  maxFileBytes?: number;
   send: (data: Uint8Array) => void;
   save: (file: ZmodemFile) => void | Promise<void>;
   /** Output for non-protocol bytes in a chunk that consume() handles. */
@@ -47,6 +49,7 @@ export interface ZmodemHandler {
 const INITIAL_PREFIX = [42, 42, 24, 66]; // ** ZDLE B
 const HEX_HEADER_BYTES = 18;
 const XON = 0x11;
+export const DEFAULT_ZMODEM_MAX_FILE_BYTES = 64 * 1024 * 1024;
 
 function asError(reason: unknown): Error {
   return reason instanceof Error ? reason : new Error(String(reason));
@@ -124,6 +127,8 @@ export function createZmodemHandler(options: ZmodemHandlerOptions): ZmodemHandle
   let pending: number[] = [];
   let disposed = false;
   let detectedInitial = false;
+  const maxFileBytes = options.maxFileBytes ?? DEFAULT_ZMODEM_MAX_FILE_BYTES;
+  if (!Number.isSafeInteger(maxFileBytes) || maxFileBytes < 0) throw new RangeError("maxFileBytes must be a non-negative safe integer");
 
   const emit = (data: number[] | Uint8Array): void => {
     if (data.length) options.onOutput?.(data instanceof Uint8Array ? data : Uint8Array.from(data));
@@ -134,7 +139,19 @@ export function createZmodemHandler(options: ZmodemHandlerOptions): ZmodemHandle
     const details = offer.get_details();
     const fileName = details.name || "unnamed-file";
     const totalBytes = details.size;
+    let rejected = false;
+    const rejectTooLarge = (received: number): void => {
+      if (rejected) return;
+      rejected = true;
+      try { offer.skip(); } catch { /* The size error below is more useful. */ }
+      report(new Error(`ZMODEM file exceeds the ${maxFileBytes}-byte limit (${received} bytes)`));
+    };
+    if (totalBytes !== undefined && totalBytes > maxFileBytes) {
+      rejectTooLarge(totalBytes);
+      return;
+    }
     const progress = (phase: ZmodemProgress["phase"], receivedBytes: number): void => {
+      if (rejected || disposed) return;
       let percent: number | undefined;
       if (totalBytes !== undefined) {
         percent = totalBytes === 0
@@ -145,7 +162,11 @@ export function createZmodemHandler(options: ZmodemHandlerOptions): ZmodemHandle
     };
 
     progress("receiving", 0);
-    offer.on("input", () => progress("receiving", offer.get_offset()));
+    offer.on("input", () => {
+      const received = offer.get_offset();
+      if (received > maxFileBytes) rejectTooLarge(received);
+      else progress("receiving", received);
+    });
 
     let accepted: Promise<Uint8Array[]>;
     try {
@@ -156,11 +177,14 @@ export function createZmodemHandler(options: ZmodemHandlerOptions): ZmodemHandle
     }
 
     void accepted.then(async (payloads) => {
+      if (rejected || disposed) return;
       const data = concatenate(payloads);
+      if (data.byteLength > maxFileBytes) { rejectTooLarge(data.byteLength); return; }
+      if (disposed) return;
       progress("saving", data.byteLength);
       await options.save({ name: fileName, data, details });
       progress("saved", data.byteLength);
-    }).catch(report);
+    }).catch((reason) => { if (!rejected && !disposed) report(reason); });
   };
 
   const onDetect = (detection: ZmodemDetection): void => {

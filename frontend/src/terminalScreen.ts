@@ -1,5 +1,15 @@
 const ESC = 0x1b;
-const ALT_MODES = new Set(['?1049', '?1047', '?47']);
+const ALT_MODES = ['?1049', '?1047', '?47'].map((mode) => Array.from(mode).map((character) => character.charCodeAt(0)));
+
+function hasAlternateMode(data: Uint8Array, start: number, end: number): boolean {
+  let parameterStart = start;
+  for (let index = start; index <= end; index += 1) {
+    if (index !== end && data[index] !== 59) continue;
+    if (ALT_MODES.some((mode) => mode.length === index - parameterStart && mode.every((byte, offset) => data[parameterStart + offset] === byte))) return true;
+    parameterStart = index + 1;
+  }
+  return false;
+}
 
 export interface ScreenSegment {
   /** Bytes that must reach xterm untouched (alternate-screen traffic). */
@@ -57,10 +67,10 @@ export class AlternateScreenTracker {
         while (end < input.length && !(input[end] >= 0x40 && input[end] <= 0x7e)) end += 1;
         if (end >= input.length) { this.pending = [...input.subarray(index)]; break; }
         const final = input[end];
-        const params = String.fromCharCode(...input.subarray(index + 2, end));
         if (final === 0x68 || final === 0x6c) {
-          const modes = params.split(';').filter((param) => ALT_MODES.has(param));
-          if (modes.length) {
+          // Compare parameters as bytes: spreading an untrusted CSI body into
+          // function arguments throws RangeError on sufficiently large input.
+          if (hasAlternateMode(input, index + 2, end)) {
             if (final === 0x68 && !this.active) {
               pushSegment(index, false);
               this.active = true;

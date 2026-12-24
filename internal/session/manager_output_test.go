@@ -34,7 +34,7 @@ func TestManagerOutputAvailableBeforeDataCallbackAndAfterClose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer m.Close(info.ID)
+	defer m.CloseAndWait(info.ID)
 
 	want := []byte("earliest terminal output")
 	if _, err := conn.writes.Write(want); err != nil {
@@ -52,7 +52,7 @@ func TestManagerOutputAvailableBeforeDataCallbackAndAfterClose(t *testing.T) {
 		t.Fatal("timed out waiting for Data callback")
 	}
 
-	if err := m.Close(info.ID); err != nil {
+	if err := m.CloseAndWait(info.ID); err != nil {
 		t.Fatal(err)
 	}
 	got, err := m.Output(info.ID)
@@ -93,7 +93,7 @@ func TestManagerOutputRetainsLatestMiB(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer m.Close(info.ID)
+	defer m.CloseAndWait(info.ID)
 
 	if _, err := conn.writes.Write(payload); err != nil {
 		t.Fatal(err)
@@ -141,7 +141,7 @@ func TestOutputSequenceTracksRawBytes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer m.Close(info.ID)
+	defer m.CloseAndWait(info.ID)
 	if _, err := conn.writes.Write([]byte("abc")); err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +204,7 @@ func TestManagerForgetReleasesFinishedSessionOnly(t *testing.T) {
 		t.Fatalf("active session was forgotten: %v", err)
 	}
 
-	if err := m.Close(info.ID); err != nil {
+	if err := m.CloseAndWait(info.ID); err != nil {
 		t.Fatal(err)
 	}
 	// Close keeps the output for review until Forget is called explicitly.

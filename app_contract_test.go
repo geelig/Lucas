@@ -74,12 +74,24 @@ type appProbeConnector struct {
 	connectErr error
 	options    session.ConnectOptions
 	probeHooks session.Hooks
+	started    chan struct{}
+	release    chan struct{}
 }
 
 func (c *appProbeConnector) Connect(ctx context.Context, options session.ConnectOptions, hooks session.Hooks) (session.Connection, session.FileSystem, error) {
 	c.connection.ctx = ctx
 	c.options = options
 	c.probeHooks = hooks
+	if c.started != nil {
+		close(c.started)
+	}
+	if c.release != nil {
+		select {
+		case <-c.release:
+		case <-ctx.Done():
+			return nil, nil, ctx.Err()
+		}
+	}
 	return c.connection, nil, c.connectErr
 }
 
@@ -193,5 +205,70 @@ func TestAppProbeCleanupAndErrorContract(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestAppProbeUpdatesOnlyCurrentProfileOS(t *testing.T) {
+	dir := t.TempDir()
+	st, err := store.NewAt(dir, filepath.Join(dir, "missing.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SaveProfile(store.Profile{ID: "probe", Name: "Before", Protocol: "ssh", Host: "before.test", Password: "old-password", Passphrase: "old-passphrase"}); err != nil {
+		t.Fatal(err)
+	}
+	reader, writer := io.Pipe()
+	conn := &appProbeConnection{reader: reader, writer: writer, os: "linux", closed: make(chan error, 1), waited: make(chan error, 1)}
+	connector := &appProbeConnector{connection: conn, started: make(chan struct{}), release: make(chan struct{})}
+	manager := session.NewManager()
+	if err := manager.Register("ssh", func(store.Profile) session.Connector { return connector }); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = writer.Close(); _ = reader.Close() })
+	a := &App{ctx: context.Background(), store: st, sessions: manager}
+	finished := make(chan error, 1)
+	go func() {
+		_, err := a.DetectProfileOperatingSystem("probe")
+		finished <- err
+	}()
+	select {
+	case <-connector.started:
+	case <-time.After(time.Second):
+		t.Fatal("probe did not start")
+	}
+
+	current, ok := st.Profile("probe")
+	if !ok {
+		t.Fatal("probe profile disappeared")
+	}
+	current.Name = "After"
+	current.Host = "after.test"
+	current.Password = "new-password"
+	current.Passphrase = "new-passphrase"
+	if err := st.SaveProfile(current); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.ClearCredentials("probe"); err != nil {
+		t.Fatal(err)
+	}
+	close(connector.release)
+	select {
+	case err := <-finished:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("probe did not finish")
+	}
+
+	got, ok := st.Profile("probe")
+	if !ok {
+		t.Fatal("probe profile disappeared after detection")
+	}
+	if got.Name != "After" || got.Host != "after.test" || got.OS != "linux" {
+		t.Fatalf("probe restored stale fields: %+v", got)
+	}
+	if got.Password != "" || got.Passphrase != "" {
+		t.Fatal("probe restored cleared credentials")
 	}
 }
