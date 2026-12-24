@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { findHighRiskCommand, isMultiLinePaste } from './terminalInputGuard';
+import { findHighRiskCommand, isMultiLinePaste, unbracketTerminalPaste } from './terminalInputGuard';
 
 describe('terminal input safety', () => {
+  it('inspects the text inside native bracketed paste packets', () => {
+    const input = unbracketTerminalPaste('\x1b[200~sudo rm -rf /tmp/example\r\x1b[201~');
+    expect(input).toBe('sudo rm -rf /tmp/example\r');
+    expect(findHighRiskCommand(input)).toContain('rm');
+    expect(isMultiLinePaste(input)).toBe(true);
+    expect(unbracketTerminalPaste('printf hello')).toBe('printf hello');
+    expect(unbracketTerminalPaste('\x1b[200~incomplete')).toBe('\x1b[200~incomplete');
+  });
+
   it('blocks dangerous commands, including chained and sudo forms', () => {
     expect(findHighRiskCommand('rm -rf /tmp/example')).toContain('rm');
     expect(findHighRiskCommand('cd / && sudo mv a b')).toContain('mv');

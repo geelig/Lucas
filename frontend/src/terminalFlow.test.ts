@@ -72,6 +72,19 @@ describe('TerminalOutputFlow', () => {
     expect(tail.endsWith('C'.repeat(256))).toBe(true);
   });
 
+  it('cuts exactly the excess from a partial head and keeps HIJK', () => {
+    const { flow, written, tick } = harness({ budgetBytes: 2, highWaterBytes: 8, keepBytes: 4 });
+    flow.push(encoder.encode('idle'));
+    flow.push(encoder.encode('ABCDEFGHIJK'), { replay: true });
+    expect(flow.pendingBytes).toBe(4);
+    expect(flow.skippedBytes).toBe(7);
+    tick(); tick();
+    expect(written.filter((item) => item.flags.replay).map((item) => item.text).join('')).toBe('HIJK');
+    expect(written.filter((item) => item.text.includes('已跳过'))).toHaveLength(1);
+    expect(flow.pendingBytes).toBe(0);
+    flow.dispose();
+  });
+
   it('interrupt discards the backlog at once and reports the discarded bytes', () => {
     const { flow, written, pending, advance } = harness({ budgetBytes: 64 });
     flow.push(bytes(4));

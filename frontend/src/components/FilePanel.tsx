@@ -46,11 +46,17 @@ export function fileTypeLabel(entry: FileEntry): string {
   return extension ? `${extension} 文件` : '文件';
 }
 
-export function FilePanel({ session, transfers, dock, followCwd, onToggleFollowCwd, onClose, notify }: {
+type FilePanelProps = {
   session: Session; transfers: Transfer[]; dock: 'left' | 'right' | 'bottom'; onClose: () => void;
   followCwd: boolean; onToggleFollowCwd: () => void;
   notify: (message: string, tone?: 'success' | 'error' | 'info') => void;
-}) {
+};
+
+export function FilePanel(props: FilePanelProps) {
+  return <SessionFilePanel key={props.session.id} {...props} />;
+}
+
+function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowCwd, onClose, notify }: FilePanelProps) {
   const [entries, setEntries] = useState<FileEntry[]>([]);
   const [path, setPath] = useState('');
   const [pathInput, setPathInput] = useState('');
@@ -85,7 +91,6 @@ export function FilePanel({ session, transfers, dock, followCwd, onToggleFollowC
   }, [session.id, session.state, supported, path]);
 
   useEffect(() => {
-    setPath(''); setPathInput(''); setEntries([]); setSelected(undefined); setError('');
     void load(followCwd ? session.cwd || '' : '');
     return () => { request.current += 1; };
   }, [session.id]);

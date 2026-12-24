@@ -3,6 +3,7 @@ import { Terminal } from '@xterm/xterm';
 import { LineTimestamp } from './terminalStream';
 import { TerminalTimestampGutter, gutterVisible } from './terminalGutter';
 import { installScrollbackPreserver } from './terminalScrollback';
+import { TerminalOutputFolding } from './terminalFolding';
 
 const bytes = (value: string) => new TextEncoder().encode(value);
 const write = (terminal: Terminal, data: Uint8Array | string) => new Promise<void>((resolve) => terminal.write(data, resolve));
@@ -19,6 +20,51 @@ const setup = (options: { enabled?: boolean; rows?: number; scrollback?: number 
 };
 
 describe('timestamp gutter', () => {
+  it('restores stamped rows disposed by real xterm folding splices', async () => {
+    const { terminal, gutter } = setup();
+    const folding = new TerminalOutputFolding(terminal, () => true);
+    const stamped = (text: string, time: string, role = 'history') => '\x1b]7770;' + time + ';' + role + '\x07' + text;
+    try {
+      await write(terminal, [
+        stamped('[root@host ~]$ ls', '12:34:50', 'prompt'),
+        stamped('a.txt', '12:34:51'),
+        stamped('b.txt', '12:34:52'),
+        stamped('c.txt', '12:34:53'),
+        stamped('[root@host ~]$ ', '12:34:54', 'prompt'),
+      ].join('\r\n'));
+      const stamps = [...terminal.markers];
+      folding.update(); gutter.update();
+      const id = folding.promptAt(0)!;
+      await folding.toggle(id); gutter.update();
+      expect(stamps[2].isDisposed).toBe(true);
+      expect(stamps[3].isDisposed).toBe(true);
+      expect(stamps[4].line).toBe(2);
+      await folding.toggle(id); gutter.update();
+      await folding.toggle(id); gutter.update();
+      await folding.toggle(id); gutter.update();
+      folding.dispose();
+      expect(terminal.markers.map((marker) => marker.line).sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4]);
+    } finally { folding.dispose(); gutter.dispose(); terminal.dispose(); }
+  });
+
+  it('does not revive old stamps after timestamps are switched off while folded', async () => {
+    const { terminal, gutter, timestamps, setEnabled } = setup();
+    const folding = new TerminalOutputFolding(terminal, () => true);
+    try {
+      await write(terminal, timestamps.apply(bytes('[root@host ~]$ ls\r\na.txt\r\nb.txt\r\n[root@host ~]$ ')));
+      folding.update();
+      const id = folding.promptAt(0)!;
+      await folding.toggle(id);
+      expect(terminal.buffer.active.getLine(2)?.translateToString(true)).toBe('[root@host ~]$ ');
+      setEnabled(false); gutter.update();
+      setEnabled(true); gutter.update();
+      await folding.toggle(id); gutter.update();
+      expect(terminal.buffer.active.getLine(2)?.translateToString(true)).toBe('b.txt');
+      folding.dispose();
+      expect(terminal.markers).toHaveLength(0);
+    } finally { folding.dispose(); gutter.dispose(); terminal.dispose(); }
+  });
+
   it('keeps every timestamp out of the buffer and out of mouse selection', async () => {
     const { terminal, gutter, timestamps } = setup();
     await write(terminal, timestamps.apply(bytes('drwxrwxr-x 7 renew renew 46 1月 29 2021 projects\r\n[renew@beifen ~]$ ')));

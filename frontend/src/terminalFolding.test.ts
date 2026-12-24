@@ -64,6 +64,18 @@ describe('terminal output folding', () => {
     terminal.dispose();
   });
 
+  it('detects replayed prompts after scanning an empty terminal', async () => {
+    const { terminal, registrations } = await setup('');
+    const folding = new TerminalOutputFolding(terminal, () => true, load);
+    folding.update();
+    await write(terminal, '[root@host ~]$ ls\r\na.txt\r\nb.txt\r\n[root@host ~]$ ');
+    folding.update();
+    expect(folding.promptAt(0)).toBeTypeOf('number');
+    expect(registrations).toEqual([expect.objectContaining({ width: 1, row: 0 })]);
+    folding.dispose();
+    terminal.dispose();
+  });
+
   it('compacts following rows behind a one-line summary and restores them on expand', async () => {
     const { terminal, registrations } = await setup('[root@host ~]$ ls\r\na.txt\r\nb.txt\r\nc.txt\r\n[root@host ~]$ ');
     const folding = new TerminalOutputFolding(terminal, () => true, load);

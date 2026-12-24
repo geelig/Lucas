@@ -1,7 +1,7 @@
 # Lucas 重构记录（REFACTOR）
 
 本文件记录 Lucas.app 的「行为不变」重构：每个阶段的边界、改动映射、判定依据、验证结果与回滚方式。
-版本号与用户可见行为在全部阶段保持不变。前端 11 个读取源码文本的测试文件（286 条 expect）在 P1/P2 内不改动；P3 只按已确认决策改写被 CSS 合并牵连的断言，未受牵连的原样保留（见 §7 D1/C1）。
+版本号与用户可见行为在全部阶段保持不变。前端 11 个读取源码文本的测试文件（286 条 expect）在 P1/P2 和 P3 首批均未改动；§7 D1/C1 的受影响断言处理规则仍适用于后续批次。
 
 - 仓库：`hamel-independent` 的 git worktree，分支 `codex/comfort-colors`
 - 技术栈：Wails v2.17.1 + Go + React 19 + TypeScript + Vite + Vitest
@@ -32,9 +32,9 @@
 | P0 | 基线验证 + 重构清单 + 风险地图 | 已完成（未改源码） |
 | P1 | 前端纯逻辑层提取与等价性判定 | 已完成 |
 | P2 | 大组件拆分（受限：冻结被源码断言钉死的四个文件，见 §7 D2） | 已完成 |
-| P3 | CSS 补丁层收敛（按 §7 D1/C1 改写受牵连断言 + 声明级等价比对） | 尚未实施 |
+| P3 | CSS 首批保守去冗余及可复用声明级证明 | 已接通运行证据转换；成对页面实测、独立验收和提交待办（见 §2C） |
 | P4 | 根 Go 包按域机械分文件，保留错误与 store 别名；修复一处存量测试同步 | 独立代码门禁通过，放行本阶段本地提交（见 §2B.6） |
-| P5 | 原生 UI 全流程验收、最终构建及回归、推送与安装 | 尚未执行（交付约束见 §7.5） |
+| P5 | 原生 UI 全流程验收、最终构建及回归、推送与安装 | 无备份安装入口已接线并完成开发自测；正式流程未执行（见 §7.5） |
 
 ---
 
@@ -267,6 +267,66 @@ P2 范围明确为 `b189cb8..9996433`（含 P1 收尾）；`frontend/src/compone
 
 ---
 
+## 2C. P3 首批 CSS 去冗余（待独立验收）
+
+基线 `51aba26`（父 `9996433`），分支 `codex/comfort-colors`。沿用现有视觉，不改 JSX、className、入口样式导入/顺序、已有测试、绑定、依赖或版本。只删除两份 CSS 的 **17 条源码声明**，以及删空的规则；其余未重排。行号均为基线源码行号：
+
+| 批次 | 删除及后置覆盖 | 明确保留 |
+|---|---|---|
+| A · `refinements.css`，5 条 | L3 `.brand-mark` 的 `width` / `height` 26px → `layout-refine.css:6` 的 24px；L7 侧栏两分支的 `width:100%`，L8 文件/资源两分支的 `width` / `height:100%` → `layout-hardfix.css:2–4` | L7/L8 `flex:1`、L8 `margin:0`、L12 `.file-shell.dock-bottom > .file-panel` 两尺寸及其余规则 |
+| B · `modern-ui.css`，12 条 | L4 标题字 12→13px、L15 进程副标题 9→11px → `apple-layout.css:138/144`；L6–14 的标题、指标、网络与进程字号及行最小高度 → `stately.css:48–52,57,59–61`。L8 的中间 16px（`polish.css:73`）和 L15 的中间 10px（`stately.css:62`）不改 | 拖动层、`.resource-peer strong`、终止按钮字号及内边距；286 条源码断言无变动 |
+
+每批顺序执行 `npm run build`，从实际 `dist/index.html` 读取样式链接和原始 CSS 后比对。辅助执行 `node node_modules/vite/bin/vite.js build --minify false --outDir <单独临时目录>`，用于追踪默认构建预先省去的三条指标字号和合并的选择器组，不替代默认构建。辅助产物验证 `apple-design → stately → apple-layout → SettingsDialog` 的实际相对顺序，源码位置映射见 [17 条源声明与覆盖证据](file:///private/tmp/lucas-refactor/p3-impl/final-source-origin-audit.json)。
+
+| 比对 | 默认构建 | 非压缩辅助构建 |
+|---|---|---|
+| 基线 → A | 5 条被覆盖；0 个未解释差异 | 5 条被覆盖；0 个未解释差异 |
+| A → B | 9 项（8 条完整声明 + 1 个合并选择器组分支）；0 个未解释差异 | 12 条被覆盖；0 个未解释差异 |
+| 基线 → 最终门禁构建 | 14 项；0 个未解释差异 | A/B 逐批共 17 条 |
+
+默认 CSS 字节数 `93832 → 93763 → 93205`；最终 SHA-256 `b7fdbe71cf02e166f17c9e3b963b8881d2cd7f2986d511cd1c2791af51bed90f`。体积和哈希不是等价依据。
+
+### 2C.1 证明工具与证据格式
+
+在项目根目录用锁文件对应的完整前端开发依赖运行（证明工具从 `frontend` 解析现有 PostCSS，工具本身不安装依赖）：
+
+```sh
+node scripts/css-cascade-cases.mjs
+node scripts/css-cascade-dump.mjs manifest.json output-dir
+node scripts/css-cascade-verify.mjs before.json after.json new-output-dir
+# 明确只验构建产物或源码时才加 --symbolic-only
+```
+
+自测可用 `CSS_CASCADE_TEST_TMPDIR` 指定已有的临时目录；用例只创建并清理自己的随机子目录。`verify` 要求输出目录的父级已存在，并在读取任何输入清单前独占创建新目录；已存在的路径直接拒绝，不清空、不复用。读取失败可能留下空目录；按本次退出码和新目录的 `comparison.json` 判定，换新目录重试，不把旧报告当成当次输出。
+
+清单为 `version: 1`，`mode: build | source | live`，`styles` 按真实样式表顺序排列。每项含稳定 `id`、零起始 `order`、`source`、`kind`、`media`、`disabled`、`sha256`，以及原文 `text` 或 `file`（二选一）。`file` 必须是相对于清单的非空路径，拒绝绝对路径及盘符限定路径；只接收可信本机清单和样式文件。相对路径检查不是沙箱，不阻止 `..` 或符号链接，提供者须核对解析后的实际文件。构建链接位置用稳定 `id` 对齐，产物文件名可变。
+
+`live` 的 `capture` 记录 `stateId`、三个为 `true` 的标记 `documentStyleOrderRecorded` / `inlineStylesRecorded` / `dynamicLifecycleRecorded`、`rootAttributes`（含 `data-theme`）、`inline[] {element,text,sha256}`（含 `documentElement`）及 `lifecycle[]`。四个已知来源 `ResourcePanel`、`ResourceHistory`、`CommandDock`、`AppearanceStudio` 都必须有实际生命周期记录。每行仅允许 `source`、`lifecycleId`、`status` 和下表所列字段：
+
+| `status` | 必填附加字段 | 与当前样式表的关系 |
+| --- | --- | --- |
+| `present` | `insertionOrder` | 必须恰有一条当前 `dynamic` 样式，`lifecycleId`、`source`、`insertionOrder` 一致，现时 `text`、`sha256`、`media`、`disabled` 由该样式提供；不允许 `removalOrder` 或卸载内容。 |
+| `removed` | `insertionOrder`、`removalOrder`、`text`、`sha256`、`media`、`disabled` | 该实例不在当前样式中。`text` 是实际卸载时的原文，`sha256` 必须匹配其 UTF-8 字节，`media` 为实际字符串，`disabled` 为实际布尔值；两份清单逐项比较，包括原文和元数据。仅确实观测到空样式才用空原文及其哈希，不能用空串或默认值填补缺失观测。 |
+| `never-mounted` | 无 | 该来源无当前样式和挂载历史；不能同时有其他挂载实例，不能携带插入、卸载或样式历史字段，即使值为 `null`。 |
+
+`lifecycleId` 在单份清单内唯一；同一来源可以有多个确实挂载过的不同实例。插入、卸载共享非负安全整数的全局事件序号，不能重复；卸载必须晚于插入。序号可有间隔，不代表当前样式表次序，也不要求清单按行排序。`present` 和 `removed` 不能互相替代；独立验收须针对同一实际交互，成对采集打开/在场、切换/关闭后的基线与候选，包含卸载时状态。缺字段或观测时机不明即未完成，不能从当前样式或源码反填。格式完整不等于采集真实，卸载快照也不能证明中间未采样时段一致。
+
+`provenance.jsonl` 保留原文、来源、位置、顺序、分支和条件；`effective.json` 通过有序事件及属性索引表达潜在匹配/交叉与不确定写入（不能安全展开的按通配写入/重置保留）；`proof.json` 列出删除、留存覆盖及未决项。仅证明同一启用、无附加媒体条件样式表内、顶层、非分层、普通重要性的四类长属性常量；仅接受受限简单选择器，要求每个删除分支同优先级且有后置留存覆盖。未知值、变量、回退、简写、特殊条件和复杂分支不作归约。工具不是通用浏览器计算样式引擎；整表换序、未知变化、缺少真实运行输入默认失败。合成夹具只验工具，不计为真实运行证据。
+
+live 清单的普通静态表不能带自有生命周期字段（含空值），四个已知运行时来源不能标为静态；不猜测未知来源。根属性已记录值一律为字符串；根 `style` 可省略重复键，已记录（包括空串）时须与 `documentElement` 行内原文完全相同，并不得与显式属性存在性矛盾。此同侧校验不改变静态消除规则，也不代表运行等价或验收。
+
+### 2C.2 开发自测和验收边界
+
+- 运行输入已按 v1 接线：当前样式采样实际 CSSOM `disabled`，受支持卸载在同步 DOM 删除前采样并由删除记录确认；未知值拒绝转换。保持用户选定的原实测界面。合成转换和成对比较自测不替代真实产品页面验收；成对页面实测、视觉核对和独立签核仍待执行。
+- CSS 改动前工具 66 项通过；最后增加原文保守性反例后，17 正例、44 反例、6 契约检查，共 **67 项**，退出 0。默认模式对缺少真实输入的构建清单实际退出 1。
+- 本次 live 证明器修复：原 67 项保留，另加 42 项定向检查，共 **109 项**，退出 0；原有独立合成用例 **16 项**，退出 0。CLI 实测新目录正例退出 0；卸载原文变化、输出复用、绝对路径各退出 1。未重跑全量门禁或浏览器；[定向检查与变更指纹](file:///private/tmp/lucas-refactor/p3-proof-fix)。
+- `go build ./...`（5.45s）、`go vet ./...`（1.48s）、`go test ./... -count=1 -timeout=120s -json`（5.81s）、`go test -race ./... -count=1 -timeout=180s -json`（16.80s）均退出 0；普通和 race 各 4 包 / 84 顶层 / 10 子例全过，0 跳过，无 `DATA RACE` 报告。
+- `npm run test`（4.11s，57 文件 / 428 例）与 `npm run build`（3.50s）均退出 0。冻结文件、测试、入口、原 plist 未改，暂存区为空；没有提交、推送或安装。
+- Go 测试使用临时主目录、缓存和离线依赖。两轮实测未改的系统 `top`，8 次已知公网 IP 查询尝试在请求前被拒绝，不替换结果；无本轮后代残留。该环境不提供 OS 级全面禁读禁网，不证明未知外联为零。
+- [完整证据目录](file:///private/tmp/lucas-refactor/p3-impl)：包含三个真实默认构建、三个辅助构建、前后声明记录、覆盖证明、完整门禁日志及指纹。`ResourcePanel.tsx:239`、`ResourceHistory.tsx:54`、`CommandDock.tsx:93`、`AppearanceStudio.tsx:137` 的样式模板和 `App.tsx:93/102–103`、`appearance.ts:299–304` 的行内入口本轮只核源码，未捕获页面中的真实文本、次序、装卸及主题/外观值。独立验收需用隔离实例捕获这些输入，并核对品牌、面板停靠/拖动、资源标题/指标/进程等受影响状态以及相关主题切换；不要把 `--symbolic-only` 判定当作运行验收。原生全流程仍归 P5。
+
+---
+
 ## 3. 去重判定表（只合并已证明等价的，其余保留）
 
 ### 3.1 `formatBytes` —— 三份行为分叉，**不合并**
@@ -448,8 +508,9 @@ P1 提交信息为 `refactor(phase1): extract pure frontend helpers, keep behavi
 ### 7.5 最新交付决定（2026-12-15）
 
 - 用户明确取消旧版应用备份，取代 D3、C2 和原先依赖旧应用副本的安装回滚方案。不为本次交付备份旧 `.app`，也不改变真实 store。
-- 最终开发和测试完成后，授权将关联分支常规推送到 `origin` 并安装到本机；不提前推送或安装仅完成 P4 的项目。P3 尚未实施，P5 原生 UI 全流程验收、最终构建、推送和安装均未完成。
+- 最终开发和测试完成后，授权将关联分支常规推送到 `origin` 并安装到本机；P3 首批开发自测不触发推送或安装。P3 的真实运行输入与独立验收未完成；P5 原生 UI 全流程验收、最终构建、推送和安装均未完成。
 - 保持版本 `3.4.1`；不创建 tag、不发 Release、不运行 `scripts/upload_github_snapshot.py`；不改 remote 或 Git 配置，不 force push、不 amend、不跳过 hooks。不连接生产，不读取真实凭据，不修改 store 或用户工具配置。
+- `scripts/install_macos.sh` 只定位仓库根，并以本机核验的固定绝对 Python 路径执行 `scripts/install_macos.py`（`-I -B`，完整参数原样转发）；换机器或升级解释器须重新核验。安装核心采用经审查的原字节，开发自测 39 项假包夹具通过，帮助与非法参数验证未进入安装。独立临时真实系统主套件为 12/13；`swap-missing` 过强的槽清空断言失败，经原现场复核确认保留可疑候选符合契约。此处不变更清理策略，不代表正式安装放行；最终构建、真实目标条件和原生交互仍待独立验收。
 
 ---
 

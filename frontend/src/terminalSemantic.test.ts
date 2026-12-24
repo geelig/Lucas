@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Terminal } from '@xterm/xterm';
 import { colorizePlainLine, completionSpans, fileColorRole, SemanticTerminalStream } from './terminalSemantic';
 import { colorForRole, load, type CustomAppearance } from './appearance';
 
@@ -190,6 +191,53 @@ describe('semantic terminal colors', () => {
     const stream = new SemanticTerminalStream(() => true);
     expect(stream.push(bytes('drwxrwxr-x 7 renew'))).toEqual(new Uint8Array());
     expect(stream.push(bytes(' renew 46 1月  29 2021 test\n'))).not.toEqual(new Uint8Array());
+  });
+
+  it('lands pending text before new bytes when semantic colors are disabled', async () => {
+    const terminal = new Terminal({ cols: 80, rows: 4 });
+    let enabled = true;
+    const stream = new SemanticTerminalStream(() => enabled);
+    const write = (data: Uint8Array) => new Promise<void>((resolve) => terminal.write(data, resolve));
+    try {
+      expect(stream.push(bytes('git sta'))).toEqual(new Uint8Array());
+      enabled = false;
+      const output = stream.push(bytes('tus\r\n'));
+      expect(new TextDecoder().decode(output)).toBe('git status\r\n');
+      await write(output);
+      expect(terminal.buffer.active.getLine(0)?.translateToString(true)).toBe('git status');
+      expect(terminal.buffer.active.getLine(0)?.getCell(0)?.isFgDefault()).toBe(true);
+      expect(stream.hasPending).toBe(false);
+      expect(stream.flush()).toEqual(new Uint8Array());
+    } finally { terminal.dispose(); }
+  });
+
+  it('flushes held ANSI bytes without adding colors after disabling semantic colors', () => {
+    let enabled = true;
+    const stream = new SemanticTerminalStream(() => enabled);
+    const input = '\x1b[32mclean\x1b[0m git status';
+    expect(stream.push(bytes(input))).toEqual(new Uint8Array());
+    enabled = false;
+    expect(stream.flush()).toEqual(bytes(input));
+    expect(stream.hasPending).toBe(false);
+  });
+
+  it('keeps a UTF-8 character split across disabling and re-enabling intact in xterm', async () => {
+    const terminal = new Terminal({ cols: 80, rows: 4 });
+    let enabled = true;
+    const stream = new SemanticTerminalStream(() => enabled);
+    const character = bytes('中');
+    const write = (data: Uint8Array) => new Promise<void>((resolve) => terminal.write(data, resolve));
+    try {
+      expect(stream.push(bytes('prefix '))).toEqual(new Uint8Array());
+      expect(stream.push(character.subarray(0, 1))).toEqual(new Uint8Array());
+      enabled = false;
+      await write(stream.push(character.subarray(1, 2)));
+      enabled = true;
+      await write(stream.push(character.subarray(2)));
+      await write(stream.push(bytes(' tail\r\n')));
+      await write(stream.flush());
+      expect(terminal.buffer.active.getLine(0)?.translateToString(true)).toBe('prefix 中 tail');
+    } finally { terminal.dispose(); }
   });
 
   it('colors bash completion columns by file type and keeps the timestamp', () => {

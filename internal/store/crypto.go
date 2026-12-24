@@ -114,18 +114,18 @@ func (s *Store) loadCredentials() error {
 	return nil
 }
 
-func (s *Store) writeCredentials(secrets map[string]credentials) error {
+func (s *Store) encodeCredentials(secrets map[string]credentials) ([]byte, error) {
 	plaintext, err := json.Marshal(secrets)
 	if err != nil {
-		return fmt.Errorf("store: encode credentials: %w", err)
+		return nil, fmt.Errorf("store: encode credentials: %w", err)
 	}
 	gcm, err := credentialGCM(s.key)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	nonce := make([]byte, gcm.NonceSize())
 	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
-		return fmt.Errorf("store: generate credential nonce: %w", err)
+		return nil, fmt.Errorf("store: generate credential nonce: %w", err)
 	}
 	ciphertext := gcm.Seal(nil, nonce, plaintext, nil)
 	envelope := encryptedCredentials{
@@ -135,13 +135,9 @@ func (s *Store) writeCredentials(secrets map[string]credentials) error {
 	}
 	data, err := json.MarshalIndent(envelope, "", "  ")
 	if err != nil {
-		return fmt.Errorf("store: encode credential envelope: %w", err)
+		return nil, fmt.Errorf("store: encode credential envelope: %w", err)
 	}
-	data = append(data, '\n')
-	if err := writeFileAtomic(filepath.Join(s.dir, credentialsFileName), data, 0o600); err != nil {
-		return fmt.Errorf("store: write credentials: %w", err)
-	}
-	return nil
+	return append(data, '\n'), nil
 }
 
 func credentialGCM(key []byte) (cipher.AEAD, error) {

@@ -1,5 +1,6 @@
 import type { CustomAppearance } from './appearance';
 import { colorForRole, load } from './appearance';
+import { TerminalTimestampGutter } from './terminalGutter';
 import { shellPrompt } from './terminalSyntax';
 import type { IBufferLine, IDecoration, IMarker, Terminal } from '@xterm/xterm';
 
@@ -43,6 +44,7 @@ interface PromptEntry {
   foldedLines?: IBufferLine[];
   foldedFillCount?: number;
   foldedRowCount?: number;
+  restoreTimestamps?: (start: number) => void;
 }
 
 const cellHeight = (terminal: Terminal): number => {
@@ -95,14 +97,17 @@ function removeFoldRows(terminal: Terminal, start: number, end: number): { lines
   return { lines, fill };
 }
 
-function restoreFoldRows(terminal: Terminal, start: number, lines: IBufferLine[], fill: number): boolean {
+function restoreFoldRows(terminal: Terminal, start: number, lines: IBufferLine[], fill: number): number | undefined {
   const buffer = mutableFoldBuffer(terminal);
-  if (!buffer || !lines.length) return Boolean(buffer);
+  if (!buffer) return;
+  if (!lines.length) return start;
   const amount = lines.length;
   const cursor = buffer.ybase + buffer.y;
   const oldYbase = buffer.ybase;
   const shift = (position: number) => position >= start ? position + amount : position;
+  const expandedLength = buffer.lines.length + amount;
   buffer.lines.splice(start, 0, ...lines);
+  const trimmed = expandedLength - buffer.lines.length;
   buffer.ybase = shift(oldYbase);
   buffer.ydisp = shift(buffer.ydisp);
   buffer.savedY = shift(buffer.savedY);
@@ -116,7 +121,7 @@ function restoreFoldRows(terminal: Terminal, start: number, lines: IBufferLine[]
   }
   terminal.clearSelection();
   redrawFoldRows(terminal);
-  return true;
+  return start - trimmed;
 }
 
 /**
@@ -188,16 +193,23 @@ export class TerminalOutputFolding {
     const cursorRow = buffer.baseY + buffer.cursorY;
     const foldEnd = cursorRow > block.start && cursorRow < block.end ? cursorRow : block.end;
     entry.foldedRowCount = Math.max(0, foldEnd - block.start - 1);
-    const removal = removeFoldRows(this.terminal, block.start + 2, foldEnd);
+    const foldStart = block.start + 2;
+    const restoreTimestamps = TerminalTimestampGutter.captureFoldedRows(this.terminal, foldStart, foldEnd);
+    const removal = removeFoldRows(this.terminal, foldStart, foldEnd);
     if (removal) {
       entry.foldedLines = removal.lines;
       entry.foldedFillCount = removal.fill;
+      entry.restoreTimestamps = restoreTimestamps;
     }
   }
 
   private restoreEntry(entry: PromptEntry) {
     if (!entry.foldedLines || entry.marker.isDisposed) return;
-    if (restoreFoldRows(this.terminal, entry.marker.line + 2, entry.foldedLines, entry.foldedFillCount ?? 0)) {
+    const restoreTimestamps = entry.restoreTimestamps;
+    const restoredStart = restoreFoldRows(this.terminal, entry.marker.line + 2, entry.foldedLines, entry.foldedFillCount ?? 0);
+    if (restoredStart !== undefined) {
+      restoreTimestamps?.(restoredStart);
+      entry.restoreTimestamps = undefined;
       entry.foldedLines = undefined;
       entry.foldedFillCount = undefined;
       entry.foldedRowCount = undefined;
@@ -257,6 +269,7 @@ export class TerminalOutputFolding {
       const entry: PromptEntry = { marker, text: line.translateToString(true) };
       marker.onDispose(() => {
         this.collapsed.delete(marker.id);
+        entry.restoreTimestamps = undefined;
         entry.foldedLines = undefined;
         entry.foldedFillCount = undefined;
         entry.foldedRowCount = undefined;
@@ -269,7 +282,7 @@ export class TerminalOutputFolding {
     }
     if (added) this.entries.sort((a, b) => a.marker.line - b.marker.line);
     this.scanAnchor?.dispose();
-    this.scanAnchor = buffer.length ? this.terminal.registerMarker(buffer.length - 1 - cursorRow) : undefined;
+    this.scanAnchor = buffer.length ? this.terminal.registerMarker(0) : undefined;
     this.hasScanned = true;
 
     const viewportStart = buffer.viewportY;

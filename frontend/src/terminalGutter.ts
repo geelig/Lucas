@@ -38,32 +38,54 @@ interface GutterEntry { marker: IMarker; time: string; isPrompt: boolean; decora
  * left padding with pointer events and text selection disabled.
  */
 export class TerminalTimestampGutter {
+  private static readonly byTerminal = new WeakMap<Terminal, TerminalTimestampGutter>();
   private entries: GutterEntry[] = [];
+  private generation = 0;
   private paletteKey = '';
   private metricsKey = '';
   private readonly oscDisposable: { dispose: () => void };
 
   constructor(private readonly terminal: Terminal, private readonly enabled: () => boolean, private readonly appearance: () => CustomAppearance = load) {
+    TerminalTimestampGutter.byTerminal.set(terminal, this);
     this.oscDisposable = terminal.parser.registerOscHandler(7770, (data) => {
       if (!this.enabled()) return true;
       const match = data.match(/^(\d{2}:\d{2}:\d{2});(prompt|history)$/);
-      if (!match) return true;
-      const marker = terminal.registerMarker(0);
-      if (marker.line < 0) { marker.dispose(); return true; }
-      const entry: GutterEntry = { marker, time: match[1], isPrompt: match[2] === 'prompt' };
-      marker.onDispose(() => {
-        entry.decoration?.dispose();
-        const index = this.entries.indexOf(entry);
-        if (index >= 0) this.entries.splice(index, 1);
-      });
-      this.entries.push(entry);
-      while (this.entries.length > MAX_ENTRIES) {
-        const oldest = this.entries[0];
-        oldest.marker.dispose();
-        if (this.entries[0] === oldest) this.entries.shift();
-      }
+      if (match) this.registerStamp(0, match[1], match[2] === 'prompt');
       return true;
     });
+  }
+
+  static captureFoldedRows(terminal: Terminal, start: number, end: number): ((restoredStart: number) => void) | undefined {
+    const gutter = this.byTerminal.get(terminal);
+    if (!gutter || !gutter.enabled() || terminal.buffer.active.type !== 'normal') return;
+    const generation = gutter.generation;
+    // xterm disposes markers on deleted rows, so retain their metadata before the splice.
+    const stamps = gutter.entries
+      .filter(({ marker }) => marker.line >= start && marker.line < end)
+      .map(({ marker, time, isPrompt }) => ({ offset: marker.line - start, time, isPrompt }));
+    if (!stamps.length) return;
+    return (restoredStart) => {
+      const buffer = terminal.buffer.active;
+      if (gutter.generation !== generation || !gutter.enabled() || buffer.type !== 'normal') return;
+      const cursor = buffer.baseY + buffer.cursorY;
+      for (const { offset, time, isPrompt } of stamps) {
+        const row = restoredStart + offset;
+        if (row >= 0 && row < buffer.length) gutter.registerStamp(row - cursor, time, isPrompt);
+      }
+    };
+  }
+
+  private registerStamp(offset: number, time: string, isPrompt: boolean) {
+    const marker = this.terminal.registerMarker(offset);
+    if (!marker || marker.line < 0) { marker?.dispose(); return; }
+    const entry: GutterEntry = { marker, time, isPrompt };
+    marker.onDispose(() => {
+      entry.decoration?.dispose();
+      const index = this.entries.indexOf(entry);
+      if (index >= 0) this.entries.splice(index, 1);
+    });
+    this.entries.push(entry);
+    while (this.entries.length > MAX_ENTRIES) this.entries[0].marker.dispose();
   }
 
   update() {
@@ -127,6 +149,7 @@ export class TerminalTimestampGutter {
   }
 
   private clearAll() {
+    this.generation += 1;
     for (const entry of [...this.entries]) entry.marker.dispose();
     this.entries = [];
     this.paletteKey = '';
@@ -134,6 +157,7 @@ export class TerminalTimestampGutter {
   }
 
   dispose() {
+    TerminalTimestampGutter.byTerminal.delete(this.terminal);
     this.oscDisposable.dispose();
     this.clearAll();
   }

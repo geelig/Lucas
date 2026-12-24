@@ -212,8 +212,9 @@ type transferTracker struct {
 }
 
 type trackedTransfer struct {
-	cancel context.CancelFunc
-	files  []io.Closer
+	ctx         context.Context
+	cancel      context.CancelFunc
+	stopCleanup func() bool
 }
 
 func (t *transferTracker) begin(parent context.Context, id string) (context.Context, error) {
@@ -230,37 +231,41 @@ func (t *transferTracker) begin(parent context.Context, id string) (context.Cont
 		cancel()
 		return nil, ErrTransferExists
 	}
-	t.transfers[id] = &trackedTransfer{cancel: cancel}
+	t.transfers[id] = &trackedTransfer{ctx: ctx, cancel: cancel}
 	return ctx, nil
 }
 
 func (t *transferTracker) setFiles(id string, files ...io.Closer) {
 	t.mu.Lock()
 	if transfer := t.transfers[id]; transfer != nil {
-		transfer.files = append([]io.Closer(nil), files...)
+		transfer.stopCleanup = context.AfterFunc(transfer.ctx, func() {
+			for _, file := range files {
+				_ = file.Close()
+			}
+		})
 	}
 	t.mu.Unlock()
 }
 
 func (t *transferTracker) end(id string) {
 	t.mu.Lock()
+	transfer := t.transfers[id]
 	delete(t.transfers, id)
 	t.mu.Unlock()
+	if transfer.stopCleanup != nil {
+		transfer.stopCleanup()
+	}
+	transfer.cancel()
 }
 
 func (t *transferTracker) Cancel(id string) error {
 	t.mu.Lock()
+	defer t.mu.Unlock()
 	transfer := t.transfers[id]
 	if transfer == nil {
-		t.mu.Unlock()
 		return ErrTransferNotFound
 	}
 	transfer.cancel()
-	files := append([]io.Closer(nil), transfer.files...)
-	t.mu.Unlock()
-	for _, file := range files {
-		_ = file.Close()
-	}
 	return nil
 }
 
@@ -299,11 +304,11 @@ func copyWithProgress(ctx context.Context, input io.Reader, output io.Writer, to
 			}
 		}
 		if readErr != nil {
-			if errors.Is(readErr, io.EOF) {
-				return done, nil
-			}
 			if ctx.Err() != nil {
 				return done, ctx.Err()
+			}
+			if errors.Is(readErr, io.EOF) {
+				return done, nil
 			}
 			return done, readErr
 		}

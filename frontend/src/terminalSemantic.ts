@@ -1,4 +1,5 @@
 const encoder = new TextEncoder();
+const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 import { colorForRole, load, type CustomAppearance } from './appearance';
 import { colorizeSyntaxText, commands, genericSyntaxSpans, paintSyntaxSpans, shellPrompt, type SyntaxSpan } from './terminalSyntax';
 
@@ -245,31 +246,43 @@ export function colorizePlainLine(line: string, appearance: CustomAppearance = l
 
 /** Streaming semantic colors for servers that emit plain, uncoloured text. */
 export class SemanticTerminalStream {
-  private pending = '';
-  private decoder = new TextDecoder();
+  private pending?: Uint8Array;
   constructor(private readonly enabled: () => boolean, private readonly appearance: () => CustomAppearance = load) {}
 
   push(data: Uint8Array): Uint8Array {
-    const text = this.pending + this.decoder.decode(data, { stream: true });
-    this.pending = '';
-    if (!this.enabled()) return data;
-    const lastNewline = text.lastIndexOf('\n');
-    const complete = lastNewline >= 0 ? text.slice(0, lastNewline + 1) : '';
-    this.pending = lastNewline >= 0 ? text.slice(lastNewline + 1) : text;
-    if (!complete && this.pending && /[$#]\s*$/.test(this.pending)) return this.flush();
-    return encoder.encode(this.colorize(complete));
+    let input = data;
+    if (this.pending) {
+      input = new Uint8Array(this.pending.length + data.length);
+      input.set(this.pending);
+      input.set(data, this.pending.length);
+      this.pending = undefined;
+    }
+    if (!this.enabled() || !input.length) return input;
+    const end = input.lastIndexOf(10) + 1;
+    if (end < input.length) this.pending = input.subarray(end);
+    if (end) return this.colorize(input.subarray(0, end));
+    if (/[$#]\s*$/.test(this.decode(input) ?? '')) return this.flush();
+    return new Uint8Array();
   }
 
   flush(): Uint8Array {
     const value = this.pending;
-    this.pending = '';
-    return encoder.encode(this.colorize(value));
+    this.pending = undefined;
+    if (!value) return new Uint8Array();
+    return this.enabled() ? this.colorize(value) : value;
   }
 
-  get hasPending() { return this.pending.length > 0; }
+  get hasPending() { return this.pending !== undefined; }
 
-  private colorize(value: string): string {
+  private decode(value: Uint8Array): string | undefined {
+    // xterm can complete a UTF-8 sequence across writes; a replacement character cannot.
+    try { return decoder.decode(value); } catch { return undefined; }
+  }
+
+  private colorize(value: Uint8Array): Uint8Array {
+    const text = this.decode(value);
+    if (text === undefined) return value;
     const appearance = this.appearance();
-    return value.split('\n').map((line) => colorizePlainLine(line, appearance)).join('\n');
+    return encoder.encode(text.split('\n').map((line) => colorizePlainLine(line, appearance)).join('\n'));
   }
 }

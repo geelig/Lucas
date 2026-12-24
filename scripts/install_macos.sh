@@ -1,25 +1,11 @@
 #!/bin/sh
 set -eu
-ROOT=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
-SOURCE="$ROOT/Lucas.app"
-TARGET="/Applications/Lucas.app"
-STAGE="/Applications/.Lucas.installing-$$.app"
-BACKUP=""
+ROOT=$(CDPATH= cd -- "$(/usr/bin/dirname "$0")/.." && pwd)
 
-test -x "$SOURCE/Contents/MacOS/Lucas"
-codesign --verify --deep --strict "$SOURCE"
-trap 'rm -rf "$STAGE"' EXIT HUP INT TERM
-ditto "$SOURCE" "$STAGE"
-codesign --verify --deep --strict "$STAGE"
-if [ -d "$TARGET" ]; then
-  BACKUP="/private/tmp/Lucas-before-install-$(date +%Y%m%d-%H%M%S).app"
-  mv "$TARGET" "$BACKUP"
-fi
-if ! mv "$STAGE" "$TARGET"; then
-  if [ -n "$BACKUP" ] && [ ! -e "$TARGET" ]; then mv "$BACKUP" "$TARGET"; fi
+# Pinned to the verified interpreter on this Mac. Revalidate after moving or upgrading it.
+PYTHON=/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/bin/python3.14
+if [ ! -f "$PYTHON" ] || [ ! -x "$PYTHON" ]; then
+  printf 'Verified local Python is unavailable; installer did not run.\n' >&2
   exit 1
 fi
-trap - EXIT HUP INT TERM
-"/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister" -f "$TARGET"
-printf 'Installed: %s\n' "$TARGET"
-if [ -n "$BACKUP" ]; then printf 'Previous version: %s\n' "$BACKUP"; fi
+exec "$PYTHON" -I -B "$ROOT/scripts/install_macos.py" "$@"

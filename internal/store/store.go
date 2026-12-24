@@ -70,6 +70,9 @@ func NewAt(dir string, legacyPath ...string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("store: create directory: %w", err)
 	}
+	if err := recoverStoreTransaction(dir); err != nil {
+		return nil, err
+	}
 
 	s := &Store{dir: dir, secrets: make(map[string]credentials)}
 	profilesPath := filepath.Join(dir, profilesFileName)
@@ -444,13 +447,11 @@ func (s *Store) persist(doc Document, secrets map[string]credentials) error {
 		return fmt.Errorf("store: encode profiles: %w", err)
 	}
 	data = append(data, '\n')
-	if err := writeFileAtomic(filepath.Join(s.dir, profilesFileName), data, 0o600); err != nil {
-		return fmt.Errorf("store: write profiles: %w", err)
-	}
-	if err := s.writeCredentials(secrets); err != nil {
+	credentialData, err := s.encodeCredentials(secrets)
+	if err != nil {
 		return err
 	}
-	return nil
+	return writeStorePair(s.dir, s.key, data, credentialData, writeFileAtomic)
 }
 
 func (s *Store) groupExists(id string) bool {

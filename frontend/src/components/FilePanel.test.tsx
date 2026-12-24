@@ -6,6 +6,15 @@ import { FilePanel, fileTypeLabel, formatFileSize, formatFileTime } from './File
 const session: Session = { id: 'local', profileId: 'p', name: 'Local', protocol: 'local', state: 'connected' };
 
 describe('Finder-like file table', () => {
+  it('isolates operation state by session identity', () => {
+    const props = { session, transfers: [], dock: 'left' as const, followCwd: true, onToggleFollowCwd: () => undefined, onClose: () => undefined, notify: () => undefined };
+    const first = FilePanel(props);
+    const second = FilePanel({ ...props, session: { ...session, id: 'other' } });
+    expect(first.key).toBe(session.id);
+    expect(second.key).toBe('other');
+    expect(second.type).toBe(first.type);
+  });
+
   it('renders all requested columns in the reference order', () => {
     const html = renderToStaticMarkup(<FilePanel session={session} transfers={[]} dock="left" followCwd onToggleFollowCwd={() => undefined} onClose={() => undefined} notify={() => undefined} />);
     for (const label of ['名称', '修改时间', '类型', '大小', '权限', '所有者', '分组']) expect(html).toContain(label);

@@ -105,10 +105,9 @@ export class TerminalOutputFlow {
         this.queuedBytes -= head.bytes.length;
         this.skipped += head.bytes.length;
       } else {
-        const cut = head.bytes.length - excess;
-        head.bytes = head.bytes.subarray(cut);
-        this.queuedBytes -= cut;
-        this.skipped += cut;
+        head.bytes = head.bytes.subarray(excess);
+        this.queuedBytes -= excess;
+        this.skipped += excess;
       }
     }
   }

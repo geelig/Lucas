@@ -1,11 +1,10 @@
 /* Compact Apple-inspired proportions and draggable hairlines. */
 .brand-bar { padding-left: 76px; }
-.brand-mark { width: 26px; height: 26px; }
 .protocol-gem { width: 22px; height: 22px; border-radius: 7px; }
 .profile-row { min-height: 34px; }.profile-open { gap: 8px; padding-top: 4px; padding-bottom: 4px; }
 .sidebar-shell, .file-shell, .resource-shell { position: relative; flex: none; display: flex; min-width: 0; min-height: 0; }
-.sidebar-shell > .sidebar, .sidebar-shell > .left-console { width: 100%; flex: 1; }
-.file-shell > .file-panel, .resource-shell > .resource-panel { width: 100%; height: 100%; flex: 1; margin: 0; }
+.sidebar-shell > .sidebar, .sidebar-shell > .left-console { flex: 1; }
+.file-shell > .file-panel, .resource-shell > .resource-panel { flex: 1; margin: 0; }
 .resize-handle { position: absolute; z-index: 35; flex: none; background: transparent; }
 .resize-x { top: 0; bottom: 0; right: 0; width: 6px; cursor: col-resize; }
 .resize-y { left: 0; right: 0; top: 0; height: 6px; cursor: row-resize; }

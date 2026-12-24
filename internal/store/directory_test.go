@@ -6,9 +6,16 @@ import (
 	"testing"
 )
 
-func TestMigrateToCopiesEncryptedStoreAndPreservesSource(t *testing.T) {
+func testStoreHome(t *testing.T) string {
+	t.Helper()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	return home
+}
+
+func TestMigrateToCopiesEncryptedStoreAndPreservesSource(t *testing.T) {
+	home := testStoreHome(t)
 	source := filepath.Join(home, "Library", "Application Support", "Lucas 2")
 	s, err := NewAt(source, filepath.Join(home, "missing.json"))
 	if err != nil {
@@ -103,5 +110,124 @@ func TestDefaultStoreDirectoryAtMigratesLegacy(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(want, "credentials.key"))
 	if err != nil || string(data) != "legacy-key" {
 		t.Fatalf("legacy key was not preserved: %q, %v", data, err)
+	}
+}
+
+func TestMigrateToRepeatedRemembersLatestDirectory(t *testing.T) {
+	home := testStoreHome(t)
+	s, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := s.Directory()
+	first, second := filepath.Join(home, "first"), filepath.Join(home, "second")
+	for _, target := range []string{first, second} {
+		if err := s.MigrateTo(target); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.SaveProfile(Profile{ID: "latest", Name: "Latest", Protocol: "ssh", Password: "latest-secret"}); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(base, locationFileName))
+	if err != nil || string(raw) != second {
+		t.Errorf("canonical location = %q, %v; want %q", raw, err, second)
+	}
+	for _, custom := range []string{first, second} {
+		if _, err := os.Stat(filepath.Join(custom, locationFileName)); !os.IsNotExist(err) {
+			t.Errorf("custom directory contains location file: %s, %v", custom, err)
+		}
+	}
+	reopened, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reopened.Directory() != second {
+		t.Errorf("reopened directory = %q, want %q", reopened.Directory(), second)
+	}
+	if p, ok := reopened.Profile("latest"); !ok || p.Password != "latest-secret" {
+		t.Error("latest profile and credentials were not reopened")
+	}
+}
+
+func TestMigrateToLegacyCustomRecordsCanonicalLocation(t *testing.T) {
+	home := testStoreHome(t)
+	source := filepath.Join(home, "legacy-custom")
+	if _, err := NewAt(source, filepath.Join(home, "missing.json")); err != nil {
+		t.Fatal(err)
+	}
+	legacyLocation := filepath.Join(home, "Library", "Application Support", "Lucas 2", locationFileName)
+	if err := os.MkdirAll(filepath.Dir(legacyLocation), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(legacyLocation, []byte(source), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(home, "target")
+	if err := s.MigrateTo(target); err != nil {
+		t.Fatal(err)
+	}
+	base := filepath.Join(home, "Library", "Application Support", "Lucas")
+	if raw, err := os.ReadFile(filepath.Join(base, locationFileName)); err != nil || string(raw) != target {
+		t.Errorf("canonical location = %q, %v; want %q", raw, err, target)
+	}
+	if raw, err := os.ReadFile(legacyLocation); err != nil || string(raw) != source {
+		t.Errorf("legacy pointer changed: %q, %v", raw, err)
+	}
+	if _, err := os.Stat(filepath.Join(source, locationFileName)); !os.IsNotExist(err) {
+		t.Errorf("location was written into legacy custom directory: %v", err)
+	}
+	reopened, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reopened.Directory() != target {
+		t.Errorf("reopened directory = %q, want %q", reopened.Directory(), target)
+	}
+}
+
+func TestMigrateToLocationFailureKeepsDirectory(t *testing.T) {
+	home := testStoreHome(t)
+	s, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := s.Directory()
+	first := filepath.Join(home, "first")
+	if err := s.MigrateTo(first); err != nil {
+		t.Fatal(err)
+	}
+	location := filepath.Join(base, locationFileName)
+	if err := os.Remove(location); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(location, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.MigrateTo(filepath.Join(home, "second")); err == nil {
+		t.Fatal("expected location write failure")
+	}
+	if s.Directory() != first {
+		t.Errorf("failed migration changed active directory to %q", s.Directory())
+	}
+	if err := os.Remove(location); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(location, []byte(first), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveProfile(Profile{ID: "after-failure", Protocol: "local"}); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := reopened.Profile("after-failure"); !ok {
+		t.Error("save after failed migration did not use original directory")
 	}
 }

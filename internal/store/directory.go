@@ -10,6 +10,10 @@ import (
 
 const locationFileName = "config-location"
 
+func canonicalStoreDirectory(home string) string {
+	return filepath.Join(home, "Library", "Application Support", "Lucas")
+}
+
 func defaultStoreDirectory() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -19,11 +23,16 @@ func defaultStoreDirectory() (string, error) {
 }
 
 func defaultStoreDirectoryAt(home string) (string, error) {
-	base := filepath.Join(home, "Library", "Application Support", "Lucas")
+	base := canonicalStoreDirectory(home)
 	if raw, err := os.ReadFile(filepath.Join(base, locationFileName)); err == nil {
 		if custom := strings.TrimSpace(string(raw)); filepath.IsAbs(custom) {
 			return custom, nil
 		}
+	}
+	if _, err := os.Stat(filepath.Join(base, transactionFileName)); err == nil {
+		return base, nil
+	} else if !os.IsNotExist(err) {
+		return "", err
 	}
 	if _, err := os.Stat(filepath.Join(base, profilesFileName)); err == nil {
 		return base, nil
@@ -35,6 +44,11 @@ func defaultStoreDirectoryAt(home string) (string, error) {
 			if custom := strings.TrimSpace(string(raw)); filepath.IsAbs(custom) {
 				return custom, nil
 			}
+		}
+		if _, err := os.Stat(filepath.Join(candidate, transactionFileName)); err == nil {
+			return candidate, nil
+		} else if !os.IsNotExist(err) {
+			return "", err
 		}
 		if _, err := os.Stat(filepath.Join(candidate, profilesFileName)); err == nil {
 			legacy = candidate
@@ -85,6 +99,13 @@ func (s *Store) MigrateTo(target string) error {
 	if target == s.dir {
 		return nil
 	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	if err := recoverStoreTransaction(s.dir); err != nil {
+		return err
+	}
 	if entries, err := os.ReadDir(target); err == nil && len(entries) > 0 {
 		return fmt.Errorf("%w: destination is not empty", ErrConflict)
 	}
@@ -119,17 +140,14 @@ func (s *Store) MigrateTo(target string) error {
 	if err := os.Rename(stage, target); err != nil {
 		return err
 	}
-	s.dir = target
-	base, err := defaultStoreDirectory()
-	if err != nil {
-		return err
-	}
+	base := canonicalStoreDirectory(home)
 	if err := os.MkdirAll(base, 0o700); err != nil {
-		return err
+		return fmt.Errorf("store: copied data to %q but could not create the location directory: %w", target, err)
 	}
 	if err := writeFileAtomic(filepath.Join(base, locationFileName), []byte(target), 0o600); err != nil {
-		return fmt.Errorf("migration succeeded but cannot record location: %w", err)
+		return fmt.Errorf("store: copied data to %q but could not record its location: %w", target, err)
 	}
+	s.dir = target
 	return nil
 }
 

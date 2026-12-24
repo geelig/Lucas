@@ -12,7 +12,7 @@ import { LineTimestamp } from '../terminalStream';
 import { createZmodemHandler } from '../zmodem';
 import { load, subscribe, terminalTheme } from '../appearance';
 import { ClipboardGetText, ClipboardSetText } from '../../wailsjs/runtime/runtime';
-import { findHighRiskCommand, isMultiLinePaste } from '../terminalInputGuard';
+import { findHighRiskCommand, isMultiLinePaste, unbracketTerminalPaste } from '../terminalInputGuard';
 import { addHistory } from '../commandHistory';
 import { SemanticTerminalStream } from '../terminalSemantic';
 import { canFitTerminal, refreshTerminalMetrics, TerminalPtySizeSync, terminalPtyColumns } from '../terminalMetrics';
@@ -55,26 +55,29 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   const [guardWarning, setGuardWarning] = useState('');
   const inputBuffer = useRef('');
 
-  const handleTerminalInput = (data: string) => {
+  const handleTerminalInput = (data: string, pasteConfirmed = false) => {
+    const input = unbracketTerminalPaste(data);
+    const bracketedPaste = input !== data;
     if (preferencesRef.current.commandGuard) {
-      const end = data.search(/[\r\n]/);
-      const candidate = end >= 0 ? inputBuffer.current + data.slice(0, end) : data;
-      const dangerous = findHighRiskCommand(data, preferencesRef.current.commandRules) || findHighRiskCommand(candidate, preferencesRef.current.commandRules);
+      const end = input.search(/[\r\n]/);
+      const candidate = end >= 0 ? inputBuffer.current + input.slice(0, end) : input;
+      const dangerous = findHighRiskCommand(input, preferencesRef.current.commandRules) || findHighRiskCommand(candidate, preferencesRef.current.commandRules);
       if (dangerous) {
         inputBuffer.current = '';
         setGuardWarning(dangerous);
-        void backend.write(session.id, '\x03');
+        void backend.write(session.id, '\x03').catch(() => undefined);
         return;
       }
     }
-    if (preferencesRef.current.pasteWarning && isMultiLinePaste(data)) { setPendingPaste(data); return; }
-    if (data === '\x03') { inputBuffer.current = ''; flowRef.current?.interrupt(); }
+    if (!pasteConfirmed && preferencesRef.current.pasteWarning && isMultiLinePaste(input)) { setPendingPaste(data); return; }
+    if (bracketedPaste) inputBuffer.current += input;
+    else if (data === '\x03') { inputBuffer.current = ''; flowRef.current?.interrupt(); }
     else if (data === '\b' || data === '\x7f') inputBuffer.current = inputBuffer.current.slice(0, -1);
-    else if (/\r|\n/.test(data)) {
-      if (inputBuffer.current.trim()) addHistory(inputBuffer.current, session.name);
-      inputBuffer.current = '';
+    else {
+      const lines = (inputBuffer.current + input).split(/\r\n|\r|\n/);
+      inputBuffer.current = lines.pop()!;
+      for (const line of lines) if (line.trim()) addHistory(line, session.name);
     }
-    else inputBuffer.current += data;
     void backend.write(session.id, data).catch(() => undefined);
   };
   const inputHandlerRef = useRef(handleTerminalInput);
@@ -292,18 +295,21 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     if (backwards) searchAddon.current?.findPrevious(query, options); else searchAddon.current?.findNext(query, options);
   };
 
-  return <div className={`terminal-view ${active ? 'active' : ''}`} onMouseDown={onActivate} onContextMenu={(event) => {
-    if (!preferencesRef.current.rightClickPaste || !terminal.current) return;
-    event.preventDefault(); event.stopPropagation();
-    void ClipboardGetText().then((value) => { if (value) inputHandlerRef.current(value); }).catch(() => setZmodemNote('无法读取系统剪贴板'));
-  }} onPasteCapture={(event) => {
-    const value = event.clipboardData.getData('text');
-    if (!value) return;
-    event.preventDefault(); event.stopPropagation(); inputHandlerRef.current(value);
-  }}>
-    {pendingPaste && <Modal title="确认多行粘贴" subtitle={`${pendingPaste.split(/\r\n|\r|\n/).length} 行内容将发送到当前终端。`} onClose={() => setPendingPaste('')} size="medium" footer={<><button className="button secondary" onClick={() => setPendingPaste('')}>取消</button><button className="button primary" onClick={() => { const value = pendingPaste; setPendingPaste(''); value.split(/\r\n|\r|\n/).filter((line) => line.trim()).forEach((line) => addHistory(line, session.name)); void backend.write(session.id, value); }}>确认粘贴</button></>}><pre className="paste-preview">{pendingPaste.slice(0, 2000)}</pre></Modal>}
+  const pastePreview = unbracketTerminalPaste(pendingPaste);
+
+  return <div className={`terminal-view ${active ? 'active' : ''}`} onMouseDown={onActivate}>
+    {pendingPaste && <Modal title="确认多行粘贴" subtitle={`${pastePreview.split(/\r\n|\r|\n/).length} 行内容将发送到当前终端。`} onClose={() => setPendingPaste('')} size="medium" footer={<><button className="button secondary" onClick={() => setPendingPaste('')}>取消</button><button className="button primary" onClick={() => { setPendingPaste(''); handleTerminalInput(pendingPaste, true); }}>确认粘贴</button></>}><pre className="paste-preview">{pastePreview.slice(0, 2000)}</pre></Modal>}
     {guardWarning && <Modal title="高风险命令已拦截" subtitle="该命令没有发送到终端。请确认影响后再使用其他安全方式。" onClose={() => setGuardWarning('')} size="small" footer={<button className="button primary" onClick={() => setGuardWarning('')}>知道了</button>}><div className="blocked-command"><code>{guardWarning}</code><p>命令命中了当前高风险规则，可在偏好设置中修改规则。</p></div></Modal>}
-    <div className={`terminal-host ${preferences.outputFolding ? 'folding' : ''}`} ref={host} />
+    <div className={`terminal-host ${preferences.outputFolding ? 'folding' : ''}`} ref={host} onContextMenu={(event) => {
+      const term = terminal.current;
+      if (!preferencesRef.current.rightClickPaste || !term) return;
+      event.preventDefault(); event.stopPropagation();
+      void ClipboardGetText().then((value) => { if (value && terminal.current === term) term.paste(value); }).catch(() => setZmodemNote('无法读取系统剪贴板'));
+    }} onPasteCapture={(event) => {
+      const value = event.clipboardData.getData('text/plain');
+      if (!value) return;
+      event.preventDefault(); event.stopPropagation(); terminal.current?.paste(value);
+    }} />
     {zmodemNote && <div className="zmodem-status"><span>{zmodemNote}</span>{zmodemPath && <button className="zmodem-reveal" onClick={() => void backend.revealInFinder(zmodemPath)}>在 Finder 中显示</button>}<button aria-label="关闭传输提示" onClick={() => { setZmodemNote(''); setZmodemPath(''); }}><X size={13} /></button></div>}
     {searchOpen && <div className="terminal-search" onMouseDown={(event) => event.stopPropagation()}>
       <Search size={15} /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); find(event.shiftKey); } if (event.key === 'Escape') setSearchOpen(false); }} placeholder="在终端中查找" />

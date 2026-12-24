@@ -60,64 +60,65 @@ type sshConnector struct {
 	options  SSHOptions
 }
 
-func (c *sshConnector) Connect(ctx context.Context, options ConnectOptions, hooks Hooks) (Connection, FileSystem, error) {
+func (c *sshConnector) Connect(ctx context.Context, options ConnectOptions, hooks Hooks) (_ Connection, _ FileSystem, err error) {
 	chain, err := c.openClient(ctx, hooks, make(map[string]bool), 0)
 	if err != nil {
+		if ctx.Err() != nil {
+			return nil, nil, ctx.Err()
+		}
 		return nil, nil, err
 	}
+	defer func() {
+		if err != nil {
+			_ = chain.Close()
+			if ctx.Err() != nil {
+				err = ctx.Err()
+			}
+		}
+	}()
 	fileClient, err := sftp.NewClient(chain.client)
 	if err != nil {
-		_ = chain.Close()
 		return nil, nil, err
 	}
 	chain.sftp = fileClient
 
 	terminal, err := chain.client.NewSession()
 	if err != nil {
-		_ = chain.Close()
 		return nil, nil, err
 	}
 	stdin, err := terminal.StdinPipe()
 	if err != nil {
-		_ = terminal.Close()
-		_ = chain.Close()
 		return nil, nil, err
 	}
 	stdout, err := terminal.StdoutPipe()
 	if err != nil {
-		_ = terminal.Close()
-		_ = chain.Close()
 		return nil, nil, err
 	}
 	stderr, err := terminal.StderrPipe()
 	if err != nil {
-		_ = terminal.Close()
-		_ = chain.Close()
 		return nil, nil, err
 	}
 	cols, rows, err := terminalSize(options)
 	if err != nil {
-		_ = terminal.Close()
-		_ = chain.Close()
 		return nil, nil, err
 	}
 	modes := ssh.TerminalModes{ssh.TTY_OP_ISPEED: 38400, ssh.TTY_OP_OSPEED: 38400}
 	if err := terminal.RequestPty("xterm-256color", rows, cols, modes); err != nil {
-		_ = terminal.Close()
-		_ = chain.Close()
 		return nil, nil, err
 	}
 	if err := terminal.Shell(); err != nil {
-		_ = terminal.Close()
-		_ = chain.Close()
+		return nil, nil, err
+	}
+	osName := detectSSHOS(ctx, chain.client)
+	chain.stopCancel()
+	if err := ctx.Err(); err != nil {
 		return nil, nil, err
 	}
 	reader, writer := io.Pipe()
 	go combineSSHOutput(stdout, stderr, writer)
 	connection := &sshConnection{
-		terminal: terminal, stdin: stdin, output: reader, chain: chain,
+		terminal: terminal, stdin: stdin, output: reader, chain: chain, osName: osName,
 	}
-	connection.osName = detectSSHOS(ctx, chain.client)
 	return connection, &sftpFileSystem{client: fileClient}, nil
 }
 
@@ -135,23 +136,25 @@ func combineSSHOutput(stdout, stderr io.Reader, output *io.PipeWriter) {
 }
 
 type sshClientChain struct {
-	client *ssh.Client
-	parent *sshClientChain
-	sftp   *sftp.Client
-	once   sync.Once
+	client     *ssh.Client
+	parent     *sshClientChain
+	sftp       *sftp.Client
+	stopCancel func() bool
+	once       sync.Once
 }
 
 func (c *sshClientChain) Close() error {
 	var err error
 	c.once.Do(func() {
-		if c.sftp != nil {
-			_ = c.sftp.Close()
-		}
-		if c.client != nil {
+		// SFTP close waits on its reader; close the physical transport first.
+		if c.parent != nil {
+			err = c.parent.Close()
+		} else {
+			c.stopCancel()
 			err = c.client.Close()
 		}
-		if c.parent != nil {
-			_ = c.parent.Close()
+		if c.sftp != nil {
+			_ = c.sftp.Close()
 		}
 	})
 	return err
@@ -200,7 +203,7 @@ func (c *sshConnector) openClient(ctx context.Context, hooks Hooks, visited map[
 	if parent == nil {
 		raw, err = (&net.Dialer{}).DialContext(ctx, "tcp", address)
 	} else {
-		raw, err = dialJumpContext(ctx, parent.client, address)
+		raw, err = parent.client.Dial("tcp", address)
 	}
 	if err != nil {
 		if parent != nil {
@@ -208,41 +211,23 @@ func (c *sshConnector) openClient(ctx context.Context, hooks Hooks, visited map[
 		}
 		return nil, err
 	}
-	stopCancel := context.AfterFunc(ctx, func() { _ = raw.Close() })
+	var stopCancel func() bool
+	if parent == nil {
+		stopCancel = context.AfterFunc(ctx, func() { _ = raw.Close() })
+	} else {
+		stopCancel = parent.stopCancel
+	}
 	connection, channels, requests, err := ssh.NewClientConn(raw, address, config)
-	stopCancel()
 	if err != nil {
-		_ = raw.Close()
 		if parent != nil {
 			_ = parent.Close()
+		} else {
+			stopCancel()
+			_ = raw.Close()
 		}
 		return nil, err
 	}
-	return &sshClientChain{client: ssh.NewClient(connection, channels, requests), parent: parent}, nil
-}
-
-func dialJumpContext(ctx context.Context, client *ssh.Client, address string) (net.Conn, error) {
-	type result struct {
-		connection net.Conn
-		err        error
-	}
-	results := make(chan result, 1)
-	go func() {
-		connection, err := client.Dial("tcp", address)
-		results <- result{connection, err}
-	}()
-	select {
-	case result := <-results:
-		return result.connection, result.err
-	case <-ctx.Done():
-		go func() {
-			result := <-results
-			if result.connection != nil {
-				_ = result.connection.Close()
-			}
-		}()
-		return nil, ctx.Err()
-	}
+	return &sshClientChain{client: ssh.NewClient(connection, channels, requests), parent: parent, stopCancel: stopCancel}, nil
 }
 
 func (c *sshConnector) clientConfig(ctx context.Context, hooks Hooks) (*ssh.ClientConfig, func(), error) {
@@ -693,8 +678,6 @@ func (c *sshConnection) Resize(cols, rows int) error {
 func (c *sshConnection) Close() error {
 	var err error
 	c.closeOne.Do(func() {
-		_ = c.stdin.Close()
-		_ = c.terminal.Close()
 		err = c.chain.Close()
 		_ = c.output.Close()
 	})
