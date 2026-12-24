@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { collectGroupScope, collectGroupTargets, errorText, readCommands, sortedSnapshot } from './appHelpers';
+import { collectGroupScope, collectGroupTargets, errorText, readCommands, sendBatchCommand, sortedSnapshot } from './appHelpers';
 import type { Group, Profile, Snapshot } from './types';
 
 const values = new Map<string, string>();
@@ -138,6 +138,42 @@ describe('app helpers', () => {
       ];
       const ids = collectGroupScope([group('root', '生产', 0), group('child', '数据库', 0, 'root'), group('grandchild', '只读', 0, 'child')], 'root');
       expect(collectGroupTargets(profiles, ids).map((item) => item.id)).toEqual(['p1', 'p2']);
+    });
+  });
+
+  describe('sendBatchCommand', () => {
+    const guard = { enabled: true, rules: 'rm\nmv' };
+
+    it('throws before writing anything when the command is blocked', async () => {
+      const writes: Array<[string, string]> = [];
+      const write = async (id: string, data: string) => { writes.push([id, data]); };
+      await expect(sendBatchCommand('rm -rf /data', ['s1', 's2'], guard, write)).rejects.toThrow('高风险命令已拦截');
+      expect(writes).toEqual([]);
+    });
+
+    it('checks every segment of a compound command', async () => {
+      const write = vi.fn(async () => undefined);
+      await expect(sendBatchCommand('cd /tmp && rm -rf x', ['s1'], guard, write)).rejects.toThrow('高风险命令已拦截');
+      expect(write).not.toHaveBeenCalled();
+    });
+
+    it('writes the command with a carriage return to every session when allowed', async () => {
+      const writes: Array<[string, string]> = [];
+      const write = async (id: string, data: string) => { writes.push([id, data]); };
+      await sendBatchCommand('uptime', ['s1', 's2'], guard, write);
+      expect(writes).toEqual([['s1', 'uptime\r'], ['s2', 'uptime\r']]);
+    });
+
+    it('sends without filtering when the guard is disabled', async () => {
+      const writes: Array<[string, string]> = [];
+      const write = async (id: string, data: string) => { writes.push([id, data]); };
+      await sendBatchCommand('rm file', ['s1'], { enabled: false, rules: 'rm' }, write);
+      expect(writes).toEqual([['s1', 'rm file\r']]);
+    });
+
+    it('propagates write failures so the dialog stays open', async () => {
+      const write = async () => { throw new Error('会话已断开'); };
+      await expect(sendBatchCommand('uptime', ['s1'], guard, write)).rejects.toThrow('会话已断开');
     });
   });
 });

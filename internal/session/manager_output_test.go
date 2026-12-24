@@ -170,3 +170,53 @@ func TestOutputSequenceTracksRawBytes(t *testing.T) {
 		t.Fatalf("state = %+v", state)
 	}
 }
+
+func TestManagerForgetReleasesFinishedSessionOnly(t *testing.T) {
+	conn := newFakeConnection()
+	m := NewManager()
+	if err := m.Register("local", func(store.Profile) Connector {
+		return fakeConnector{conn: conn}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	info, err := m.Open(context.Background(), store.Profile{Protocol: "local"}, ConnectOptions{}, Hooks{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.writes.Write([]byte("history")); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		data, err := m.Output(info.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(data) > 0 || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	// Forgetting an active session must be refused; output stays available.
+	m.Forget(info.ID)
+	if _, err := m.Output(info.ID); err != nil {
+		t.Fatalf("active session was forgotten: %v", err)
+	}
+
+	if err := m.Close(info.ID); err != nil {
+		t.Fatal(err)
+	}
+	// Close keeps the output for review until Forget is called explicitly.
+	if _, err := m.Output(info.ID); err != nil {
+		t.Fatalf("Close dropped reviewable output: %v", err)
+	}
+	m.Forget(info.ID)
+	m.Forget(info.ID) // idempotent
+	if _, err := m.Output(info.ID); !errors.Is(err, ErrSessionNotFound) {
+		t.Fatalf("forgotten Output error = %v, want %v", err, ErrSessionNotFound)
+	}
+	if items := m.List(); len(items) != 0 {
+		t.Fatalf("forgotten session still listed: %+v", items)
+	}
+}

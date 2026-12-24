@@ -184,8 +184,8 @@ func TestAppProbeCleanupAndErrorContract(t *testing.T) {
 				if waitContextErr := waitAppProbeEvent(t, conn.waited, "connection Wait"); waitContextErr != nil {
 					t.Fatalf("connection Wait followed context cancellation: %v", waitContextErr)
 				}
-				if got.info.ID == "" || len(items) != 1 || items[0].State != session.StateClosed {
-					t.Fatalf("probe session was not closed: %+v", items)
+				if got.info.ID == "" || len(items) != 0 {
+					t.Fatalf("probe session was not released: %+v", items)
 				}
 				profile, ok := st.Profile("probe")
 				if !ok || profile.OS != tc.os {

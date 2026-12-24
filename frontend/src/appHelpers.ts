@@ -1,5 +1,6 @@
 import type { Group, Profile, SavedCommand, Snapshot } from './types';
 import { readStored } from './storage';
+import { findHighRiskCommand } from './terminalInputGuard';
 
 /** Turns any thrown value into a single-line user-facing message. */
 export const errorText = (reason: unknown) => reason instanceof Error ? reason.message : String(reason);
@@ -39,4 +40,21 @@ export function collectGroupScope(groups: Group[], rootId: string): Set<string> 
 /** Profiles that belong to any of the given group ids (ungrouped profiles are excluded). */
 export function collectGroupTargets(profiles: Profile[], groupIds: Set<string>): Profile[] {
   return profiles.filter((profile) => profile.groupId && groupIds.has(profile.groupId));
+}
+
+/**
+ * Sends one command to every selected session. A blocked high-risk command
+ * throws before anything is written, so callers neither save nor close their
+ * dialog; the thrown message is safe to show to the user.
+ */
+export async function sendBatchCommand(
+  command: string,
+  ids: string[],
+  guard: { enabled: boolean; rules: string },
+  write: (id: string, data: string) => Promise<void>,
+): Promise<void> {
+  if (guard.enabled && findHighRiskCommand(command, guard.rules)) {
+    throw new Error('高风险命令已拦截，未发送到任何会话。可修改命令或在偏好设置中调整规则。');
+  }
+  await Promise.all(ids.map((id) => write(id, `${command}\r`)));
 }

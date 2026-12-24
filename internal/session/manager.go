@@ -118,11 +118,28 @@ func (m *Manager) Open(ctx context.Context, profile store.Profile, options Conne
 		},
 		conn: connection, fs: filesystem, hooks: hooks, done: make(chan struct{}),
 	}
-	if filesystem != nil {
-		if home, homeErr := filesystem.Home(ctx); homeErr == nil {
-			entry.home = home
-			entry.info.Cwd = home
+	if filesystem != nil && ctx.Err() == nil {
+		type homeResult struct {
+			path string
+			err  error
 		}
+		home := make(chan homeResult, 1)
+		go func() {
+			path, err := filesystem.Home(ctx)
+			home <- homeResult{path, err}
+		}()
+		select {
+		case result := <-home:
+			if result.err == nil {
+				entry.home = result.path
+				entry.info.Cwd = result.path
+			}
+		case <-ctx.Done():
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		_ = connection.Close()
+		return Info{}, err
 	}
 	if protocol == "local" {
 		entry.info.OS = runtime.GOOS
@@ -130,17 +147,18 @@ func (m *Manager) Open(ctx context.Context, profile store.Profile, options Conne
 	if provider, ok := connection.(interface{ OperatingSystem() string }); ok {
 		entry.info.OS = provider.OperatingSystem()
 	}
+	info := entry.info
 	m.mu.Lock()
 	m.sessions[id] = entry
 	m.mu.Unlock()
 	if hooks.State != nil {
 		hooks.State(id, StateConnected, "")
 	}
-	if hooks.Cwd != nil && entry.info.Cwd != "" {
-		hooks.Cwd(id, entry.info.Cwd)
+	if hooks.Cwd != nil && info.Cwd != "" {
+		hooks.Cwd(id, info.Cwd)
 	}
 	go m.readLoop(entry)
-	return entry.info, nil
+	return info, nil
 }
 
 func profileAddress(profile store.Profile) string {
@@ -376,6 +394,22 @@ func (m *Manager) Close(sessionID string) error {
 	err := entry.conn.Close()
 	<-entry.done
 	return err
+}
+
+// Forget drops a finished session and its retained output from the manager.
+// Close alone keeps output readable so a server-side disconnect can still be
+// reviewed; Forget is the explicit release once the owner no longer needs it
+// (user closed the tab, or a bounded probe completed). Active sessions are
+// never forgotten: callers must Close first. Forgetting twice is a no-op.
+func (m *Manager) Forget(sessionID string) {
+	m.mu.Lock()
+	entry := m.sessions[sessionID]
+	if entry == nil || (entry.info.State != StateClosed && entry.info.State != StateError) {
+		m.mu.Unlock()
+		return
+	}
+	delete(m.sessions, sessionID)
+	m.mu.Unlock()
 }
 
 func (m *Manager) List() []Info {

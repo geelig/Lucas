@@ -85,6 +85,8 @@ func (a *App) DetectProfileOperatingSystem(profileID string) (info session.Info,
 			if closeErr := a.sessions.Close(info.ID); err == nil {
 				err = closeErr
 			}
+			// The probe has no terminal tab to review; release its retained output.
+			a.sessions.Forget(info.ID)
 		}()
 	}
 	if err != nil {
@@ -110,8 +112,16 @@ func (a *App) WriteBinary(id, data string) error {
 }
 
 func (a *App) Resize(id string, cols, rows int) error { return a.sessions.Resize(id, cols, rows) }
-func (a *App) CloseSession(id string) error           { return a.sessions.Close(id) }
-func (a *App) AnswerPrompt(id, answer string) error   { return a.prompts.Answer(id, answer) }
+
+// CloseSession ends a session the user explicitly closed. The tab is already
+// gone on the frontend, so its retained output is released as well.
+func (a *App) CloseSession(id string) error {
+	err := a.sessions.Close(id)
+	a.sessions.Forget(id)
+	return err
+}
+
+func (a *App) AnswerPrompt(id, answer string) error { return a.prompts.Answer(id, answer) }
 
 func (a *App) GetOutput(id string) (string, error) {
 	data, err := a.sessions.Output(id)

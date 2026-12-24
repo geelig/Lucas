@@ -58,9 +58,11 @@ func TestDetectProfileOperatingSystemPersistsAndCloses(t *testing.T) {
 	if profile.OS != runtime.GOOS {
 		t.Fatalf("saved OS = %q, want %q", profile.OS, runtime.GOOS)
 	}
-	items := a.sessions.List()
-	if len(items) != 1 || items[0].State != session.StateClosed {
-		t.Fatalf("probe session was not closed: %+v", items)
+	if items := a.sessions.List(); len(items) != 0 {
+		t.Fatalf("probe session was not released: %+v", items)
+	}
+	if _, err := a.sessions.Output(info.ID); err != session.ErrSessionNotFound {
+		t.Fatalf("probe output error = %v, want %v", err, session.ErrSessionNotFound)
 	}
 }
 

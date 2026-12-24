@@ -3,9 +3,8 @@ import type { Preferences, Profile, PromptRequest, SavedCommand, Session, Snapsh
 import type { DeleteRequest, GroupEditor, OSDetectionState, ProfileEditor } from '../appTypes';
 import { dockModules, type PanelModule, type PanelSide } from '../preferences';
 import { backend } from '../backend';
-import { errorText } from '../appHelpers';
+import { errorText, sendBatchCommand } from '../appHelpers';
 import { uid } from '../utils';
-import { findHighRiskCommand } from '../terminalInputGuard';
 import { addHistory } from '../commandHistory';
 import { ProfileDialog } from './ProfileDialog';
 import { SettingsDialog } from './SettingsDialog';
@@ -120,11 +119,7 @@ export function AppDialogs({
       onSavedChange={setSavedCommands}
       onClose={() => setShowCommand(false)}
       onSend={async (command, ids) => {
-        if (preferences.commandGuard && findHighRiskCommand(command, preferences.commandRules)) {
-          notify('高风险命令已拦截，未发送到任何会话', 'error');
-          return;
-        }
-        await Promise.all(ids.map((id) => backend.write(id, `${command}\r`)));
+        await sendBatchCommand(command, ids, { enabled: preferences.commandGuard, rules: preferences.commandRules }, backend.write);
         addHistory(command, activeSession?.name || '批量发送');
         notify(`命令已发送到 ${ids.length} 个会话`, 'success');
       }}
