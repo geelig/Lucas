@@ -1,17 +1,25 @@
+const PREFIX = 'nexio';
+const LEGACY_PREFIX = 'lucas';
+
 export function readStored(key: string): string | null {
   try {
-    return globalThis.localStorage?.getItem(`lucas.${key}`) ?? null;
+    const storage = globalThis.localStorage;
+    if (!storage) return null;
+    return storage.getItem(`${PREFIX}.${key}`) ?? storage.getItem(`${LEGACY_PREFIX}.${key}`);
   } catch {
     return null;
   }
 }
 
 export function writeStored(key: string, value: string): void {
-  try { globalThis.localStorage?.setItem(`lucas.${key}`, value); } catch { /* Keep in-memory state when storage is unavailable. */ }
+  try { globalThis.localStorage?.setItem(`${PREFIX}.${key}`, value); } catch { /* Keep in-memory state when storage is unavailable. */ }
 }
 
 export function removeStored(key: string): void {
   try {
-    globalThis.localStorage?.removeItem(`lucas.${key}`);
+    const storage = globalThis.localStorage;
+    if (!storage) return;
+    storage.removeItem(`${PREFIX}.${key}`);
+    storage.removeItem(`${LEGACY_PREFIX}.${key}`);
   } catch { /* Ignore unavailable storage. */ }
 }

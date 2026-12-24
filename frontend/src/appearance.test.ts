@@ -38,13 +38,13 @@ describe('custom appearance', () => {
     };
     expect(save(expected)).toEqual({ ...expected, permission: '#a1b2c3' });
     expect(load()).toEqual({ ...expected, permission: '#a1b2c3' });
-    expect(JSON.parse(localStorage.getItem(`lucas.${APPEARANCE_STORAGE_KEY}`) || '{}')).toEqual({
+    expect(JSON.parse(localStorage.getItem(`nexio.${APPEARANCE_STORAGE_KEY}`) || '{}')).toEqual({
       version: 2, overrides: { background: '#102030', permission: '#a1b2c3', fileName: '#fedcba' },
     });
   });
 
   it('falls back to defaults for malformed JSON and non-object values', () => {
-    localStorage.setItem(`lucas.${APPEARANCE_STORAGE_KEY}`, '{bad json');
+    localStorage.setItem(`nexio.${APPEARANCE_STORAGE_KEY}`, '{bad json');
     expect(load()).toEqual(DEFAULT_APPEARANCE);
     expect(validate(null)).toEqual(DEFAULT_APPEARANCE);
     expect(validate([])).toEqual(DEFAULT_APPEARANCE);
@@ -61,7 +61,7 @@ describe('custom appearance', () => {
   });
 
   it('migrates inherited legacy colors by role and retains custom colors across presets', () => {
-    localStorage.setItem('lucas.appearance', JSON.stringify({ background: '#1c1c1c', permissionRead: '#6796E6', historyTimestamp: '#f8f8f2', owner: '#123abc' }));
+    localStorage.setItem('nexio.appearance', JSON.stringify({ background: '#1c1c1c', permissionRead: '#6796E6', historyTimestamp: '#f8f8f2', owner: '#123abc' }));
     expect(load()).toEqual({ ...DEFAULT_APPEARANCE, owner: '#123abc' });
     const vivid = defaultPalette('midnight', 'vivid');
     expect(load('midnight', 'vivid')).toEqual({ ...vivid, owner: '#123abc' });

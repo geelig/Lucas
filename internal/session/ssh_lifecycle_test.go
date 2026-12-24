@@ -17,7 +17,7 @@ import (
 
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
-	"lucas/internal/store"
+	"nexio/internal/store"
 )
 
 type lifecycleSSHServer struct {

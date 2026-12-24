@@ -66,12 +66,12 @@ describe('xterm color buffer', () => {
     const formatter = new LineTimestamp(() => true, () => new Date('2026-11-20T12:34:56'));
     const bytes = (value: string) => new TextEncoder().encode(value);
     const first = '\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m                                                                                                                       \r \r';
-    const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jlucas@bogon ~ % \x1b[K\x1b[?2004h';
+    const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jnexio@bogon ~ % \x1b[K\x1b[?2004h';
     const stamps: string[] = [];
     terminal.parser.registerOscHandler(7770, (data) => { stamps.push(data); return true; });
     await waitWrite(terminal, new TextDecoder().decode(formatter.apply(bytes(first))));
     await waitWrite(terminal, new TextDecoder().decode(formatter.apply(bytes(second))));
-    expect(terminal.buffer.active.getLine(0)?.translateToString(true).trimEnd()).toBe('lucas@bogon ~ %');
+    expect(terminal.buffer.active.getLine(0)?.translateToString(true).trimEnd()).toBe('nexio@bogon ~ %');
     expect(stamps).toEqual(['12:34:56;prompt']);
     terminal.dispose();
   });

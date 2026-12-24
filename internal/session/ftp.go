@@ -16,7 +16,7 @@ import (
 
 	"github.com/jlaffaye/ftp"
 
-	"lucas/internal/store"
+	"nexio/internal/store"
 )
 
 var (
@@ -359,7 +359,7 @@ func (f *ftpFileSystem) Download(ctx context.Context, source, destination, trans
 		}
 	}()
 
-	temp, err := os.CreateTemp(filepath.Dir(destination), ".lucas-download-*")
+	temp, err := os.CreateTemp(filepath.Dir(destination), ".nexio-download-*")
 	if err != nil {
 		return err
 	}

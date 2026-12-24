@@ -7,9 +7,9 @@ import (
 
 	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 
-	appkit "lucas/internal/app"
-	"lucas/internal/session"
-	"lucas/internal/store"
+	appkit "nexio/internal/app"
+	"nexio/internal/session"
+	"nexio/internal/store"
 )
 
 type Snapshot struct {
@@ -32,7 +32,7 @@ func NewApp() *App {
 	a.vimColors.Store(true)
 	a.prompts = appkit.NewPromptBroker(func(request appkit.PromptRequest) {
 		if a.ctx != nil {
-			wruntime.EventsEmit(a.ctx, "lucas:prompt", request)
+			wruntime.EventsEmit(a.ctx, "nexio:prompt", request)
 		}
 	})
 	a.registerConnectors()
@@ -43,7 +43,7 @@ func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	st, err := store.New()
 	if err != nil {
-		panic(fmt.Sprintf("无法初始化 Lucas 配置: %v", err))
+		panic(fmt.Sprintf("无法初始化 Nexio 配置: %v", err))
 	}
 	a.store = st
 }

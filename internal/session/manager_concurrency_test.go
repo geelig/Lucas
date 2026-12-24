@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"lucas/internal/store"
+	"nexio/internal/store"
 )
 
 func openFakeManagerSession(t *testing.T, hooks Hooks) (*Manager, *fakeConnection, Info) {

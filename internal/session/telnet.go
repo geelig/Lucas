@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"lucas/internal/store"
+	"nexio/internal/store"
 )
 
 const (

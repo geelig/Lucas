@@ -466,7 +466,7 @@ func TestSFTPDownloadCancellationPreservesDestination(t *testing.T) {
 	if err != nil || string(data) != "original" {
 		t.Fatalf("destination = %q, err = %v", data, err)
 	}
-	assertNoTemporaryFiles(t, directory, ".lucas-download-*")
+	assertNoTemporaryFiles(t, directory, ".nexio-download-*")
 }
 
 func TestSFTPDownloadCommitsTemporaryFile(t *testing.T) {
@@ -484,5 +484,5 @@ func TestSFTPDownloadCommitsTemporaryFile(t *testing.T) {
 	if err != nil || string(data) != "replacement" {
 		t.Fatalf("destination = %q, err = %v", data, err)
 	}
-	assertNoTemporaryFiles(t, directory, ".lucas-download-*")
+	assertNoTemporaryFiles(t, directory, ".nexio-download-*")
 }

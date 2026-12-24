@@ -17,7 +17,7 @@ import (
 func TestMigrateWebKitDataAtRetriesInterruptedCopy(t *testing.T) {
 	home := t.TempDir()
 	source := filepath.Join(home, "Library", "WebKit", "com.lucas.independent", "WebsiteData", "Default", "one", "two", "LocalStorage")
-	target := filepath.Join(home, "Library", "WebKit", "com.lucas.terminal", "WebsiteData", "Default", "one", "two", "LocalStorage")
+	target := filepath.Join(home, "Library", "WebKit", "com.nexio.terminal", "WebsiteData", "Default", "one", "two", "LocalStorage")
 	if err := os.MkdirAll(source, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -104,8 +104,26 @@ func TestMigrateLegacyWebKitDataLogsErrors(t *testing.T) {
 	log.SetOutput(&output)
 	defer log.SetOutput(previous)
 	migrateLegacyWebKitData()
-	if !strings.Contains(output.String(), "Lucas WebKit migration") {
+	if !strings.Contains(output.String(), "Nexio WebKit migration") {
 		t.Fatalf("migration error was not logged: %q", output.String())
+	}
+}
+
+func TestMigrateWebKitDataAtMovesLucasTerminalDataToNexio(t *testing.T) {
+	home := t.TempDir()
+	source := filepath.Join(home, "Library", "WebKit", "com.lucas.terminal", "WebsiteData", "Default", "one", "two", "LocalStorage")
+	target := filepath.Join(home, "Library", "WebKit", "com.nexio.terminal", "WebsiteData", "Default", "one", "two", "LocalStorage")
+	if err := os.MkdirAll(source, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(source, "localstorage.sqlite3"), []byte("lucas-terminal-data"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrateWebKitDataAt(home); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(filepath.Join(target, "localstorage.sqlite3")); err != nil || string(data) != "lucas-terminal-data" {
+		t.Fatalf("LucasTerminal WebKit data was not migrated: %q, %v", data, err)
 	}
 }
 

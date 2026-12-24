@@ -1,6 +1,6 @@
-# Lucas
+# Nexio
 
-Lucas 是一款本地优先的终端与远程文件工作区，提供连接管理、终端、SFTP/FTP 文件管理、资源监控、命令历史和可配置外观。主体使用 Go、Wails、React、TypeScript 和 xterm.js 独立实现。
+Nexio 是一款本地优先的终端与远程文件工作区，提供连接管理、终端、SFTP/FTP 文件管理、资源监控、命令历史和可配置外观。主体使用 Go、Wails、React、TypeScript 和 xterm.js 独立实现。
 
 当前发布版本：**3.1.7**。
 
@@ -21,16 +21,16 @@ Lucas 是一款本地优先的终端与远程文件工作区，提供连接管�
 
 | 平台 | 发布文件 | 说明 |
 |---|---|---|
-| macOS（Apple Silicon） | `Lucas-3.1.7-macos-arm64.zip` | 解压后打开 `Lucas.app` |
-| Windows x64 | `Lucas-3.1.7-windows-amd64.zip` | 解压后运行 `Lucas.exe` |
-| Linux x64 | `Lucas-3.1.7-linux-amd64.tar.gz` | 解压后运行 `Lucas` |
+| macOS（Apple Silicon） | `Nexio-3.1.7-macos-arm64.zip` | 解压后打开 `Nexio.app` |
+| Windows x64 | `Nexio-3.1.7-windows-amd64.zip` | 解压后运行 `Nexio.exe` |
+| Linux x64 | `Nexio-3.1.7-linux-amd64.tar.gz` | 解压后运行 `Nexio` |
 | HarmonyOS | 暂不提供 | 当前 Wails 目标平台不包含鸿蒙，需独立 ArkTS 适配，不以其他平台包冒充 |
 
-Linux 解压后如缺少执行权限，可在终端执行 `chmod +x Lucas`。不同操作系统的安全策略可能要求用户确认应用来源。
+Linux 解压后如缺少执行权限，可在终端执行 `chmod +x Nexio`。不同操作系统的安全策略可能要求用户确认应用来源。
 
 ## 数据与安全
 
-- 默认数据目录：macOS 为 `~/Library/Application Support/Lucas`；其他桌面系统使用对应的用户配置目录。
+- 默认数据目录：macOS 为 `~/Library/Application Support/Lucas`（沿用旧数据目录）；其他桌面系统使用对应的用户配置目录。
 - SSH 主机记录使用 `~/.ssh/known_hosts`。主机密钥变化时不会自动信任，必须核对新指纹并明确接受。
 - 密码和私钥口令使用本机独立密钥加密保存，配置备份不包含这些凭据。
 - 命令历史和常用命令可随备份导出并在导入时合并去重。
@@ -55,7 +55,7 @@ go test ./...
 sh scripts/build.sh
 ```
 
-macOS 应用输出为 `build/bin/Lucas.app`。Windows 和 Linux 使用对应原生环境执行：
+macOS 应用输出为 `build/bin/Nexio.app`。Windows 和 Linux 使用对应原生环境执行：
 
 ```sh
 wails build -platform windows/amd64

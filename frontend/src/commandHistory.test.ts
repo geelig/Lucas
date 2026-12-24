@@ -29,7 +29,7 @@ describe('command history panel data', () => {
   });
 
   it('drops timestamps outside the Date range', () => {
-    localStorage.setItem('lucas.history', JSON.stringify([
+    localStorage.setItem('nexio.history', JSON.stringify([
       { id: 'valid', command: 'ls', time: 1000, sessionName: 'local' },
       { id: 'invalid', command: 'pwd', time: 1e100, sessionName: 'local' },
     ]));

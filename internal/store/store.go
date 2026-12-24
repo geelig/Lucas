@@ -48,7 +48,7 @@ type Store struct {
 	key     []byte
 }
 
-// New opens the standard per-user Lucas store.
+// New opens the standard per-user Nexio store (legacy Lucas data directory).
 func New() (*Store, error) {
 	dir, err := defaultStoreDirectory()
 	if err != nil {

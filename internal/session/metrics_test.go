@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"lucas/internal/store"
+	"nexio/internal/store"
 )
 
 func TestParseLinuxCPUStat(t *testing.T) {

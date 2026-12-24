@@ -37,8 +37,8 @@ export function ResourceHistory({ onSendCommand }: { onSendCommand: (command: st
 
   useEffect(() => {
     const update = () => setEntries(listHistory());
-    window.addEventListener('lucas:history-changed', update);
-    return () => window.removeEventListener('lucas:history-changed', update);
+    window.addEventListener('nexio:history-changed', update);
+    return () => window.removeEventListener('nexio:history-changed', update);
   }, []);
 
   const send = async (entry: HistoryEntry) => {

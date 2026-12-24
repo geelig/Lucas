@@ -74,7 +74,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("repository", help="owner/repository")
     parser.add_argument("--branch", default="main")
-    parser.add_argument("--message", default="Publish Lucas source snapshot")
+    parser.add_argument("--message", default="Publish Nexio source snapshot")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--orphan", action="store_true", help="Replace the branch with one clean snapshot commit")
     parser.add_argument("--force", action="store_true", help="Allow replacing an existing branch reference")

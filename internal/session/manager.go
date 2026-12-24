@@ -16,7 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"lucas/internal/store"
+	"nexio/internal/store"
 )
 
 const (

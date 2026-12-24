@@ -8,7 +8,7 @@ import (
 
 	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"lucas/internal/session"
+	"nexio/internal/session"
 )
 
 func (a *App) SaveBinaryFile(name, data string) (string, error) {

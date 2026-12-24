@@ -12,9 +12,10 @@ import (
 )
 
 const (
-	transactionFileName = ".store-transaction.json"
-	transactionVersion  = 1
-	transactionContext  = "lucas/store-transaction/v1"
+	transactionFileName      = ".store-transaction.json"
+	transactionVersion       = 1
+	transactionContext       = "nexio/store-transaction/v1"
+	legacyTransactionContext = "lucas/store-transaction/v1"
 )
 
 type storeTransaction struct {
@@ -134,7 +135,10 @@ func recoverStoreTransaction(dir string) error {
 	}
 	plaintext, err := gcm.Open(nil, nil, envelope.Ciphertext, []byte(transactionContext))
 	if err != nil {
-		return fmt.Errorf("store: authenticate transaction: %w", err)
+		plaintext, err = gcm.Open(nil, nil, envelope.Ciphertext, []byte(legacyTransactionContext))
+		if err != nil {
+			return fmt.Errorf("store: authenticate transaction: %w", err)
+		}
 	}
 	var transaction storeTransaction
 	if err := json.Unmarshal(plaintext, &transaction); err != nil {

@@ -76,15 +76,15 @@ export function SettingsDialog({
     { label: '本地 Shell', detail: '打开一个本地终端会话', icon: SquareTerminal, callback: onOpenShell },
     { label: '新建连接', detail: '创建新的远程或本地会话', icon: Plus, callback: onNewConnection },
     { label: '刷新连接库', detail: '重新读取已保存的连接配置', icon: RefreshCw, callback: onRefreshProfiles },
-    { label: '设置中心', detail: '打开 Lucas 设置', icon: Settings2, callback: onOpenSettings },
+    { label: '设置中心', detail: '打开 Nexio 设置', icon: Settings2, callback: onOpenSettings },
   ].filter((item) => item.callback);
 
-  return <Modal title="Lucas 设置" subtitle="外观、连接与工作区偏好仅保存在这台设备上。" onClose={onClose} size="large" footer={<button className="button primary" onClick={onClose}><Check size={15} />完成</button>}>
-    <div className="lucas-settings">
+  return <Modal title="Nexio 设置" subtitle="外观、连接与工作区偏好仅保存在这台设备上。" onClose={onClose} size="large" footer={<button className="button primary" onClick={onClose}><Check size={15} />完成</button>}>
+    <div className="nexio-settings">
       <SettingsCategoryList categories={categories} category={category} onSelect={setCategory} />
 
-      <main className="lucas-settings-content" key={category}>
-        <header className="lucas-settings-content-header">
+      <main className="nexio-settings-content" key={category}>
+        <header className="nexio-settings-content-header">
           <h3>{activeCategory.label}</h3>
           <p>{activeCategory.detail}</p>
         </header>
@@ -98,7 +98,7 @@ export function SettingsDialog({
           <button className="button secondary appearance-entry-button" onClick={onCustomize}><Palette size={15} />界面自定义（颜色与布局实时预览）</button>
           <SettingsSection icon={Type} title="终端字体" detail="调整字号与字体，让内容清晰易读。">
             <div className="settings-inline"><label className="field"><span>字体</span><select value={preferences.fontFamily} onChange={(event) => set('fontFamily', event.target.value)}><option value="ui-monospace, SFMono-Regular, Menlo, monospace">SF Mono</option><option value="JetBrains Mono, Menlo, monospace">JetBrains Mono</option><option value="Menlo, monospace">Menlo</option><option value="Monaco, monospace">Monaco</option><option value="Courier New, monospace">Courier New</option></select></label><label className="field font-size-field"><span>字号</span><div className="stepper"><button onClick={() => set('fontSize', Math.max(10, preferences.fontSize - 1))}>−</button><input type="number" min="10" max="24" value={preferences.fontSize} onChange={(event) => set('fontSize', Math.min(24, Math.max(10, Number(event.target.value))))} /><button onClick={() => set('fontSize', Math.min(24, preferences.fontSize + 1))}>+</button></div></label></div>
-            <div className="font-preview"><span>lucas@studio</span><b> ~ </b><code>echo "连接，如此美好"</code><i>▋</i></div>
+            <div className="font-preview"><span>nexio@studio</span><b> ~ </b><code>echo "连接，如此美好"</code><i>▋</i></div>
           </SettingsSection>
         </> : <SettingsPanels
           category={category}

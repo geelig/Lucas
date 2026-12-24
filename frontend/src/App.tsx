@@ -25,7 +25,7 @@ import { AppDialogs } from './components/AppDialogs';
 import { apply as applyAppearance, load as loadAppearance, subscribe as subscribeAppearance } from './appearance';
 import { addHistory } from './commandHistory';
 import { addLocalDataToExport } from './dataExchange';
-import { LucasLogo } from './components/LucasLogo';
+import { NexioLogo } from './components/NexioLogo';
 import { writeStored } from './storage';
 import { createLatestLoadState, runLatestLoad, startResourceSampler } from './appRuntime';
 import { mergeSiblingGroupOrder } from './groupOrder';
@@ -231,7 +231,7 @@ export default function App() {
 
   const exportData = async () => {
     try {
-      const name = `Lucas-${new Date().toISOString().slice(0, 10)}.lucas`;
+      const name = `Nexio-${new Date().toISOString().slice(0, 10)}.lucas`;
       const picked = preferences.exportAskPath ? await backend.pickSavePath(name) : '';
       if (preferences.exportAskPath && !picked) return;
       const document = addLocalDataToExport(await backend.exportData());
@@ -413,7 +413,7 @@ export default function App() {
         </div>}
       </div>
     </div>
-    <footer className="workspace-status app-status-bar"><div className="status-left"><button className="status-settings-button" aria-label="打开设置" title="设置" onClick={() => setShowSettings(true)}><LucasLogo size={22} /></button><VersionBadge /><span className={`status-pill ${activeSession?.state || 'closed'}`}><i />{activeSession?.state || 'offline'}</span>{activeSession && <><span>{activeSession.protocol.toUpperCase()}</span><span>UTF-8</span></>}</div><div className="status-right">{activeSession?.recording && <button className="status-recording" onClick={() => void toggleRecording()}><i />正在录制 · 点击停止</button>}<span>{activeStatusText}</span></div></footer>
+    <footer className="workspace-status app-status-bar"><div className="status-left"><button className="status-settings-button" aria-label="打开设置" title="设置" onClick={() => setShowSettings(true)}><NexioLogo size={22} /></button><VersionBadge /><span className={`status-pill ${activeSession?.state || 'closed'}`}><i />{activeSession?.state || 'offline'}</span>{activeSession && <><span>{activeSession.protocol.toUpperCase()}</span><span>UTF-8</span></>}</div><div className="status-right">{activeSession?.recording && <button className="status-recording" onClick={() => void toggleRecording()}><i />正在录制 · 点击停止</button>}<span>{activeStatusText}</span></div></footer>
 
     <AppDialogs
       activeSession={activeSession}

@@ -83,7 +83,7 @@ export function Modal({ title, subtitle, children, footer, onClose, size = 'medi
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className={`modal modal-${size}`} role="dialog" aria-modal="true" aria-labelledby="modal-title" ref={panel}>
         <header className="modal-header">
-          <div><span className="eyebrow">Lucas 工作台</span><h2 id="modal-title">{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
+          <div><span className="eyebrow">Nexio 工作台</span><h2 id="modal-title">{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
           <IconButton label="关闭" onClick={onClose}><X size={18} /></IconButton>
         </header>
         <div className="modal-body">{children}</div>

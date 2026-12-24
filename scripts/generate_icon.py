@@ -1,39 +1,63 @@
 #!/usr/bin/env python3
-"""Generate Lucas's original abstract connection icon, without lettering."""
+"""Generate Nexio's world-class app icon: a bold white rounded N on a deep gradient."""
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = 1024
-img = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
-tile = Image.new("RGBA", img.size)
-pixels = tile.load()
-for y in range(SIZE):
-    t = y / SIZE
-    for x in range(SIZE):
-        pixels[x, y] = (int(28 + 8*t), int(31 + 8*t), int(36 + 8*t), 255)
-mask = Image.new("L", img.size)
-ImageDraw.Draw(mask).rounded_rectangle((24, 24, 1000, 1000), radius=224, fill=255)
-img.paste(tile, (0, 0), mask)
-ImageDraw.Draw(img).rounded_rectangle((25, 25, 999, 999), radius=223, outline=(255, 255, 255, 32), width=2)
 
-gradient = Image.new("RGBA", img.size)
-gp = gradient.load()
-for x in range(SIZE):
-    t = x / SIZE
-    for y in range(SIZE):
-        gp[x, y] = (int(94 + (96-94)*t), int(234 + (165-234)*t), int(212 + (250-212)*t), 255)
 
-# Rounded adjustment tracks communicate settings without using a letter.
-tracks = [(320, 380), (512, 640), (704, 500)]
-strokes = Image.new("L", img.size)
-draw = ImageDraw.Draw(strokes)
-for y, knob in tracks:
-    draw.rounded_rectangle((238, y-14, 786, y+14), radius=14, fill=255)
-    draw.ellipse((knob-50, y-50, knob+50, y+50), fill=255)
-img.paste(gradient, (0, 0), strokes)
+def lerp(a, b, t):
+    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
-out = ROOT / "build" / "appicon.png"
-out.parent.mkdir(parents=True, exist_ok=True)
-img.save(out)
-print(out)
+
+def make_gradient(size, top, bottom):
+    """Vertical dark gradient with no noise or shadow."""
+    img = Image.new("RGB", (size, size))
+    px = img.load()
+    for y in range(size):
+        t = y / (size - 1)
+        color = lerp(top, bottom, t)
+        for x in range(size):
+            px[x, y] = color
+    return img
+
+
+def rounded_rect_mask(size, box, radius):
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).rounded_rectangle(box, radius=radius, fill=255)
+    return mask
+
+
+def main():
+    top = (11, 18, 32)       # #0B1220
+    bottom = (23, 37, 84)    # #172554
+    img = make_gradient(SIZE, top, bottom)
+
+    canvas = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    canvas.paste(img, (0, 0), rounded_rect_mask(SIZE, (24, 24, 1000, 1000), 224))
+    edge = ImageDraw.Draw(canvas)
+    edge.rounded_rectangle((25, 25, 999, 999), radius=223, outline=(255, 255, 255, 34), width=2)
+
+    white = (255, 255, 255, 255)
+    stroke = 104
+    draw = ImageDraw.Draw(canvas)
+    draw.rectangle((300, 288, 300 + stroke, 736), fill=white)
+    draw.rectangle((724 - stroke, 288, 724, 736), fill=white)
+    draw.polygon([(330, 288), (724, 736), (724 - stroke, 736), (330 - stroke, 288)], fill=white)
+
+    node_radius = 64
+    node_box = (724 - 52, 288 - 52, 724 + 52, 288 + 52)
+    node = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    ImageDraw.Draw(node).ellipse(node_box, fill=(94, 234, 212, 255))
+    node = node.filter(ImageFilter.GaussianBlur(0.4))
+    canvas.alpha_composite(node)
+
+    out = ROOT / "build" / "appicon.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out)
+    print(out)
+
+
+if __name__ == "__main__":
+    main()

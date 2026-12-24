@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"lucas/internal/store"
+	"nexio/internal/store"
 )
 
 func TestManagerOutputAvailableBeforeDataCallbackAndAfterClose(t *testing.T) {

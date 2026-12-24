@@ -2,7 +2,7 @@ package store
 
 import "time"
 
-// Profile is Lucas's independent, serializable connection description.
+// Profile is Nexio's independent, serializable connection description.
 type Profile struct {
 	ID         string    `json:"id"`
 	Name       string    `json:"name"`

@@ -7,8 +7,8 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "THIRD_PARTY_NOTICES.txt"
 parts = [
-    "Lucas THIRD-PARTY NOTICES\n"
-    "This file does not change Lucas's proprietary license.\n"
+    "Nexio THIRD-PARTY NOTICES\n"
+    "This file does not change Nexio's proprietary license.\n"
     "Each component below remains under its own license.\n"
 ]
 

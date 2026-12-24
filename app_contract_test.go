@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"lucas/internal/session"
-	"lucas/internal/store"
+	"nexio/internal/session"
+	"nexio/internal/store"
 )
 
 func TestAppMissingProfileContract(t *testing.T) {

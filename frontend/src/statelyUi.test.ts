@@ -38,8 +38,8 @@ describe('stately workbench', () => {
   });
 
   it('reads settings categories at the primary scale', () => {
-    expect(settings).toMatch(/\.lucas-settings-category strong \{\s*font-size: 13px;/);
-    expect(settings).toMatch(/\.lucas-settings-action strong \{\s*color: var\(--text\);\s*font-size: 13px;/);
+    expect(settings).toMatch(/\.nexio-settings-category strong \{\s*font-size: 13px;/);
+    expect(settings).toMatch(/\.nexio-settings-action strong \{\s*color: var\(--text\);\s*font-size: 13px;/);
   });
 
   it('never touches terminal surfaces or palette values', () => {

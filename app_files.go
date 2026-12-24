@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"lucas/internal/session"
+	"nexio/internal/session"
 )
 
 func (a *App) ListFiles(id, path string) (session.Listing, error) {
@@ -29,7 +29,7 @@ func (a *App) Upload(id, local, remote string) error {
 		return err
 	}
 	transferID := uuid.NewString()
-	wruntime.EventsEmit(a.ctx, "lucas:transfer", session.Transfer{ID: transferID, SessionID: id, Name: filepath.Base(local), Direction: "upload"})
+	wruntime.EventsEmit(a.ctx, "nexio:transfer", session.Transfer{ID: transferID, SessionID: id, Name: filepath.Base(local), Direction: "upload"})
 	return fs.Upload(a.ctx, local, remote, transferID, nil)
 }
 
@@ -39,7 +39,7 @@ func (a *App) Download(id, remote, local string) error {
 		return err
 	}
 	transferID := uuid.NewString()
-	wruntime.EventsEmit(a.ctx, "lucas:transfer", session.Transfer{ID: transferID, SessionID: id, Name: filepath.Base(remote), Direction: "download"})
+	wruntime.EventsEmit(a.ctx, "nexio:transfer", session.Transfer{ID: transferID, SessionID: id, Name: filepath.Base(remote), Direction: "download"})
 	return fs.Download(a.ctx, remote, local, transferID, nil)
 }
 

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"lucas/internal/store"
+	"nexio/internal/store"
 )
 
 func TestLocalEnvironmentVimColors(t *testing.T) {

@@ -39,7 +39,7 @@ export function PanelDockPicker<T extends 'left' | 'right' | 'bottom'>({ label, 
 }
 
 export function SettingsSection({ icon: Icon, title, detail, children }: { icon: typeof PanelLeft; title: string; detail: string; children: ReactNode }) {
-  return <section className="settings-section lucas-settings-section">
+  return <section className="settings-section nexio-settings-section">
     <div className="settings-title"><Icon size={17} /><div><h3>{title}</h3><p>{detail}</p></div></div>
     <div className="settings-group-card">{children}</div>
   </section>;
@@ -129,7 +129,7 @@ export function SettingsPanels({
         </div>
       </SettingsSection>
       {panelActions.length > 0 && <SettingsSection icon={LayoutGrid} title="面板与操作" detail="集中使用原顶部工具栏的功能。">
-        <div className="lucas-settings-actions">{panelActions.map(({ label, detail, icon: Icon, callback }) => <button type="button" className="lucas-settings-action" key={label} onClick={callback}><span><Icon size={17} /></span><div><strong>{label}</strong><small>{detail}</small></div><ChevronRight size={14} className="lucas-settings-action-chevron" /></button>)}</div>
+        <div className="nexio-settings-actions">{panelActions.map(({ label, detail, icon: Icon, callback }) => <button type="button" className="nexio-settings-action" key={label} onClick={callback}><span><Icon size={17} /></span><div><strong>{label}</strong><small>{detail}</small></div><ChevronRight size={14} className="nexio-settings-action-chevron" /></button>)}</div>
       </SettingsSection>}
     </>}
 
@@ -177,7 +177,7 @@ export function SettingsPanels({
       </SettingsSection>
       <SettingsSection icon={Upload} title="数据管理" detail="导入和导出统一放在偏好设置中。">
         <div className="settings-data-actions"><button className="button secondary" onClick={onImport}><Upload size={15} />导入配置</button><button className="button secondary" onClick={onExport}><Download size={15} />导出配置</button></div>
-        <div className="lucas-settings-export-option"><PreferenceToggle label="导出时询问位置" detail="关闭后自动保存到系统“下载”目录。" value={preferences.exportAskPath} onChange={(value) => set('exportAskPath', value)} /></div>
+        <div className="nexio-settings-export-option"><PreferenceToggle label="导出时询问位置" detail="关闭后自动保存到系统“下载”目录。" value={preferences.exportAskPath} onChange={(value) => set('exportAskPath', value)} /></div>
       </SettingsSection>
       <SettingsSection icon={Check} title="密码安全" detail="已保存密码始终使用 AES-GCM 加密，不会明文落盘。">
         <PreferenceToggle label="保存连接密码" detail="关闭后，保存连接时会删除该配置已保存的密码和密钥口令。" value={preferences.rememberPasswords} onChange={(value) => set('rememberPasswords', value)} />

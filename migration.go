@@ -7,11 +7,20 @@ import (
 	"path/filepath"
 )
 
-// migrateWebKitDataAt copies only small LocalStorage stores. Existing Lucas
-// data and browser caches are never overwritten.
+// migrateWebKitDataAt copies only small LocalStorage stores from legacy Lucas
+// bundles into Nexio. Existing data and browser caches are never overwritten.
 func migrateWebKitDataAt(home string) error {
-	source := filepath.Join(home, "Library", "WebKit", "com.lucas.independent", "WebsiteData", "Default")
-	target := filepath.Join(home, "Library", "WebKit", "com.lucas.terminal", "WebsiteData", "Default")
+	target := filepath.Join(home, "Library", "WebKit", "com.nexio.terminal", "WebsiteData", "Default")
+	for _, bundle := range []string{"com.lucas.terminal", "com.lucas.independent"} {
+		source := filepath.Join(home, "Library", "WebKit", bundle, "WebsiteData", "Default")
+		if err := migrateWebKitSource(source, target); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func migrateWebKitSource(source, target string) error {
 	firstEntries, err := directories(source)
 	if os.IsNotExist(err) {
 		return nil
@@ -140,10 +149,10 @@ func copyFileExclusive(source, target string, mode os.FileMode) error {
 func migrateLegacyWebKitData() {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		log.Printf("Lucas WebKit migration: locate home directory: %v", err)
+		log.Printf("Nexio WebKit migration: locate home directory: %v", err)
 		return
 	}
 	if err := migrateWebKitDataAt(home); err != nil {
-		log.Printf("Lucas WebKit migration: %v", err)
+		log.Printf("Nexio WebKit migration: %v", err)
 	}
 }

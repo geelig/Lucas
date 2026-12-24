@@ -1,4 +1,4 @@
-module lucas
+module nexio
 
 go 1.26.0
 

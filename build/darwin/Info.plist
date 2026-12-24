@@ -3,15 +3,15 @@
 <plist version="1.0">
 <dict>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleName</key><string>Lucas</string>
-  <key>CFBundleDisplayName</key><string>Lucas</string>
-  <key>CFBundleExecutable</key><string>Lucas</string>
-  <key>CFBundleIdentifier</key><string>com.lucas.terminal</string>
+  <key>CFBundleName</key><string>Nexio</string>
+  <key>CFBundleDisplayName</key><string>Nexio</string>
+  <key>CFBundleExecutable</key><string>Nexio</string>
+  <key>CFBundleIdentifier</key><string>com.nexio.terminal</string>
   <key>CFBundleVersion</key><string>3.4.1</string>
   <key>CFBundleShortVersionString</key><string>3.4.1</string>
-  <key>CFBundleIconFile</key><string>iconfile</string>
+  <key>CFBundleIconFile</key><string>nexio</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSHumanReadableCopyright</key><string>Copyright (c) 2026 Lucas. All rights reserved.</string>
+  <key>NSHumanReadableCopyright</key><string>Copyright (c) 2026 Nexio. All rights reserved.</string>
 </dict>
 </plist>

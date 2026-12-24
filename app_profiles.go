@@ -1,7 +1,7 @@
 package main
 
 import (
-	"lucas/internal/store"
+	"nexio/internal/store"
 )
 
 func (a *App) SaveProfile(profile store.Profile) error { return a.store.SaveProfile(profile) }

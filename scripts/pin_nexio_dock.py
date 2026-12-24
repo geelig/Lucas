@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pin this repository's Lucas.app, replacing an old LucasTerm shortcut."""
+"""Pin this repository's Nexio.app, replacing an old LucasTerm shortcut."""
 
 import argparse
 import os
@@ -10,14 +10,14 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 OLD_BUNDLE = "com.lucasterm.desktop"
-NEW_BUNDLE = "com.lucas.terminal"
+NEW_BUNDLE = "com.nexio.terminal"
 
 
 def backup_dock_preferences(raw: bytes, directory: Path = Path("/private/tmp")) -> Path:
     # Exclusive random creation avoids predictable-name symlink overwrites and
     # keeps the backup private from the moment it is created.
     with tempfile.NamedTemporaryFile(
-        dir=directory, prefix="com.apple.dock-before-lucas-", suffix=".plist", delete=False
+        dir=directory, prefix="com.apple.dock-before-nexio-", suffix=".plist", delete=False
     ) as backup:
         backup.write(raw)
         return Path(backup.name)
@@ -45,19 +45,19 @@ def replace_shortcut(preferences: dict, app: Path) -> dict:
         for entry in entries
     ):
         if len(matches) > 0:
-            raise RuntimeError("Both LucasTerm and Lucas are pinned; refusing to guess")
+            raise RuntimeError("Both LucasTerm and Nexio are pinned; refusing to guess")
     new_matches = [
         index for index, entry in enumerate(entries)
         if entry.get("tile-data", {}).get("bundle-identifier") == NEW_BUNDLE
     ]
     if len(new_matches) > 1:
-        raise RuntimeError("Multiple Lucas Dock shortcuts found")
+        raise RuntimeError("Multiple Nexio Dock shortcuts found")
 
     target_index = new_matches[0] if new_matches else matches[0] if matches else -1
     old = entries[target_index] if target_index >= 0 else {"tile-data": {"dock-extra": False, "file-type": 41}}
     tile = dict(old.get("tile-data", {}))
     tile["bundle-identifier"] = NEW_BUNDLE
-    tile["file-label"] = "Lucas"
+    tile["file-label"] = "Nexio"
     file_data = dict(tile.get("file-data", {}))
     file_data["_CFURLString"] = app.resolve().as_uri() + "/"
     file_data["_CFURLStringType"] = 15
@@ -76,11 +76,11 @@ def replace_shortcut(preferences: dict, app: Path) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--app", type=Path, default=ROOT / "Lucas.app")
+    parser.add_argument("--app", type=Path, default=ROOT / "Nexio.app")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    if not (args.app / "Contents" / "MacOS" / "Lucas").is_file():
-        raise SystemExit(f"Lucas app not found: {args.app}")
+    if not (args.app / "Contents" / "MacOS" / "Nexio").is_file():
+        raise SystemExit(f"Nexio app not found: {args.app}")
 
     raw, preferences = dock_preferences()
     updated = replace_shortcut(preferences, args.app)
@@ -123,7 +123,7 @@ def main() -> None:
     if (len(pinned) != 1 or old or verified_others != original_others
             or pinned[0].get("file-data", {}).get("_CFURLString") != args.app.resolve().as_uri() + "/"):
         raise SystemExit("Dock shortcut verification failed")
-    print(f"Pinned Lucas to the Dock; backup: {backup}")
+    print(f"Pinned Nexio to the Dock; backup: {backup}")
 
 
 if __name__ == "__main__":

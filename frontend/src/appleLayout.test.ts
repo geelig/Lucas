@@ -33,7 +33,7 @@ describe('Apple layout language', () => {
   });
 
   it('uses the macOS System Settings solid accent selection', () => {
-    expect(settings).toMatch(/\.lucas-settings-category\.selected \{[^}]*background: var\(--accent\);[^}]*color: #fff;/);
+    expect(settings).toMatch(/\.nexio-settings-category\.selected \{[^}]*background: var\(--accent\);[^}]*color: #fff;/);
     expect(settings).toMatch(/\.shortcut-capture\.recording \{[^}]*border-color: var\(--accent\)/);
   });
 
