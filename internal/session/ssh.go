@@ -103,16 +103,14 @@ func (c *sshConnector) Connect(ctx context.Context, options ConnectOptions, hook
 	if err != nil {
 		return nil, nil, err
 	}
-	// Keep setup input private. shellPWDIntegration restores ECHO before the
-	// connector returns control to the user.
-	modes := ssh.TerminalModes{ssh.TTY_OP_ISPEED: 38400, ssh.TTY_OP_OSPEED: 38400, ssh.ECHO: 0}
+	// The terminal is left completely untouched: no injected setup commands,
+	// no echo suppression. Working directories are observed out-of-band on
+	// separate exec channels (see sshConnection.WorkingDirectory).
+	modes := ssh.TerminalModes{ssh.TTY_OP_ISPEED: 38400, ssh.TTY_OP_OSPEED: 38400}
 	if err := terminal.RequestPty("xterm-256color", rows, cols, modes); err != nil {
 		return nil, nil, err
 	}
 	if err := terminal.Shell(); err != nil {
-		return nil, nil, err
-	}
-	if _, err := io.WriteString(stdin, shellPWDIntegration); err != nil {
 		return nil, nil, err
 	}
 	osName := detectSSHOS(ctx, chain.client)
@@ -591,6 +589,104 @@ type sshConnection struct {
 	waitErr  error
 	osName   string
 	publicIP publicIPLookup
+	shellPID int // login shell behind the PTY; discovered out-of-band, 0 = unknown
+}
+
+// shellDiscoverCommand finds the login shell of THIS SSH connection without
+// touching the terminal. Every exec channel and the PTY shell share the same
+// per-connection sshd process. Walking /proc/self/stat ancestors yields that
+// sshd; the only ancestor descendant with a controlling terminal is the PTY
+// login shell. Exec probes never have a TTY, so they cannot match themselves.
+// The program avoids single quotes so any login shell can pass it verbatim,
+// and reads every file through getline so vanished PIDs are harmless.
+const shellDiscoverCommand = `awk 'BEGIN{
+f="/proc/self/stat";
+if((getline s<f)>0){close(f);split(s,A," ");pid=A[1]+0}else{close(f);exit}
+while(pid>1){anc[pid]=1;f="/proc/" pid "/stat";if((getline s<f)<=0){close(f);break}close(f);sub(/^[0-9]+ \(.*\) /,"",s);split(s,F," ");pid=F[2]+0}
+ls="ls /proc";
+while((ls|getline n)>0){if(n !~ /^[0-9]+$/)continue;f="/proc/" n "/stat";if((getline s<f)<=0){close(f);continue}close(f);split(s,A," ");sub(/^[0-9]+ \(.*\) /,"",s);split(s,G," ");if(G[5]!=0&&(G[2] in anc)){print A[1];break}}
+close(ls)
+}'`
+
+// shellCwdCommand reads the kernel's view of the terminal's foreground
+// process group (stat field tpgid) and resolves its cwd symlink. This follows
+// cd, su and nested shells exactly, and never guesses from command text.
+// tpgid may name a group whose leader already exited; /proc lists every
+// member, so the first live process with that pgid is used instead. Falls
+// back to the login shell itself when no member is found.
+const shellCwdCommand = `awk -v p=%d 'BEGIN{
+f="/proc/" p "/stat";
+if((getline s<f)<=0){close(f);exit}
+close(f);sub(/^[0-9]+ \(.*\) /,"",s);split(s,G," ");
+pg=G[6]+0;
+if(pg>0){
+cmd="readlink /proc/" pg "/cwd 2>/dev/null";
+if((cmd|getline line)>0 && line ~ /^\//){print line;close(cmd);exit}
+close(cmd);
+ls="ls /proc 2>/dev/null";
+while((ls|getline n)>0){
+if(n !~ /^[0-9]+$/)continue;
+f="/proc/" n "/stat";
+if((getline s<f)<=0){close(f);continue}
+close(f);sub(/^[0-9]+ \(.*\) /,"",s);split(s,A," ");
+if(A[3]+0==pg){
+cmd="readlink /proc/" n "/cwd 2>/dev/null";
+if((cmd|getline line)>0 && line ~ /^\//){print line;close(cmd);close(ls);exit}
+close(cmd)
+}
+}
+close(ls)
+}
+cmd="readlink /proc/" p "/cwd 2>/dev/null";
+if((cmd|getline line)>0)print line;
+close(cmd)
+}'`
+
+// parseCwdProbe accepts only a single absolute POSIX path line. " (deleted)"
+// is the kernel's marker for a directory removed under the shell; it is not
+// part of the path.
+func parseCwdProbe(output string) (string, error) {
+	line := strings.TrimSuffix(strings.TrimSpace(output), " (deleted)")
+	if line == "" || !strings.HasPrefix(line, "/") || strings.ContainsAny(line, "\r\n") {
+		return "", errors.New("working directory probe returned no path")
+	}
+	return line, nil
+}
+
+// WorkingDirectory observes the remote shell's real cwd through /proc on a
+// dedicated exec channel. It is read-only, bounded, and never writes to the
+// terminal. Hosts without /proc (macOS, BSD) use lsof on the login shell PID.
+func (c *sshConnection) WorkingDirectory(ctx context.Context) (string, error) {
+	if c == nil || c.chain == nil || c.chain.client == nil {
+		return "", errors.New("SSH connection is not available")
+	}
+	if c.shellPID == 0 {
+		output, err := runSSHMetricCommand(ctx, c.chain.client, shellDiscoverCommand)
+		if err != nil {
+			return "", err
+		}
+		pid, err := strconv.Atoi(strings.TrimSpace(output))
+		if err != nil || pid <= 1 {
+			return "", errors.New("PTY shell process not found")
+		}
+		c.shellPID = pid
+	}
+	command := fmt.Sprintf(shellCwdCommand, c.shellPID)
+	switch strings.ToLower(c.osName) {
+	case "darwin", "freebsd":
+		command = fmt.Sprintf(`lsof -a -p %d -d cwd -Fn 2>/dev/null | awk '/^n//{sub(/^n/,"");print;exit}'`, c.shellPID)
+	}
+	output, err := runSSHMetricCommand(ctx, c.chain.client, command)
+	if err != nil {
+		return "", err
+	}
+	cwd, err := parseCwdProbe(output)
+	if err != nil {
+		// The shell may have exited (logout, exec); rediscover next time.
+		c.shellPID = 0
+		return "", err
+	}
+	return cwd, nil
 }
 
 func (c *sshConnection) OperatingSystem() string { return c.osName }

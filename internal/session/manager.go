@@ -51,9 +51,9 @@ type managedSession struct {
 	recorder       *os.File
 	done           chan struct{}
 	home           string
-	tracker        cwdTracker
-	cwdOutput      cwdOutputParser
 	writeMu        sync.Mutex
+	cwdMu          sync.Mutex
+	lastWriteNanos atomic.Int64
 	output         []byte
 	outputSequence uint64
 }
@@ -182,20 +182,12 @@ func (m *Manager) readLoop(entry *managedSession) {
 		n, readErr := entry.conn.Read(buffer)
 		if n > 0 {
 			packet := append([]byte(nil), buffer[:n]...)
-			data := entry.cwdOutput.consume(packet, func(cwd string) { m.changeCwd(entry, cwd) })
-			if len(data) == 0 {
-				if readErr != nil {
-					m.finish(entry, readErr)
-					return
-				}
-				continue
-			}
-			m.appendOutput(entry, data)
-			m.record(entry, data)
+			m.appendOutput(entry, packet)
+			m.record(entry, packet)
 			if entry.hooks.Sequence != nil {
-				entry.hooks.Sequence(entry.info.ID, entry.outputSequence, data)
+				entry.hooks.Sequence(entry.info.ID, entry.outputSequence, packet)
 			} else if entry.hooks.Data != nil {
-				entry.hooks.Data(entry.info.ID, data)
+				entry.hooks.Data(entry.info.ID, packet)
 			}
 		}
 		if readErr != nil {
@@ -259,26 +251,43 @@ func (m *Manager) Cwd(sessionID string) (string, error) {
 	return entry.info.Cwd, nil
 }
 
-// TrackCommand applies the final command echoed by the remote shell. Terminal
-// input emulation can diverge from readline; the echoed command is authoritative.
-func (m *Manager) TrackCommand(sessionID, command string) error {
+// cwdProvider is implemented by connections that can observe the shell's real
+// working directory from the operating system, without touching the terminal.
+type cwdProvider interface {
+	WorkingDirectory(context.Context) (string, error)
+}
+
+// RefreshCwd asks the connection for the shell's actual working directory.
+// The answer comes from the remote kernel (or the local process table), never
+// from simulated keystrokes, echoed commands or prompt scraping, so readline
+// completion, history editing and failed commands cannot corrupt it.
+// Concurrent refreshes for one session collapse into a single probe.
+func (m *Manager) RefreshCwd(ctx context.Context, sessionID string) (string, error) {
 	entry, err := m.active(sessionID)
 	if err != nil {
-		return err
+		return "", err
 	}
-	entry.writeMu.Lock()
-	entry.tracker.reset()
-	entry.writeMu.Unlock()
+	provider, ok := entry.conn.(cwdProvider)
+	if !ok {
+		return m.Cwd(sessionID)
+	}
+	if !entry.cwdMu.TryLock() {
+		return m.Cwd(sessionID)
+	}
+	defer entry.cwdMu.Unlock()
+	probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	cwd, err := provider.WorkingDirectory(probeCtx)
+	if err != nil {
+		return m.Cwd(sessionID)
+	}
 	m.mu.RLock()
-	cwd, home := entry.info.Cwd, entry.home
+	current := entry.info.Cwd
 	m.mu.RUnlock()
-	for _, part := range splitCommand(command) {
-		if next, ok := cdTarget(part, cwd, home); ok {
-			m.changeCwd(entry, next)
-			cwd = next
-		}
+	if cwd != "" && cwd != current {
+		m.changeCwd(entry, cwd)
 	}
-	return nil
+	return cwd, nil
 }
 
 // Metrics forwards to connections that expose host resource sampling.
@@ -364,40 +373,43 @@ func (m *Manager) finish(entry *managedSession, readErr error) {
 }
 
 func (m *Manager) Write(sessionID string, data []byte) error {
-	return m.write(sessionID, data, true)
-}
-
-// WriteTerminal sends interactive input without guessing readline state. The
-// final shell-echoed command is supplied separately through TrackCommand.
-func (m *Manager) WriteTerminal(sessionID string, data []byte) error {
-	return m.write(sessionID, data, false)
-}
-
-func (m *Manager) write(sessionID string, data []byte, track bool) error {
 	entry, err := m.active(sessionID)
 	if err != nil {
 		return err
 	}
 	entry.writeMu.Lock()
-	defer entry.writeMu.Unlock()
 	for len(data) > 0 {
 		n, err := entry.conn.Write(data)
 		if err != nil {
+			entry.writeMu.Unlock()
 			return err
 		}
 		if n <= 0 {
+			entry.writeMu.Unlock()
 			return io.ErrShortWrite
 		}
-		if track {
-			m.mu.RLock()
-			currentCwd := entry.info.Cwd
-			m.mu.RUnlock()
-			changes := entry.tracker.write(data[:n], currentCwd, entry.home)
-			for _, cwd := range changes {
-				m.changeCwd(entry, cwd)
-			}
-		}
 		data = data[n:]
+	}
+	entry.writeMu.Unlock()
+	now := time.Now().UnixNano()
+	entry.lastWriteNanos.Store(now)
+	if _, ok := entry.conn.(cwdProvider); ok {
+		// One deferred, deduplicated probe per write burst: commands such as
+		// cd complete in milliseconds, so the panel follows almost instantly
+		// without any periodic remote probing while the user is idle.
+		go func() {
+			timer := time.NewTimer(350 * time.Millisecond)
+			defer timer.Stop()
+			select {
+			case <-timer.C:
+			case <-entry.done:
+				return
+			}
+			if entry.lastWriteNanos.Load() != now {
+				return // a newer burst already scheduled its own probe
+			}
+			_, _ = m.RefreshCwd(context.Background(), sessionID)
+		}()
 	}
 	return nil
 }

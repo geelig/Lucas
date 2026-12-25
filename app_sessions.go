@@ -102,10 +102,13 @@ func (a *App) DetectProfileOperatingSystem(profileID string) (info session.Info,
 }
 
 func (a *App) Write(id, text string) error             { return a.sessions.Write(id, []byte(text)) }
-func (a *App) WriteTerminal(id, text string) error     { return a.sessions.WriteTerminal(id, []byte(text)) }
 func (a *App) GetSessionCwd(id string) (string, error) { return a.sessions.Cwd(id) }
-func (a *App) TrackTerminalCommand(id, command string) error {
-	return a.sessions.TrackCommand(id, command)
+
+// RefreshSessionCwd observes the shell's real working directory from the
+// remote kernel and returns it. The file panel polls this instead of guessing
+// directories from typed commands.
+func (a *App) RefreshSessionCwd(id string) (string, error) {
+	return a.sessions.RefreshCwd(a.ctx, id)
 }
 func (a *App) WriteBinary(id, data string) error {
 	raw, err := base64.StdEncoding.DecodeString(data)

@@ -109,14 +109,13 @@ export const backend = {
     return normalizeSession(await App.DetectProfileOperatingSystem(profile.id), profile);
   },
   write: (id: string, data: string) => App.Write(id, data),
-  writeTerminal: (id: string, data: string) => App.WriteTerminal(id, data),
   writeBinary: (id: string, data: string) => App.WriteBinary(id, data),
   setVimEnhancedColors: async (enabled: boolean) => App.SetVimEnhancedColors(enabled),
   saveBinaryFile: (name: string, data: string) => App.SaveBinaryFile(name, data),
   getOutput: (id: string) => App.GetOutput(id),
   getOutputState: (id: string) => App.GetOutputState(id),
   getSessionCwd: (id: string) => App.GetSessionCwd(id),
-  trackTerminalCommand: (id: string, command: string) => App.TrackTerminalCommand(id, command),
+  refreshSessionCwd: (id: string) => App.RefreshSessionCwd(id),
   saveTextFile: (name: string, content: string) => App.SaveTextFile(name, content),
   resize: (id: string, cols: number, rows: number) => {
     // New sessions start at the size the user actually works with, not a

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sync"
 	"testing"
 	"time"
@@ -160,36 +161,101 @@ func TestManagerRejectsUnknownOperations(t *testing.T) {
 	}
 }
 
-func TestManagerTrackEchoedCommandCorrectsInputSimulation(t *testing.T) {
+// cwdProbeConnection reports an authoritative cwd like the SSH /proc probe.
+type cwdProbeConnection struct {
+	*fakeConnection
+	mu    sync.Mutex
+	cwd   string
+	err   error
+	calls int
+}
+
+func (c *cwdProbeConnection) WorkingDirectory(context.Context) (string, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.calls++
+	return c.cwd, c.err
+}
+
+func (c *cwdProbeConnection) set(cwd string, err error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.cwd, c.err = cwd, err
+}
+
+func TestManagerRefreshCwdUsesKernelProbeNotInput(t *testing.T) {
+	conn := &cwdProbeConnection{fakeConnection: newFakeConnection(), cwd: "/app"}
 	m := NewManager()
 	entry := &managedSession{
-		info: Info{ID: "session", State: StateConnected, Cwd: "/ap"},
-		home: "/root", conn: newFakeConnection(), done: make(chan struct{}),
+		info: Info{ID: "session", State: StateConnected, Cwd: "/root"},
+		home: "/root", conn: conn, done: make(chan struct{}),
 	}
 	m.sessions["session"] = entry
-	if err := m.TrackCommand("session", "cd /app/"); err != nil {
+	var changes []string
+	entry.hooks.Cwd = func(_ string, cwd string) { changes = append(changes, cwd) }
+
+	// Typing a broken command must not change anything by itself.
+	if err := m.Write("session", []byte("cd /ap\r")); err != nil {
 		t.Fatal(err)
 	}
-	cwd, err := m.Cwd("session")
+	if cwd, _ := m.Cwd("session"); cwd != "/root" {
+		t.Fatalf("input simulation leaked back in: %q", cwd)
+	}
+
+	// The kernel probe is authoritative: Tab completion resolved /ap to /app.
+	cwd, err := m.RefreshCwd(context.Background(), "session")
 	if err != nil || cwd != "/app" {
-		t.Fatalf("cwd = %q, %v; want /app", cwd, err)
+		t.Fatalf("refresh = %q, %v; want /app", cwd, err)
 	}
-	if err := m.WriteTerminal("session", []byte("cd /ap/\r")); err != nil {
+	conn.set("/app/www/html", nil)
+	if cwd, err = m.RefreshCwd(context.Background(), "session"); err != nil || cwd != "/app/www/html" {
+		t.Fatalf("second refresh = %q, %v", cwd, err)
+	}
+	// Unchanged directories do not re-fire hooks.
+	if _, err = m.RefreshCwd(context.Background(), "session"); err != nil {
 		t.Fatal(err)
 	}
-	cwd, err = m.Cwd("session")
-	if err != nil || cwd != "/app" {
-		t.Fatalf("interactive input overrode echoed cwd: %q, %v", cwd, err)
+	if !reflect.DeepEqual(changes, []string{"/app", "/app/www/html"}) {
+		t.Fatalf("cwd hooks = %v", changes)
 	}
-	if err := m.TrackCommand("session", "cd /app/www/html/"); err != nil {
+
+	// Probe failures keep the last known directory instead of corrupting it.
+	conn.set("", errors.New("probe failed"))
+	if cwd, err = m.RefreshCwd(context.Background(), "session"); err != nil || cwd != "/app/www/html" {
+		t.Fatalf("failed probe = %q, %v; want last known", cwd, err)
+	}
+}
+
+func TestManagerWriteSchedulesDeferredCwdProbe(t *testing.T) {
+	conn := &cwdProbeConnection{fakeConnection: newFakeConnection(), cwd: "/app"}
+	m := NewManager()
+	entry := &managedSession{
+		info: Info{ID: "session", State: StateConnected, Cwd: "/root"},
+		conn: conn, done: make(chan struct{}),
+	}
+	m.sessions["session"] = entry
+	if err := m.Write("session", []byte("cd /app\r")); err != nil {
 		t.Fatal(err)
 	}
-	if err := m.TrackCommand("session", "cd trace/css/"); err != nil {
-		t.Fatal(err)
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		if cwd, _ := m.Cwd("session"); cwd == "/app" {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
-	cwd, err = m.Cwd("session")
-	if err != nil || cwd != "/app/www/html/trace/css" {
-		t.Fatalf("relative echoed cwd = %q, %v", cwd, err)
+	t.Fatal("deferred probe did not update the cwd")
+}
+
+func TestManagerRefreshCwdWithoutProviderKeepsKnown(t *testing.T) {
+	m := NewManager()
+	entry := &managedSession{
+		info: Info{ID: "session", State: StateConnected, Cwd: "/known"},
+		conn: newFakeConnection(), done: make(chan struct{}),
+	}
+	m.sessions["session"] = entry
+	if cwd, err := m.RefreshCwd(context.Background(), "session"); err != nil || cwd != "/known" {
+		t.Fatalf("providerless refresh = %q, %v", cwd, err)
 	}
 }
 

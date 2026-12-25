@@ -111,13 +111,16 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
 
   useEffect(() => {
     if (!supported || !followCwd || !backend.isDesktop()) return;
+    if (!['connected', 'connecting'].includes(session.state)) return;
     let stopped = false;
     let pending = false;
     const synchronize = async () => {
       if (stopped || pending) return;
       pending = true;
       try {
-        const cwd = await backend.getSessionCwd(session.id);
+        // Authoritative source: the shell's real cwd observed from the OS.
+        // Falls back to the last known value when the host has no /proc.
+        const cwd = await backend.refreshSessionCwd(session.id);
         if (!stopped && shouldSyncFileDirectory(cwd, path, followCwd)) await load(cwd);
       } catch { /* The next tick can recover from a closing session. */ }
       finally { pending = false; }
@@ -125,7 +128,7 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
     void synchronize();
     const timer = window.setInterval(() => void synchronize(), 1000);
     return () => { stopped = true; window.clearInterval(timer); };
-  }, [session.id, supported, followCwd, path, load]);
+  }, [session.id, session.state, supported, followCwd, path, load]);
 
   const visible = useMemo(() => {
     const filtered = entries.filter((entry) => showHidden || !entry.name.startsWith('.'));
