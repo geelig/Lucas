@@ -250,6 +250,28 @@ func (m *Manager) Cwd(sessionID string) (string, error) {
 	return entry.info.Cwd, nil
 }
 
+// TrackCommand applies the final command echoed by the remote shell. Terminal
+// input emulation can diverge from readline; the echoed command is authoritative.
+func (m *Manager) TrackCommand(sessionID, command string) error {
+	entry, err := m.active(sessionID)
+	if err != nil {
+		return err
+	}
+	entry.writeMu.Lock()
+	entry.tracker.reset()
+	entry.writeMu.Unlock()
+	m.mu.RLock()
+	cwd, home := entry.info.Cwd, entry.home
+	m.mu.RUnlock()
+	for _, part := range splitCommand(command) {
+		if next, ok := cdTarget(part, cwd, home); ok {
+			m.changeCwd(entry, next)
+			cwd = next
+		}
+	}
+	return nil
+}
+
 // Metrics forwards to connections that expose host resource sampling.
 func (m *Manager) Metrics(ctx context.Context, sessionID string) (Metrics, error) {
 	entry, err := m.active(sessionID)

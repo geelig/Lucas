@@ -26,6 +26,7 @@ import { BlankLineCompactor } from '../terminalBlankLines';
 import { installScrollbackPreserver } from '../terminalScrollback';
 import { TerminalOutputFlow, type FlowFlags } from '../terminalFlow';
 import { TerminalTimestampGutter, gutterVisible, timestampGutterPixels } from '../terminalGutter';
+import { echoedTerminalCommand } from '../terminalCommand';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -85,7 +86,12 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       }
       for (const line of lines) if (line.trim()) addHistory(line, session.name);
     }
-    void backend.write(session.id, data).catch(() => undefined);
+    const echoed = !bracketedPaste && /[\r\n]/.test(input) && terminal.current
+      ? echoedTerminalCommand(terminal.current)
+      : '';
+    void backend.write(session.id, data)
+      .then(() => echoed ? backend.trackTerminalCommand(session.id, echoed) : undefined)
+      .catch(() => undefined);
   };
   const inputHandlerRef = useRef(handleTerminalInput);
   inputHandlerRef.current = handleTerminalInput;

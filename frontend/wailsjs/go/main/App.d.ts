@@ -90,6 +90,8 @@ export function SetVimEnhancedColors(arg1:boolean):Promise<void>;
 
 export function TerminateProcess(arg1:string,arg2:number):Promise<void>;
 
+export function TrackTerminalCommand(arg1:string,arg2:string):Promise<void>;
+
 export function Upload(arg1:string,arg2:string,arg3:string):Promise<void>;
 
 export function Write(arg1:string,arg2:string):Promise<void>;

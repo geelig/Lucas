@@ -115,6 +115,7 @@ export const backend = {
   getOutput: (id: string) => App.GetOutput(id),
   getOutputState: (id: string) => App.GetOutputState(id),
   getSessionCwd: (id: string) => App.GetSessionCwd(id),
+  trackTerminalCommand: (id: string, command: string) => App.TrackTerminalCommand(id, command),
   saveTextFile: (name: string, content: string) => App.SaveTextFile(name, content),
   resize: (id: string, cols: number, rows: number) => {
     // New sessions start at the size the user actually works with, not a

@@ -160,6 +160,22 @@ func TestManagerRejectsUnknownOperations(t *testing.T) {
 	}
 }
 
+func TestManagerTrackEchoedCommandCorrectsInputSimulation(t *testing.T) {
+	m := NewManager()
+	entry := &managedSession{
+		info: Info{ID: "session", State: StateConnected, Cwd: "/ap"},
+		home: "/root", conn: newFakeConnection(), done: make(chan struct{}),
+	}
+	m.sessions["session"] = entry
+	if err := m.TrackCommand("session", "cd /app/"); err != nil {
+		t.Fatal(err)
+	}
+	cwd, err := m.Cwd("session")
+	if err != nil || cwd != "/app" {
+		t.Fatalf("cwd = %q, %v; want /app", cwd, err)
+	}
+}
+
 func TestManagerCloseWhileOutputIsBlocked(t *testing.T) {
 	conn := newFakeConnection()
 	m := NewManager()
