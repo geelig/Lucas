@@ -80,17 +80,33 @@ function hasPartialZshMarker(data: Uint8Array, offset: number): boolean {
   return indexOfBytes(data, [27, 91, 55, 109], offset, data.length) >= 0;
 }
 
-/** Preserve characters echoed after zsh's padding, before its final erase. */
-function realZshInputEcho(rangeText: string): string {
-  const paddingEnd = rangeText.lastIndexOf('\r \r');
-  if (paddingEnd < 0) return '';
-  const tail = rangeText.slice(paddingEnd + 3)
-    .replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '')
-    .replace(/\x1b\][^\x07]*\x07/g, '');
-  return [...tail].filter((character) => {
-    const code = character.codePointAt(0) ?? 0;
-    return code >= 32 && code !== 127;
-  }).join('');
+/**
+ * The marker rewrite erases the whole line, so it is only safe when nothing
+ * visible would be lost: the lead before the marker must carry no visible
+ * cells, and the marker range itself must be pure padding (spaces, carriage
+ * returns and CSI packets after the inverse %). Any interleaved keystroke
+ * echo (visible text or backspace redraws) disqualifies the rewrite and the
+ * bytes pass through natively, exactly as a hardware terminal renders them.
+ * Dropping or reordering echo here is what made typed keys vanish.
+ */
+function zshMarkerRewritable(input: Uint8Array, from: number, marker: { start: number; end: number }): boolean {
+  for (let index = from; index < marker.start;) {
+    const token = terminalTokenAt(input, index);
+    if (token.kind !== 'control' || input[index] === 9) return false;
+    // An escape overlapping the marker means the byte pattern is not a real
+    // standalone marker; never rewrite in that case.
+    if (token.end > marker.start) return false;
+    index = token.end;
+  }
+  for (let index = marker.start + ZSH_MARKER.length; index < marker.end;) {
+    const byte = input[index];
+    if (byte === 32 || byte === 13) { index += 1; continue; }
+    if (byte !== 27 || input[index + 1] !== 91) return false;
+    const token = terminalTokenAt(input, index);
+    if (token.kind !== 'control') return false;
+    index = token.end;
+  }
+  return true;
 }
 
 /**
@@ -139,12 +155,11 @@ export class LineTimestamp {
       this.pendingControl = [];
     }
     const chunks: Uint8Array[] = [];
-    let zshEcho = '';
     let index = 0;
     while (index < input.length) {
       if (enabled && this.lineStart) {
         const marker = zshMarkerRange(input, index);
-        if (marker) {
+        if (marker && zshMarkerRewritable(input, index, marker)) {
           if (marker.start > index) {
             const lead = input.subarray(index, marker.start);
             chunks.push(lead);
@@ -154,7 +169,6 @@ export class LineTimestamp {
           // that must still reach the terminal, otherwise prompt bold leaks
           // into every later output line. Replay them, minus the marker itself.
           const rangeText = decoder.decode(input.subarray(marker.start + 5, marker.end));
-          zshEcho = realZshInputEcho(rangeText);
           for (const match of rangeText.matchAll(/\x1b\[[0-9;]*m/g)) {
             chunks.push(encoder.encode(match[0]));
           }
@@ -166,7 +180,9 @@ export class LineTimestamp {
           this.afterCarriageReturn = false;
           continue;
         }
-        if (hasPartialZshMarker(input, index)) {
+        // A complete but content-carrying marker must pass through natively;
+        // only a genuinely partial marker waits for more bytes.
+        if (!marker && hasPartialZshMarker(input, index)) {
           this.pendingControl.push(...input.subarray(index));
           break;
         }
@@ -200,12 +216,6 @@ export class LineTimestamp {
     const output = new Uint8Array(length);
     let offset = 0;
     for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.length; }
-    if (zshEcho) {
-      const echo = encoder.encode(zshEcho);
-      const withEcho = new Uint8Array(output.length + echo.length);
-      withEcho.set(output); withEcho.set(echo, output.length);
-      return withEcho;
-    }
     return output;
   }
 }

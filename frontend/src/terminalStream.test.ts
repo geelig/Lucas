@@ -87,14 +87,79 @@ describe('LineTimestamp', () => {
     expect(output.match(/lucasterm@bogon ~ %/g)).toHaveLength(1);
   });
 
-  it('preserves real input echoed inside the zsh padding erase sequence', () => {
+  it('passes a content-carrying marker through natively instead of rewriting echo away', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     const first = '\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m   \r \r';
     const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jlucasterm@bogon ~ % \x1b[K\x1b[?2004h';
     formatter.apply(bytes(first));
     const output = decode(formatter.apply(bytes('ls' + second)));
-    expect(plain(bytes(output))).toContain('lucasterm@bogon ~ % ls');
-    expect(output.match(/lucasterm@bogon ~ %/g)).toHaveLength(1);
+    // The typed echo interleaved with the marker must survive byte-for-byte
+    // in its original position: no discard, no reordering, no duplication.
+    const noStamps = output.replace(/\x1b\]7770;[^\x07]*\x07/g, '');
+    expect(noStamps).toContain('ls' + second);
+    expect(output.match(/ls/g)).toHaveLength(1);
+    expect(noStamps).toContain('\x1b[7m%');
+  });
+
+  it('never drops a backspace redraw interleaved inside the zsh marker padding', () => {
+    const formatter = new LineTimestamp(() => true, () => time);
+    // Real zsh capture: typing d after c echoes BS + full-line redraw. When
+    // that echo lands inside the marker range (before the padding tail), the
+    // old rewrite discarded it and the keystroke vanished from the screen.
+    const packet = '\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m  \x08cd  \r \r' +
+      '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jlucas@host ~ % \x1b[K\x1b[?2004h';
+    const output = decode(formatter.apply(bytes(packet)));
+    expect(output).toContain('\x08cd');
+    expect(output.match(/cd/g)).toHaveLength(1);
+  });
+
+  it('keeps every keystroke when echoes interleave with a held split marker', () => {
+    const formatter = new LineTimestamp(() => true, () => time);
+    const first = '\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m   \r \r';
+    const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jlucas@host ~ % \x1b[K\x1b[?2004h';
+    expect(formatter.apply(bytes(first))).toEqual(new Uint8Array());
+    expect(formatter.apply(bytes('c'))).toEqual(new Uint8Array());
+    expect(formatter.apply(bytes('\x08cd'))).toEqual(new Uint8Array());
+    const output = decode(formatter.apply(bytes(second)));
+    expect(output).toContain('c\x08cd');
+    expect(output.match(/\x08cd/g)).toHaveLength(1);
+    expect(output.match(/lucas@host ~ %/g)).toHaveLength(1);
+  });
+
+  it('replays a real zsh capture byte-for-byte: every typed key survives', () => {
+    const formatter = new LineTimestamp(() => true, () => time);
+    const padding = ' '.repeat(119);
+    const marker = '\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m' + padding + '\r \r';
+    const prompt = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jlucas@Lucas-Mac-mini ~ % \x1b[K\x1b[?2004h';
+    const packets = [
+      marker, prompt, 'c', '\x08cd', 'e', 'f', '\x08 \x08',
+      '\x1b[?2004l\r\r\n', 'zsh: command not found: cde\r\n',
+      marker, prompt, 'g', '\x08gh', '\x1b[?2004l\r\r\n',
+    ];
+    let output = '';
+    for (const packet of packets) output += decode(formatter.apply(bytes(packet)));
+    // Every keystroke echo must appear exactly once, in order.
+    const echoes = ['c', '\x08cd', 'e', 'f', '\x08 \x08', 'g', '\x08gh'];
+    let cursor = 0;
+    for (const echo of echoes) {
+      const at = output.indexOf(echo, cursor);
+      expect(at, 'missing echo ' + JSON.stringify(echo)).toBeGreaterThanOrEqual(0);
+      cursor = at + echo.length;
+    }
+    expect(output.match(/\x08cd/g)).toHaveLength(1);
+    expect(output.match(/\x08gh/g)).toHaveLength(1);
+    expect(output.match(/lucas@Lucas-Mac-mini ~ %/g)).toHaveLength(2);
+  });
+
+  it('does not reorder echo across two prompts merged into one packet', () => {
+    const formatter = new LineTimestamp(() => true, () => time);
+    const marker = '\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m   \r \r';
+    const prompt = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jlucas@host ~ % \x1b[K';
+    const packet = marker + 'cd' + prompt + '\x1b[?2004l\r\r\noutput\r\n' + marker + prompt;
+    const output = decode(formatter.apply(bytes(packet)));
+    // The echo belongs to the first prompt line and must stay on it.
+    expect(output.indexOf('cd')).toBeLessThan(output.indexOf('output'));
+    expect(output.match(/cd/g)).toHaveLength(1);
   });
 
   it('keeps timestamping text that follows terminal control packets', () => {

@@ -261,7 +261,12 @@ export class SemanticTerminalStream {
     const end = input.lastIndexOf(10) + 1;
     if (end < input.length) this.pending = input.subarray(end);
     if (end) return this.colorize(input.subarray(0, end));
-    if (/[$#]\s*$/.test(this.decode(input) ?? '')) return this.flush();
+    // A finished prompt must land immediately, including zsh's `%` sigil and
+    // prompts trailed by erase/bracketed-paste escapes. Holding them for the
+    // idle timer widened the window where keystroke echoes interleaved with
+    // prompt redraw packets.
+    const text = this.decode(input);
+    if (text !== undefined && /[$#%]\s*$/.test(stripControls(text))) return this.flush();
     return new Uint8Array();
   }
 

@@ -90,17 +90,17 @@ const softDark: SemanticRoles = {
   property: '#b9b4f0', preprocessor: '#d9b991', tag: '#9fd4f0', variable: '#f5cf9a', lineNumber: '#8f8a99',
 };
 
-// WindTerm-inspired dark palette: neutral foreground, violet metadata,
-// blue prompts, and green file names on a true-black terminal surface.
+// WindTerm dige-black: syntax roles extracted from the app's scheme.theme
+// scopes; file-manager, permission and prompt roles keep WindTerm session colors.
 const windtermDark: SemanticRoles = {
   permission: '#c76cee', permissionRead: '#63a0ee', permissionWrite: '#dda01d', permissionExecute: '#ff4149', permissionDash: '#9ee900',
   owner: '#c088ff', group: '#c088ff', size: '#c088ff', date: '#9ee900', dateDay: '#63a0ee', dateYear: '#c088ff',
   fileDirectory: '#00af00', fileArchive: '#f92672', fileExecutable: '#00af00', fileSymlink: '#66d9ef', fileDocument: '#00af00', fileSource: '#00af00', fileMedia: '#c088ff',
   promptUser: '#a6e22e', promptHost: '#66d9ef', promptPath: '#e6db74', currentTimestamp: '#f92672',
-  command: '#a6e22e', option: '#e6db74', error: '#f92672', warning: '#cd9731', success: '#9ee900', info: '#66d9ef',
-  number: '#c088ff', path: '#63a0ee', url: '#66d9ef', string: '#e6db74', keyword: '#ae81ff', muted: '#888888',
-  comment: '#a9a2b8', constant: '#ff8ad4', function: '#5fe8c0', typeName: '#ffb877', operator: '#d4dae8',
-  property: '#a89dff', preprocessor: '#e0b070', tag: '#7fd4ff', variable: '#ffd070', lineNumber: '#9a94a8',
+  command: '#a6e22e', option: '#e6db74', error: '#f44747', warning: '#cd9731', success: '#32cd32', info: '#6796e6',
+  number: '#ae81ff', path: '#63a0ee', url: '#66d9ef', string: '#e6db74', keyword: '#f92672', muted: '#808080',
+  comment: '#75715e', constant: '#ae81ff', function: '#a6e22e', typeName: '#66d9ef', operator: '#d4dae8',
+  property: '#a89dff', preprocessor: '#e0b070', tag: '#7fd4ff', variable: '#fd971f', lineNumber: '#808080',
 };
 
 // Higher-energy alternative preset, still contrast-checked on both dark surfaces.
@@ -161,8 +161,9 @@ const classicLight: SemanticRoles = {
 };
 
 const historyForeground: Record<ThemeName, Record<AppearancePreset, string>> = {
-  midnight: { windterm: '#ae81ff', soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
-  graphite: { windterm: '#ae81ff', soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
+  // WindTerm themes set margin.timestamp = gray (#808080).
+  midnight: { windterm: '#808080', soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
+  graphite: { windterm: '#808080', soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
   daylight: { windterm: '#333333', soft: '#3a3a40', vivid: '#252529', classic: '#333333' },
 };
 
@@ -341,9 +342,10 @@ export function apply(value: unknown = load(), target?: HTMLElement): CustomAppe
 }
 
 const ansiDark: Record<AppearancePreset, Record<string, string>> = {
+  // Authentic dige-black terminal.ansi* values from WindTerm's scheme.theme.
   windterm: {
-    black: '#8b857a', red: '#f92672', green: '#a6e22e', yellow: '#e6db74', blue: '#6796e6', magenta: '#ae81ff', cyan: '#66d9ef', white: '#f8f8f2',
-    brightBlack: '#aaa58f', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#e6db74', brightBlue: '#82afff', brightMagenta: '#c29bff', brightCyan: '#66d9ef', brightWhite: '#ffffff',
+    black: '#333333', red: '#c4265e', green: '#86b42b', yellow: '#d0a500', blue: '#3465a4', magenta: '#8c6bc8', cyan: '#56adbc', white: '#e3e3dd',
+    brightBlack: '#666666', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#9e862f', brightBlue: '#819aff', brightMagenta: '#ae81ff', brightCyan: '#66d9ef', brightWhite: '#f8f8f2',
   },
   soft: {
     black: '#b3aab4', red: '#ff9b9b', green: '#b7ddb0', yellow: '#ebc680', blue: '#a9c8ff', magenta: '#c9a4e8', cyan: '#a9e5ec', white: '#f5f5f5',
@@ -379,9 +381,11 @@ const ansiLight: Record<AppearancePreset, Record<string, string>> = {
 };
 
 const selections: Record<ThemeName, Record<AppearancePreset, { selectionBackground: string; selectionInactiveBackground: string }>> = {
-  midnight: { windterm: { selectionBackground: '#264f7880', selectionInactiveBackground: '#264f7866' }, soft: { selectionBackground: '#3d4a6380', selectionInactiveBackground: '#333a4a66' }, vivid: { selectionBackground: '#36368d', selectionInactiveBackground: '#2a2a5c' }, classic: { selectionBackground: '#80505080', selectionInactiveBackground: '#80505066' } },
-  graphite: { windterm: { selectionBackground: '#264f7880', selectionInactiveBackground: '#264f7866' }, soft: { selectionBackground: '#46536b80', selectionInactiveBackground: '#3b415266' }, vivid: { selectionBackground: '#3c3c96', selectionInactiveBackground: '#303064' }, classic: { selectionBackground: '#80505080', selectionInactiveBackground: '#80505066' } },
-  daylight: { windterm: { selectionBackground: '#40505040', selectionInactiveBackground: '#40505026' }, soft: { selectionBackground: '#b9c6e080', selectionInactiveBackground: '#c9cede66' }, vivid: { selectionBackground: '#b7c8ef80', selectionInactiveBackground: '#c4cfe066' }, classic: { selectionBackground: '#40505040', selectionInactiveBackground: '#40505026' } },
+  // WindTerm text.selection is AARRGGBB: dige-black 805050FF -> #5050ff at 50%
+  // alpha; dige-white 405050FF -> #5050ff at 25% alpha (inactive keeps the 0.8x fade).
+  midnight: { windterm: { selectionBackground: '#5050ff80', selectionInactiveBackground: '#5050ff66' }, soft: { selectionBackground: '#3d4a6380', selectionInactiveBackground: '#333a4a66' }, vivid: { selectionBackground: '#36368d', selectionInactiveBackground: '#2a2a5c' }, classic: { selectionBackground: '#80505080', selectionInactiveBackground: '#80505066' } },
+  graphite: { windterm: { selectionBackground: '#5050ff80', selectionInactiveBackground: '#5050ff66' }, soft: { selectionBackground: '#46536b80', selectionInactiveBackground: '#3b415266' }, vivid: { selectionBackground: '#3c3c96', selectionInactiveBackground: '#303064' }, classic: { selectionBackground: '#80505080', selectionInactiveBackground: '#80505066' } },
+  daylight: { windterm: { selectionBackground: '#5050ff40', selectionInactiveBackground: '#5050ff33' }, soft: { selectionBackground: '#b9c6e080', selectionInactiveBackground: '#c9cede66' }, vivid: { selectionBackground: '#b7c8ef80', selectionInactiveBackground: '#c4cfe066' }, classic: { selectionBackground: '#40505040', selectionInactiveBackground: '#40505026' } },
 };
 
 export function terminalTheme(theme: ThemeName = 'midnight', preset: AppearancePreset = 'soft'): ITheme {

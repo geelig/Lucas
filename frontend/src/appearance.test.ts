@@ -73,9 +73,42 @@ describe('custom appearance', () => {
     localStorage.setItem('lucasterm.appearance', JSON.stringify({ version: 2, overrides: { historyTimestamp: '#ffffff', promptHost: '#ffffff' } }));
     const windterm = defaultPalette('midnight', 'windterm');
     expect(load('midnight', 'windterm')).toEqual(windterm);
-    expect(windterm.historyTimestamp).toBe('#ae81ff');
+    expect(windterm.historyTimestamp).toBe('#808080');
     save({ ...windterm, historyTimestamp: '#123456' }, 'midnight', 'windterm');
     expect(load('midnight', 'windterm').historyTimestamp).toBe('#123456');
+  });
+
+  it('locks the extracted WindTerm dige-black terminal palette', () => {
+    for (const theme of ['midnight', 'graphite'] as const) {
+      expect(terminalTheme(theme, 'windterm')).toMatchObject({
+        background: '#1c1c1c', foreground: '#f8f8f2',
+        black: '#333333', red: '#c4265e', green: '#86b42b', yellow: '#d0a500', blue: '#3465a4', magenta: '#8c6bc8', cyan: '#56adbc', white: '#e3e3dd',
+        brightBlack: '#666666', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#9e862f', brightBlue: '#819aff', brightMagenta: '#ae81ff', brightCyan: '#66d9ef', brightWhite: '#f8f8f2',
+        selectionBackground: '#5050ff80', selectionInactiveBackground: '#5050ff66',
+      });
+      const roles = defaultPalette(theme, 'windterm');
+      expect(roles.comment).toBe('#75715e');
+      expect(roles.muted).toBe('#808080');
+      expect(roles.lineNumber).toBe('#808080');
+      expect(roles.keyword).toBe('#f92672');
+      expect(roles.constant).toBe('#ae81ff');
+      expect(roles.number).toBe('#ae81ff');
+      expect(roles.function).toBe('#a6e22e');
+      expect(roles.typeName).toBe('#66d9ef');
+      expect(roles.variable).toBe('#fd971f');
+      expect(roles.error).toBe('#f44747');
+      expect(roles.success).toBe('#32cd32');
+      expect(roles.info).toBe('#6796e6');
+      expect(roles.string).toBe('#e6db74');
+      expect(roles.url).toBe('#66d9ef');
+      expect(roles.warning).toBe('#cd9731');
+      expect(roles.historyTimestamp).toBe('#808080');
+      expect(roles.fileDirectory).toBe('#00af00');
+    }
+    // dige-white text.selection 405050FF (AARRGGBB) -> #5050ff at 25% alpha.
+    expect(terminalTheme('daylight', 'windterm')).toMatchObject({
+      selectionBackground: '#5050ff40', selectionInactiveBackground: '#5050ff33',
+    });
   });
 
   it('notifies open terminals on save without freezing inherited colors to one theme', () => {
@@ -108,7 +141,9 @@ describe('custom appearance', () => {
       const channel = parseInt(hex.slice(offset, offset + 2), 16) / 255;
       return result + [0.2126, 0.7152, 0.0722][index] * (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
     }, 0);
-    const presets = theme === 'daylight' ? ['soft', 'vivid'] as const : ['windterm', 'soft', 'vivid', 'classic'] as const;
+    // WindTerm mirrors the authentic dige-black scheme, whose comment/muted/
+    // timestamp grays sit below AA by design; its exact values are locked above.
+    const presets = theme === 'daylight' ? ['soft', 'vivid'] as const : ['soft', 'vivid', 'classic'] as const;
     for (const preset of presets) {
       const { background, ...roles } = defaultPalette(theme, preset);
       for (const [role, color] of Object.entries(roles)) {

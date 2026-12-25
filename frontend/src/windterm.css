@@ -15,15 +15,16 @@
   --violet: #ae81ff;
   --accent: #0a84ff;
   --hover: #2a2d30;
-  /* Active rows/cards follow the selection blue, never the yellow-green
-     syntax accent: a mint-tinted --current painted whole panels olive. */
+  /* Active rows follow the selection blue, never the yellow-green syntax
+     accent: a mint-tinted --current painted whole panels olive. Active
+     resource cards keep no fill at all, only the inset indicator. */
   --current: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
 }
 
 :root[data-theme="midnight"] .resource-panel { --resource-accent: var(--accent); }
 :root[data-theme="midnight"] .panel-dock .resource-panel .resource-card.active {
   box-shadow: inset 2px 0 var(--accent);
-  background: var(--current);
+  background: transparent;
 }
 /* Calm, uniform metric numerals; warn/danger keep their semantic colors. */
 :root[data-theme="midnight"] .resource-metric.cpu strong,
