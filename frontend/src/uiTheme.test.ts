@@ -112,8 +112,9 @@ describe('legible dark UI themes', () => {
     const roles = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white',
       'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightMagenta', 'brightCyan', 'brightWhite'] as const;
     for (const theme of ['midnight', 'graphite'] as const) {
-      // windterm keeps the authentic dige-black ANSI values (below AA on
-      // purpose); the exact palette is locked in appearance.test.ts.
+      // windterm now uses a bright Snazzy-style palette, but ANSI black stays
+      // dim by terminal convention (below AA); the exact palette is locked in
+      // appearance.test.ts.
       for (const preset of ['soft', 'vivid', 'classic'] as const) {
         const colors = terminalTheme(theme, preset);
         for (const role of roles) {

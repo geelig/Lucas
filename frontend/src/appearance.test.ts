@@ -73,37 +73,37 @@ describe('custom appearance', () => {
     localStorage.setItem('lucasterm.appearance', JSON.stringify({ version: 2, overrides: { historyTimestamp: '#ffffff', promptHost: '#ffffff' } }));
     const windterm = defaultPalette('midnight', 'windterm');
     expect(load('midnight', 'windterm')).toEqual(windterm);
-    expect(windterm.historyTimestamp).toBe('#808080');
+    expect(windterm.historyTimestamp).toBe('#9da5b4');
     save({ ...windterm, historyTimestamp: '#123456' }, 'midnight', 'windterm');
     expect(load('midnight', 'windterm').historyTimestamp).toBe('#123456');
   });
 
-  it('locks the extracted WindTerm dige-black terminal palette', () => {
+  it('locks the bright pink-free windterm terminal palette', () => {
     for (const theme of ['midnight', 'graphite'] as const) {
       expect(terminalTheme(theme, 'windterm')).toMatchObject({
         background: '#1c1c1c', foreground: '#f8f8f2',
-        black: '#333333', red: '#c4265e', green: '#86b42b', yellow: '#d0a500', blue: '#3465a4', magenta: '#8c6bc8', cyan: '#56adbc', white: '#e3e3dd',
-        brightBlack: '#666666', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#9e862f', brightBlue: '#819aff', brightMagenta: '#ae81ff', brightCyan: '#66d9ef', brightWhite: '#f8f8f2',
+        black: '#5c6370', red: '#ff5c57', green: '#5af78e', yellow: '#f3f99d', blue: '#57c7ff', magenta: '#bd93f9', cyan: '#9aedfe', white: '#eff0eb',
+        brightBlack: '#848b98', brightRed: '#ff7b72', brightGreen: '#7ee787', brightYellow: '#ffe08a', brightBlue: '#79b8ff', brightMagenta: '#d2a8ff', brightCyan: '#a5f3ff', brightWhite: '#ffffff',
         selectionBackground: '#5050ff80', selectionInactiveBackground: '#5050ff66',
       });
       const roles = defaultPalette(theme, 'windterm');
-      expect(roles.comment).toBe('#75715e');
-      expect(roles.muted).toBe('#808080');
-      expect(roles.lineNumber).toBe('#808080');
-      expect(roles.keyword).toBe('#f92672');
-      expect(roles.constant).toBe('#ae81ff');
-      expect(roles.number).toBe('#ae81ff');
-      expect(roles.function).toBe('#a6e22e');
-      expect(roles.typeName).toBe('#66d9ef');
-      expect(roles.variable).toBe('#fd971f');
-      expect(roles.error).toBe('#f44747');
-      expect(roles.success).toBe('#32cd32');
-      expect(roles.info).toBe('#6796e6');
-      expect(roles.string).toBe('#e6db74');
-      expect(roles.url).toBe('#66d9ef');
-      expect(roles.warning).toBe('#cd9731');
-      expect(roles.historyTimestamp).toBe('#808080');
-      expect(roles.fileDirectory).toBe('#00af00');
+      expect(roles.comment).toBe('#8b949e');
+      expect(roles.muted).toBe('#9da5b4');
+      expect(roles.lineNumber).toBe('#9da5b4');
+      expect(roles.keyword).toBe('#ff7b72');
+      expect(roles.constant).toBe('#d2a8ff');
+      expect(roles.number).toBe('#d2a8ff');
+      expect(roles.function).toBe('#7ee787');
+      expect(roles.typeName).toBe('#9aedfe');
+      expect(roles.variable).toBe('#ffab70');
+      expect(roles.error).toBe('#ff5c57');
+      expect(roles.success).toBe('#5af78e');
+      expect(roles.info).toBe('#57c7ff');
+      expect(roles.string).toBe('#f3f99d');
+      expect(roles.url).toBe('#57c7ff');
+      expect(roles.warning).toBe('#ffcb6b');
+      expect(roles.historyTimestamp).toBe('#9da5b4');
+      expect(roles.fileDirectory).toBe('#56d364');
     }
     // dige-white text.selection 405050FF (AARRGGBB) -> #5050ff at 25% alpha.
     expect(terminalTheme('daylight', 'windterm')).toMatchObject({
@@ -141,9 +141,9 @@ describe('custom appearance', () => {
       const channel = parseInt(hex.slice(offset, offset + 2), 16) / 255;
       return result + [0.2126, 0.7152, 0.0722][index] * (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
     }, 0);
-    // WindTerm mirrors the authentic dige-black scheme, whose comment/muted/
-    // timestamp grays sit below AA by design; its exact values are locked above.
-    const presets = theme === 'daylight' ? ['soft', 'vivid'] as const : ['soft', 'vivid', 'classic'] as const;
+    // The bright pink-free windterm roles all clear AA, so every dark preset
+    // participates; its exact values stay locked above.
+    const presets = theme === 'daylight' ? ['soft', 'vivid'] as const : ['soft', 'vivid', 'classic', 'windterm'] as const;
     for (const preset of presets) {
       const { background, ...roles } = defaultPalette(theme, preset);
       for (const [role, color] of Object.entries(roles)) {

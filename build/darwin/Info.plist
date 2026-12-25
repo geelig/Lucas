@@ -7,8 +7,8 @@
   <key>CFBundleDisplayName</key><string>LucasTerm</string>
   <key>CFBundleExecutable</key><string>LucasTerm</string>
   <key>CFBundleIdentifier</key><string>com.lucasterm.desktop</string>
-  <key>CFBundleVersion</key><string>3.4.4</string>
-  <key>CFBundleShortVersionString</key><string>3.4.4</string>
+  <key>CFBundleVersion</key><string>3.4.5</string>
+  <key>CFBundleShortVersionString</key><string>3.4.5</string>
   <key>CFBundleIconFile</key><string>lucasterm</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>NSHighResolutionCapable</key><true/>

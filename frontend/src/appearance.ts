@@ -90,17 +90,17 @@ const softDark: SemanticRoles = {
   property: '#b9b4f0', preprocessor: '#d9b991', tag: '#9fd4f0', variable: '#f5cf9a', lineNumber: '#8f8a99',
 };
 
-// WindTerm dige-black: syntax roles extracted from the app's scheme.theme
-// scopes; file-manager, permission and prompt roles keep WindTerm session colors.
+// WindTerm bright Snazzy-style roles: high-luminance and pink-free; purple
+// replaces the old pink/magenta accents across syntax, file and prompt roles.
 const windtermDark: SemanticRoles = {
-  permission: '#c76cee', permissionRead: '#63a0ee', permissionWrite: '#dda01d', permissionExecute: '#ff4149', permissionDash: '#9ee900',
-  owner: '#c088ff', group: '#c088ff', size: '#c088ff', date: '#9ee900', dateDay: '#63a0ee', dateYear: '#c088ff',
-  fileDirectory: '#00af00', fileArchive: '#f92672', fileExecutable: '#00af00', fileSymlink: '#66d9ef', fileDocument: '#00af00', fileSource: '#00af00', fileMedia: '#c088ff',
-  promptUser: '#a6e22e', promptHost: '#66d9ef', promptPath: '#e6db74', currentTimestamp: '#f92672',
-  command: '#a6e22e', option: '#e6db74', error: '#f44747', warning: '#cd9731', success: '#32cd32', info: '#6796e6',
-  number: '#ae81ff', path: '#63a0ee', url: '#66d9ef', string: '#e6db74', keyword: '#f92672', muted: '#808080',
-  comment: '#75715e', constant: '#ae81ff', function: '#a6e22e', typeName: '#66d9ef', operator: '#d4dae8',
-  property: '#a89dff', preprocessor: '#e0b070', tag: '#7fd4ff', variable: '#fd971f', lineNumber: '#808080',
+  permission: '#d2a8ff', permissionRead: '#79b8ff', permissionWrite: '#ffcb6b', permissionExecute: '#ff7b72', permissionDash: '#a6e22e',
+  owner: '#d2a8ff', group: '#d2a8ff', size: '#d2a8ff', date: '#a6e22e', dateDay: '#79b8ff', dateYear: '#d2a8ff',
+  fileDirectory: '#56d364', fileArchive: '#ff7b72', fileExecutable: '#56d364', fileSymlink: '#9aedfe', fileDocument: '#f3f99d', fileSource: '#ffab70', fileMedia: '#d2a8ff',
+  promptUser: '#5af78e', promptHost: '#57c7ff', promptPath: '#f3f99d', currentTimestamp: '#ff7b72',
+  command: '#5af78e', option: '#f3f99d', error: '#ff5c57', warning: '#ffcb6b', success: '#5af78e', info: '#57c7ff',
+  number: '#d2a8ff', path: '#79b8ff', url: '#57c7ff', string: '#f3f99d', keyword: '#ff7b72', muted: '#9da5b4',
+  comment: '#8b949e', constant: '#d2a8ff', function: '#7ee787', typeName: '#9aedfe', operator: '#d4dae8',
+  property: '#d2a8ff', preprocessor: '#ffab70', tag: '#9aedfe', variable: '#ffab70', lineNumber: '#9da5b4',
 };
 
 // Higher-energy alternative preset, still contrast-checked on both dark surfaces.
@@ -161,9 +161,9 @@ const classicLight: SemanticRoles = {
 };
 
 const historyForeground: Record<ThemeName, Record<AppearancePreset, string>> = {
-  // WindTerm themes set margin.timestamp = gray (#808080).
-  midnight: { windterm: '#808080', soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
-  graphite: { windterm: '#808080', soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
+  // WindTerm history timestamps use a brighter gray for legibility.
+  midnight: { windterm: '#9da5b4', soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
+  graphite: { windterm: '#9da5b4', soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
   daylight: { windterm: '#333333', soft: '#3a3a40', vivid: '#252529', classic: '#333333' },
 };
 
@@ -342,10 +342,10 @@ export function apply(value: unknown = load(), target?: HTMLElement): CustomAppe
 }
 
 const ansiDark: Record<AppearancePreset, Record<string, string>> = {
-  // Authentic dige-black terminal.ansi* values from WindTerm's scheme.theme.
+  // Bright Snazzy-style palette; purple replaces pink — no pink hues.
   windterm: {
-    black: '#333333', red: '#c4265e', green: '#86b42b', yellow: '#d0a500', blue: '#3465a4', magenta: '#8c6bc8', cyan: '#56adbc', white: '#e3e3dd',
-    brightBlack: '#666666', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#9e862f', brightBlue: '#819aff', brightMagenta: '#ae81ff', brightCyan: '#66d9ef', brightWhite: '#f8f8f2',
+    black: '#5c6370', red: '#ff5c57', green: '#5af78e', yellow: '#f3f99d', blue: '#57c7ff', magenta: '#bd93f9', cyan: '#9aedfe', white: '#eff0eb',
+    brightBlack: '#848b98', brightRed: '#ff7b72', brightGreen: '#7ee787', brightYellow: '#ffe08a', brightBlue: '#79b8ff', brightMagenta: '#d2a8ff', brightCyan: '#a5f3ff', brightWhite: '#ffffff',
   },
   soft: {
     black: '#b3aab4', red: '#ff9b9b', green: '#b7ddb0', yellow: '#ebc680', blue: '#a9c8ff', magenta: '#c9a4e8', cyan: '#a9e5ec', white: '#f5f5f5',
