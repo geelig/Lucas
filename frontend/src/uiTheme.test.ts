@@ -96,8 +96,8 @@ describe('legible dark UI themes', () => {
 
   it('uses three bright Snazzy accent colors for usernames, hosts and ports', () => {
     // Sidebar/resource address text shares the bright windterm terminal hues:
-    // cyan user, blue host, purple port — no pink, never dim lavender.
-    const colors = { '--address-user': '#9aedfe', '--address-host': '#57c7ff', '--address-port': '#d2a8ff' };
+    // cyan user, blue host, green port — no pink AND no purple anywhere.
+    const colors = { '--address-user': '#9aedfe', '--address-host': '#57c7ff', '--address-port': '#7ee787' };
     for (const theme of Object.values(expected)) {
       const values = { ...variables(':root, .theme-sample'), ...variables(theme.selector) };
       expect(values).toMatchObject(colors);
