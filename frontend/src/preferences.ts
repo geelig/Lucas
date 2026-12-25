@@ -12,10 +12,10 @@ export const defaultPreferences: Preferences = {
   sessionDock: 'left',
   filePanelDock: 'left',
   filePanelOpen: false,
-  sidebarOpen: false,
+  sidebarOpen: true,
   showTimestamps: true,
   terminalPalette: 'windterm',
-  resourcePanelOpen: false,
+  resourcePanelOpen: true,
   resourceDock: 'right',
   historyDock: 'right',
   collapseGroups: true,
@@ -32,7 +32,7 @@ export const defaultPreferences: Preferences = {
   commandRules: DEFAULT_HIGH_RISK_RULES,
   commandPanelOpen: true,
   commandPanelTab: 'saved',
-  historyPanelEnabled: false,
+  historyPanelEnabled: true,
   defaultShell: '/bin/zsh',
   defaultDirectory: '~',
   defaultSSHPort: 22,
@@ -40,7 +40,7 @@ export const defaultPreferences: Preferences = {
   paletteVersion: 4,
   panelLayoutVersion: 3,
   spacingVersion: 2,
-  sidebarWidth: 220,
+  sidebarWidth: 300,
   fileWidth: 240,
   resourceWidth: 300,
   fileBottomHeight: 260,
@@ -85,9 +85,6 @@ export function readPreferences(): Preferences {
       if (saved.resourceWidth === 320 || saved.resourceWidth === 540) merged.resourceWidth = 300;
     }
     if (saved.panelLayoutVersion !== 3) {
-      merged.sidebarOpen = false;
-      merged.resourcePanelOpen = false;
-      merged.historyPanelEnabled = false;
       merged.panelLayoutVersion = 3;
     }
     merged.sidebarWidth = Math.max(220, merged.sidebarWidth || 220);

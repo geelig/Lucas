@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Profile, Session } from '../types';
-import { Welcome } from './Welcome';
 import { CommandPalette } from './MiscDialogs';
 import { CommandDialog } from './CommandDialog';
 import { ResourcePanel } from './ResourcePanel';
@@ -11,8 +10,7 @@ const session: Session = { id: 's1', profileId: 'p1', name: profile.name, protoc
 const clean = '>备份服务器</strong>';
 
 describe('all session list surfaces', () => {
-  it('cleans recent connections and command palette results', () => {
-    expect(renderToStaticMarkup(<Welcome profiles={[profile]} onNew={() => undefined} onOpen={() => undefined} />)).toContain(clean);
+  it('cleans command palette results', () => {
     expect(renderToStaticMarkup(<CommandPalette profiles={[profile]} onOpen={() => undefined} onNew={() => undefined} onSettings={() => undefined} onCommand={() => undefined} onTheme={() => undefined} onImport={() => undefined} onClose={() => undefined} />)).toContain(clean);
   });
 

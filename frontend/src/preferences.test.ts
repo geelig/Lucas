@@ -12,11 +12,11 @@ describe('panel preferences', () => {
     });
   });
 
-  it('starts terminal-focused with both docks at their minimum widths', () => {
-    expect(defaultPreferences.sidebarWidth).toBe(220);
+  it('starts with the session and resource docks visible', () => {
+    expect(defaultPreferences.sidebarWidth).toBe(300);
     expect(defaultPreferences.resourceWidth).toBe(300);
-    expect(dockModules(defaultPreferences, 'left', true)).toEqual([]);
-    expect(dockModules(defaultPreferences, 'right', true)).toEqual([]);
+    expect(dockModules(defaultPreferences, 'left', true)).toEqual(['sessions']);
+    expect(dockModules(defaultPreferences, 'right', true)).toEqual(['resources', 'history']);
   });
 
   it('uses WindTerm by default, migrates soft once and preserves explicit presets', () => {

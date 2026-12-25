@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Activity, AlertTriangle, ArrowDown, ArrowUp, Check, Clock3, Copy, Disc3, Folder, Link2, Radio, RefreshCw, X } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowDown, ArrowUp, Check, Clock3, Copy, Disc3, Folder, Link2, RefreshCw, X } from 'lucide-react';
 import { ClipboardSetText } from '../../wailsjs/runtime/runtime';
 import type { Session } from '../types';
 import { sessionDisplayName } from '../utils';
@@ -239,22 +239,21 @@ export function ResourcePanel({ sessions, activeId, onFocus, onCloseSession, met
       <style>{styles}</style>
       <div className="resource-main">
       {view === 'resources' ? <>
-      <div className="resource-stats">
+      {sessions.length > 0 && <div className="resource-stats">
         {stats.map(({ label, value, Icon, className }) => (
           <div className={`resource-stat ${className}`} key={label}>
             <span className="resource-stat-label"><Icon size={11} aria-hidden="true" />{label}</span>
             <strong>{value}</strong>
           </div>
         ))}
-      </div>
+      </div>}
 
-      <label className="resource-filter"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="筛选" aria-label="筛选终端会话" /></label>
+      <label className="resource-filter"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="筛选已打开的会话" aria-label="筛选终端会话" /></label>
 
       {sessions.length === 0 ? (
-        <div className="resource-empty">
-          <div className="resource-empty-icon"><Radio size={23} strokeWidth={1.6} /></div>
-          <strong>暂无终端会话</strong>
-          <p>打开本地 Shell 或远程连接后，运行状态会显示在这里。</p>
+        <div className="resource-pane-empty">
+          <div className="resource-pane-heading"><span>▾</span><strong>窗格 1</strong><small>0</small></div>
+          <p>此窗格中没有打开的会话。</p>
         </div>
       ) : (
         <div id="resource-session-list" className="resource-list">

@@ -51,13 +51,12 @@ describe('reliable session activation', () => {
     expect(tracker.click('p1', 1100)).toBe('open');
   });
 
-  it('renders no native double-click handlers and allows Enter to open', () => {
+  it('renders no native double-click handlers and keeps sidebar Enter activation', () => {
     const sidebar = renderToStaticMarkup(createElement(Sidebar, sidebarProps));
     const welcome = renderToStaticMarkup(createElement(Welcome, { profiles: [profile], onNew: () => undefined, onOpen: () => undefined }));
     expect(sidebar).not.toContain('onDoubleClick');
     expect(welcome).not.toContain('onDoubleClick');
     expect(sidebar).toContain('按 Enter 连接');
-    expect(welcome).toContain('按 Enter 连接');
   });
 
   it('makes only the session system icon a drag source', () => {

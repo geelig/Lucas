@@ -73,7 +73,7 @@ describe('custom appearance', () => {
     localStorage.setItem('lucasterm.appearance', JSON.stringify({ version: 2, overrides: { historyTimestamp: '#ffffff', promptHost: '#ffffff' } }));
     const windterm = defaultPalette('midnight', 'windterm');
     expect(load('midnight', 'windterm')).toEqual(windterm);
-    expect(windterm.historyTimestamp).toBe('#c586c0');
+    expect(windterm.historyTimestamp).toBe('#ae81ff');
     save({ ...windterm, historyTimestamp: '#123456' }, 'midnight', 'windterm');
     expect(load('midnight', 'windterm').historyTimestamp).toBe('#123456');
   });

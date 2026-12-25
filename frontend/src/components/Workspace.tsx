@@ -24,7 +24,10 @@ export function Workspace(props: Props) {
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
   const activeSession = sessions.find((session) => session.id === activeTab?.activeSessionId);
 
-  if (!tabs.length) return <main className="workspace welcome-workspace"><Welcome profiles={profiles} onNew={props.onNewProtocol} onOpen={props.onOpen} /></main>;
+  if (!tabs.length) return <main className="workspace welcome-workspace">
+    <Welcome profiles={profiles} onNew={props.onNewProtocol} onOpen={props.onOpen} />
+    {preferences.commandPanelOpen && <CommandDock savedCommands={props.savedCommands} onSavedChange={props.onSavedCommandsChange} onSend={props.onSendCommand} onCollapse={() => props.onPreferencesChange({ ...preferences, commandPanelOpen: false })} />}
+  </main>;
 
   return <main className="workspace">
     <header className="workspace-header">

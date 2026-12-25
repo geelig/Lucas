@@ -1,25 +1,25 @@
 /* WindTerm-inspired compact dark workbench. The terminal palette itself lives
    in appearance.ts; these rules only tune the surrounding application chrome. */
 :root[data-theme="midnight"] {
-  --bg: #101112;
-  --surface: #18191b;
-  --surface-2: #1e2022;
-  --surface-3: #27292c;
-  --inset: #0b0c0d;
-  --text: #d4d4d4;
-  --muted: #b8b8b8;
+  --bg: #1c1c1c;
+  --surface: #202022;
+  --surface-2: #252527;
+  --surface-3: #2c2c2e;
+  --inset: #181818;
+  --text: #f0f0f0;
+  --muted: #c8c8c8;
   --faint: #8a8a8a;
   --line: #2c2e31;
   --line-strong: #3a3d41;
-  --mint: #b8ef62;
-  --violet: #c586c0;
-  --accent: #569cd6;
+  --mint: #a6e22e;
+  --violet: #ae81ff;
+  --accent: #0a84ff;
   --hover: #2a2d30;
 }
 
 :root[data-theme="midnight"] .workspace-header {
   height: 32px;
-  background: #1b1d1f;
+  background: #252527;
   border-bottom-color: #303236;
 }
 
@@ -32,8 +32,8 @@
 }
 
 :root[data-theme="midnight"] .work-tab.active {
-  background: #101112;
-  box-shadow: inset 0 1px #569cd6;
+  background: #1c1c1c;
+  box-shadow: inset 0 1px #0a84ff;
 }
 
 :root[data-theme="midnight"] .work-tab.active::after { display: none; }
@@ -42,7 +42,7 @@
 
 :root[data-theme="midnight"] .terminal-stage {
   padding: 0;
-  background: #000;
+  background: #1c1c1c;
 }
 
 :root[data-theme="midnight"] .terminal-host { inset: 0 4px 0 0; }
@@ -55,13 +55,13 @@
 :root[data-theme="midnight"] .resource-history,
 :root[data-theme="midnight"] .command-dock {
   border-radius: 0;
-  background: #18191b;
+  background: #1c1c1c;
   border-color: #2c2e31;
 }
 
 :root[data-theme="midnight"] .workspace-status {
   min-height: 24px;
-  background: #1b1d1f;
+  background: #252527;
   border-top-color: #303236;
   font-family: var(--font-mono);
   font-size: 10px;
@@ -76,39 +76,23 @@
 
 :root[data-theme="midnight"] .file-row { min-height: 26px; border-radius: 0; }
 :root[data-theme="midnight"] .file-row.selected { background: #264f78; }
-:root[data-theme="midnight"] .file-row.directory .file-name strong { color: #00cc66; }
-:root[data-theme="midnight"] .file-date { color: #b8ef62; }
-:root[data-theme="midnight"] .file-permissions { color: #c586c0; }
+:root[data-theme="midnight"] .file-row.directory .file-name strong { color: #00af00; }
+:root[data-theme="midnight"] .file-date { color: #9ee900; }
+:root[data-theme="midnight"] .file-permissions { color: #c76cee; }
 
 :root[data-theme="midnight"] .modal-backdrop { background: rgba(0, 0, 0, .68); }
 :root[data-theme="midnight"] .modal-panel { border-radius: 6px; }
 
-.windterm-welcome { overflow: auto; background: #101112; color: #d4d4d4; }
-.windterm-welcome-header {
-  min-height: 52px; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 18px; border-bottom: 1px solid #2c2e31; background: #1b1d1f;
-}
-.windterm-welcome-header > div { display: flex; align-items: center; gap: 9px; }
-.windterm-welcome-header strong { font-family: var(--font-mono); font-size: 14px; }
-.windterm-welcome-header span { color: #8a8a8a; font-size: 11px; }
-.windterm-welcome > main { width: min(780px, calc(100% - 40px)); margin: 28px auto; }
-.windterm-quick-section { margin-bottom: 28px; }
-.windterm-section-title {
-  display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
-  color: #d4d4d4; font-family: var(--font-mono); font-size: 12px;
-}
-.windterm-section-title small { color: #8a8a8a; font-size: 10px; }
-.windterm-protocol-list, .windterm-recent-list { border: 1px solid #2c2e31; background: #18191b; }
-.windterm-protocol-list > button, .windterm-recent-list > button {
-  width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px;
-  padding: 6px 12px; border: 0; border-bottom: 1px solid #2c2e31; background: transparent;
-  color: #d4d4d4; text-align: left;
-}
-.windterm-protocol-list > button:last-child, .windterm-recent-list > button:last-child { border-bottom: 0; }
-.windterm-protocol-list > button:hover, .windterm-recent-list > button:hover { background: #264f78; }
-.windterm-protocol-list > button > span, .windterm-recent-list > button > span:nth-child(2) { flex: 1; min-width: 0; }
-.windterm-protocol-list strong, .windterm-recent-list strong { display: block; font-size: 12px; font-weight: 500; }
-.windterm-protocol-list small { display: block; margin-top: 2px; color: #8a8a8a; font-size: 10px; }
-.windterm-recent-list .connection-address { font-family: var(--font-mono); font-size: 10px; }
-.windterm-empty { display: flex; align-items: center; gap: 10px; padding: 22px; border: 1px dashed #2c2e31; color: #8a8a8a; }
-.windterm-welcome .welcome-footer { width: min(780px, calc(100% - 40px)); margin: 0 auto; border-top-color: #2c2e31; }
+.windterm-empty-workspace { display: grid; place-items: center; overflow: hidden; background: #1c1c1c; }
+.windterm-empty-session { display: flex; flex-direction: column; align-items: center; text-align: center; color: #8e8e93; }
+.windterm-empty-session > svg { width: 64px; height: 64px; margin-bottom: 20px; }
+.windterm-empty-session h2 { margin: 0; color: #8e8e93; font-size: 24px; font-weight: 500; }
+.windterm-empty-session p { margin: 20px 0; font-size: 12px; }
+.windterm-empty-session kbd { display: inline-block; padding: 2px 6px; border: 1px solid #3a3a3c; border-radius: 4px; color: #c8c8c8; }
+.windterm-empty-session .button { min-width: 96px; }
+
+:root[data-theme="midnight"] .resource-pane-empty { color: #8e8e93; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+:root[data-theme="midnight"] .resource-pane-heading { display: flex; align-items: center; gap: 7px; padding: 12px 10px; border-bottom: 1px solid #2c2e31; }
+:root[data-theme="midnight"] .resource-pane-heading strong { flex: 1; color: #d4d4d4; font-size: 12px; }
+:root[data-theme="midnight"] .resource-pane-heading small { font-size: 10px; }
+:root[data-theme="midnight"] .resource-pane-empty > p { padding: 14px 22px; font-size: 11px; line-height: 1.6; text-align: center; }

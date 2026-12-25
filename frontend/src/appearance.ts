@@ -70,6 +70,12 @@ const classicBase: Record<ThemeName, { background: string; foreground: string }>
   daylight: { background: '#ffffff', foreground: '#333333' },
 };
 
+const windtermBase: Record<ThemeName, { background: string; foreground: string }> = {
+  midnight: { background: '#1c1c1c', foreground: '#f8f8f2' },
+  graphite: { background: '#1c1c1c', foreground: '#f8f8f2' },
+  daylight: { background: '#ffffff', foreground: '#333333' },
+};
+
 type SemanticRoles = Omit<CustomAppearance, 'background' | 'foreground' | 'fileName' | 'historyTimestamp'>;
 
 // Low-saturation roles tuned for the dark surfaces; every role keeps >= 4.5:1 contrast.
@@ -87,14 +93,14 @@ const softDark: SemanticRoles = {
 // WindTerm-inspired dark palette: neutral foreground, violet metadata,
 // blue prompts, and green file names on a true-black terminal surface.
 const windtermDark: SemanticRoles = {
-  permission: '#c586c0', permissionRead: '#82afff', permissionWrite: '#e2ad45', permissionExecute: '#ff6f91', permissionDash: '#b8ef62',
-  owner: '#c586c0', group: '#c586c0', size: '#c586c0', date: '#b8ef62', dateDay: '#82afff', dateYear: '#c586c0',
-  fileDirectory: '#00cc66', fileArchive: '#ff6f91', fileExecutable: '#b8ef62', fileSymlink: '#7de8f5', fileDocument: '#e6db74', fileSource: '#ffab61', fileMedia: '#c586c0',
-  promptUser: '#c586c0', promptHost: '#569cd6', promptPath: '#c586c0', currentTimestamp: '#ff6f91',
-  command: '#d4d4d4', option: '#e2ad45', error: '#ff6f91', warning: '#e2ad45', success: '#00cc66', info: '#82afff',
-  number: '#c586c0', path: '#82afff', url: '#7de8f5', string: '#e6db74', keyword: '#c586c0', muted: '#9d9d9d',
-  comment: '#8c8c8c', constant: '#ff9ecb', function: '#74e0c8', typeName: '#ffbe8a', operator: '#d4d4d4',
-  property: '#b0a8ff', preprocessor: '#e6c07a', tag: '#8fd8ff', variable: '#ffd88a', lineNumber: '#8a8a8a',
+  permission: '#c76cee', permissionRead: '#63a0ee', permissionWrite: '#dda01d', permissionExecute: '#ff4149', permissionDash: '#9ee900',
+  owner: '#c088ff', group: '#c088ff', size: '#c088ff', date: '#9ee900', dateDay: '#63a0ee', dateYear: '#c088ff',
+  fileDirectory: '#00af00', fileArchive: '#f92672', fileExecutable: '#00af00', fileSymlink: '#66d9ef', fileDocument: '#00af00', fileSource: '#00af00', fileMedia: '#c088ff',
+  promptUser: '#a6e22e', promptHost: '#66d9ef', promptPath: '#e6db74', currentTimestamp: '#f92672',
+  command: '#a6e22e', option: '#e6db74', error: '#f92672', warning: '#cd9731', success: '#9ee900', info: '#66d9ef',
+  number: '#c088ff', path: '#63a0ee', url: '#66d9ef', string: '#e6db74', keyword: '#ae81ff', muted: '#888888',
+  comment: '#a9a2b8', constant: '#ff8ad4', function: '#5fe8c0', typeName: '#ffb877', operator: '#d4dae8',
+  property: '#a89dff', preprocessor: '#e0b070', tag: '#7fd4ff', variable: '#ffd070', lineNumber: '#9a94a8',
 };
 
 // Higher-energy alternative preset, still contrast-checked on both dark surfaces.
@@ -155,8 +161,8 @@ const classicLight: SemanticRoles = {
 };
 
 const historyForeground: Record<ThemeName, Record<AppearancePreset, string>> = {
-  midnight: { windterm: '#c586c0', soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
-  graphite: { windterm: '#c586c0', soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
+  midnight: { windterm: '#ae81ff', soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
+  graphite: { windterm: '#ae81ff', soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
   daylight: { windterm: '#333333', soft: '#3a3a40', vivid: '#252529', classic: '#333333' },
 };
 
@@ -166,7 +172,7 @@ export function defaultPalette(theme: ThemeName = 'midnight', preset: Appearance
   const key = `${theme}|${preset}`;
   const cached = paletteCache.get(key);
   if (cached) return cached;
-  const base = (preset === 'classic' || preset === 'windterm' ? classicBase[theme] : themeBase[theme]) ?? themeBase.midnight;
+  const base = (preset === 'windterm' ? windtermBase[theme] : preset === 'classic' ? classicBase[theme] : themeBase[theme]) ?? themeBase.midnight;
   const roles = theme === 'daylight'
     ? (preset === 'vivid' ? vividLight : preset === 'classic' || preset === 'windterm' ? classicLight : softLight)
     : (preset === 'windterm' ? windtermDark : preset === 'vivid' ? vividDark : preset === 'classic' ? classicDark : softDark);
@@ -336,8 +342,8 @@ export function apply(value: unknown = load(), target?: HTMLElement): CustomAppe
 
 const ansiDark: Record<AppearancePreset, Record<string, string>> = {
   windterm: {
-    black: '#8a8a8a', red: '#ff5f91', green: '#00cc66', yellow: '#e2ad45', blue: '#82afff', magenta: '#c586c0', cyan: '#7de8f5', white: '#d4d4d4',
-    brightBlack: '#8a8a8a', brightRed: '#ff6f91', brightGreen: '#b8ef62', brightYellow: '#e6db74', brightBlue: '#9ab6ff', brightMagenta: '#d477ef', brightCyan: '#7de8f5', brightWhite: '#ffffff',
+    black: '#8b857a', red: '#f92672', green: '#a6e22e', yellow: '#e6db74', blue: '#6796e6', magenta: '#ae81ff', cyan: '#66d9ef', white: '#f8f8f2',
+    brightBlack: '#aaa58f', brightRed: '#f92672', brightGreen: '#a6e22e', brightYellow: '#e6db74', brightBlue: '#82afff', brightMagenta: '#c29bff', brightCyan: '#66d9ef', brightWhite: '#ffffff',
   },
   soft: {
     black: '#b3aab4', red: '#ff9b9b', green: '#b7ddb0', yellow: '#ebc680', blue: '#a9c8ff', magenta: '#c9a4e8', cyan: '#a9e5ec', white: '#f5f5f5',
