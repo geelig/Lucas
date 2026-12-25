@@ -18,7 +18,7 @@ from time import monotonic
 APP = 'LucasTerm.app'
 EXECUTABLE = 'LucasTerm'
 BUNDLE_ID = 'com.lucasterm.desktop'
-VERSION = '3.4.5'
+VERSION = '3.4.6'
 APPLICATIONS = Path('/Applications')
 LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
 DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW

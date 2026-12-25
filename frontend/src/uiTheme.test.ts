@@ -94,8 +94,10 @@ describe('legible dark UI themes', () => {
     expect(defaultPalette('daylight', 'soft')).toMatchObject({ background: '#f5f5f7', foreground: '#252529' });
   });
 
-  it('uses three legible accent colors for usernames, hosts and ports', () => {
-    const colors = { '--address-user': '#93c7d4', '--address-host': '#93a9d2', '--address-port': '#b3a3cf' };
+  it('uses three bright Snazzy accent colors for usernames, hosts and ports', () => {
+    // Sidebar/resource address text shares the bright windterm terminal hues:
+    // cyan user, blue host, purple port — no pink, never dim lavender.
+    const colors = { '--address-user': '#9aedfe', '--address-host': '#57c7ff', '--address-port': '#d2a8ff' };
     for (const theme of Object.values(expected)) {
       const values = { ...variables(':root, .theme-sample'), ...variables(theme.selector) };
       expect(values).toMatchObject(colors);
