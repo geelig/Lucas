@@ -17,6 +17,7 @@ import './file-table.css';
 import './apple-design.css';
 import './stately.css';
 import './apple-layout.css';
+import './windterm.css';
 import App from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

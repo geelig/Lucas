@@ -19,7 +19,7 @@ import (
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/agent"
 	"golang.org/x/crypto/ssh/knownhosts"
-	"nexio/internal/store"
+	"lucasterm/internal/store"
 )
 
 var (
@@ -504,7 +504,7 @@ func replaceKnownHost(name, hostname string, remote net.Addr, key ssh.PublicKey,
 	if err := os.MkdirAll(filepath.Dir(name), 0o700); err != nil {
 		return err
 	}
-	temporary, err := os.CreateTemp(filepath.Dir(name), ".known_hosts-nexio-*")
+	temporary, err := os.CreateTemp(filepath.Dir(name), ".known_hosts-lucasterm-*")
 	if err != nil {
 		return err
 	}

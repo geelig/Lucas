@@ -218,7 +218,7 @@ describe('importData', () => {
     expect(store.profiles[0]).toMatchObject({ name: 'pinned' });
   });
 
-  it('routes Nexio documents through the backend and refreshes local commands', async () => {
+  it('routes LucasTerm documents through the backend and refreshes local commands', async () => {
     const ctx = context();
     const document = {
       version: 3,
@@ -230,17 +230,17 @@ describe('importData', () => {
     await importData(JSON.stringify(document), 'lucas', ctx);
 
     expect(store.imported).toEqual([JSON.stringify(document)]);
-    expect(store.local.get('nexio.history')).toContain('df -h');
+    expect(store.local.get('lucasterm.history')).toContain('df -h');
     expect(ctx.applySavedCommands).toHaveBeenCalledWith([{ id: 'c1', name: '磁盘', command: 'df -h' }]);
     expect(ctx.loadState).toHaveBeenCalledTimes(1);
-    expect(ctx.notify).toHaveBeenCalledWith('Nexio 配置导入完成；新增 1 条历史、1 条常用命令', 'success');
+    expect(ctx.notify).toHaveBeenCalledWith('LucasTerm 配置导入完成；新增 1 条历史、1 条常用命令', 'success');
   });
 
   it('reports zero local additions when the document has no browser data', async () => {
     const ctx = context();
     await importData('{"version":3,"profiles":[]}', 'auto', ctx);
     expect(ctx.applySavedCommands).toHaveBeenCalledWith([]);
-    expect(ctx.notify).toHaveBeenCalledWith('Nexio 配置导入完成；新增 0 条历史、0 条常用命令', 'success');
+    expect(ctx.notify).toHaveBeenCalledWith('LucasTerm 配置导入完成；新增 0 条历史、0 条常用命令', 'success');
   });
 
   it('imports the backend document, then local data, then reloads and notifies', async () => {

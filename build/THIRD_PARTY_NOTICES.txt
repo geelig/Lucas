@@ -1,12 +1,12 @@
-Nexio THIRD-PARTY NOTICES
-This file does not change Nexio's proprietary license.
+LucasTerm THIRD-PARTY NOTICES
+This file does not change LucasTerm's proprietary license.
 Each component below remains under its own license.
 
 ========================================================================
 lucas 
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -15,8 +15,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -26,7 +26,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 atomicgo.dev/cursor v0.2.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -35,8 +35,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -46,7 +46,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 atomicgo.dev/keyboard v0.2.9
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -55,8 +55,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -66,7 +66,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 atomicgo.dev/schedule v0.1.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -75,8 +75,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -86,7 +86,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 dario.cat/mergo v1.0.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -95,8 +95,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -172,7 +172,7 @@ For more information, please refer to <https://unlicense.org/>
 github.com/Masterminds/semver v1.5.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -181,8 +181,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -192,7 +192,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/Microsoft/go-winio v0.6.2
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -201,8 +201,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -212,7 +212,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/ProtonMail/go-crypto v1.1.6
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -221,8 +221,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -232,7 +232,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/acarl005/stripansi v0.0.0-20180116102854-5a71ef0e047d
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -241,8 +241,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -252,7 +252,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/alecthomas/chroma/v2 v2.14.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -261,8 +261,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -272,7 +272,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/aymanbagabas/go-osc52/v2 v2.0.1
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -281,8 +281,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -292,7 +292,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/aymerick/douceur v0.2.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -301,8 +301,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -338,7 +338,7 @@ SOFTWARE.
 github.com/bitfield/script v0.24.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -347,8 +347,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -358,7 +358,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/charmbracelet/glamour v0.8.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -367,8 +367,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -378,7 +378,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/charmbracelet/lipgloss v0.12.1
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -387,8 +387,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -398,7 +398,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/charmbracelet/x/ansi v0.1.4
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -407,8 +407,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -418,7 +418,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/cloudflare/circl v1.6.3
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -427,8 +427,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -438,7 +438,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/containerd/console v1.0.3
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -447,8 +447,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -486,7 +486,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 github.com/cyphar/filepath-securejoin v0.6.1
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -495,8 +495,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -506,7 +506,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/davecgh/go-spew v1.1.1
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -515,8 +515,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -526,7 +526,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/dlclark/regexp2 v1.11.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -535,8 +535,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -546,7 +546,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/emirpasic/gods v1.18.1
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -555,8 +555,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -566,7 +566,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/flytam/filenamify v1.2.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -575,8 +575,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -586,7 +586,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/fsnotify/fsnotify v1.9.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -595,8 +595,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -632,7 +632,7 @@ SOFTWARE.
 github.com/go-git/gcfg v1.5.1-0.20230307220236-3a3c6141e376
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -641,8 +641,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -652,7 +652,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/go-git/go-billy/v5 v5.9.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -661,8 +661,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -672,7 +672,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/go-git/go-git/v5 v5.19.2
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -681,8 +681,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -748,7 +748,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 github.com/golang/groupcache v0.0.0-20241129210726-2c02b8208cf8
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -757,8 +757,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -768,7 +768,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/google/shlex v0.0.0-20191202100458-e7afc7fbc510
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -777,8 +777,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -820,7 +820,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 github.com/gookit/color v1.5.4
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -829,8 +829,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -840,7 +840,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/gorilla/css v1.0.1
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -849,8 +849,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -887,7 +887,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 github.com/itchyny/gojq v0.12.13
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -896,8 +896,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -907,7 +907,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/itchyny/timefmt-go v0.1.5
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -916,8 +916,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -927,7 +927,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/jackmordaunt/icns v1.0.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -936,8 +936,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -947,7 +947,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/jaypipes/ghw v0.21.3
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -956,8 +956,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -967,7 +967,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/jaypipes/pcidb v1.1.1
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -976,8 +976,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -987,7 +987,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/jbenet/go-context v0.0.0-20150711004518-d14ea06fba99
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -996,8 +996,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1037,7 +1037,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 github.com/kevinburke/ssh_config v1.2.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1046,8 +1046,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1057,7 +1057,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/klauspost/cpuid/v2 v2.3.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1066,8 +1066,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1109,7 +1109,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 github.com/kr/text v0.2.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1118,8 +1118,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1182,7 +1182,7 @@ SOFTWARE.
 github.com/leaanthony/clir v1.3.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1191,8 +1191,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1332,7 +1332,7 @@ SOFTWARE.
 github.com/leaanthony/winicon v1.0.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1341,8 +1341,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1352,7 +1352,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/lithammer/fuzzysearch v1.1.8
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1361,8 +1361,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1372,7 +1372,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/lucasb-eyer/go-colorful v1.2.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1381,8 +1381,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1458,7 +1458,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 github.com/mattn/go-runewidth v0.0.16
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1467,8 +1467,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1478,7 +1478,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/microcosm-cc/bluemonday v1.0.27
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1487,8 +1487,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1498,7 +1498,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/muesli/reflow v0.3.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1507,8 +1507,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1518,7 +1518,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/muesli/termenv v0.15.3-0.20240618155329-98d742f6907a
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1527,8 +1527,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1538,7 +1538,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/nfnt/resize v0.0.0-20180221191011-83c6a9932646
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1547,8 +1547,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1558,7 +1558,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/niemeyer/pretty v0.0.0-20200227124842-a10e7caefd8e
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1567,8 +1567,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1578,7 +1578,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/pjbgf/sha1cd v0.6.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1587,8 +1587,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1668,7 +1668,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 github.com/pmezard/go-difflib v1.0.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1677,8 +1677,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1688,7 +1688,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/pterm/pterm v0.12.80
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1697,8 +1697,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1734,7 +1734,7 @@ SOFTWARE.
 github.com/sabhiram/go-gitignore v0.0.0-20210923224102-525f6e181f06
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1743,8 +1743,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1780,7 +1780,7 @@ SOFTWARE.
 github.com/sergi/go-diff v1.3.2-0.20230802210424-5b0b94c5c0d3
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1789,8 +1789,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1800,7 +1800,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/skeema/knownhosts v1.3.1
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1809,8 +1809,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1846,7 +1846,7 @@ SOFTWARE.
 github.com/tc-hib/winres v0.3.1
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1855,8 +1855,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1866,7 +1866,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/tidwall/gjson v1.14.2
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1875,8 +1875,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1886,7 +1886,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/tidwall/match v1.1.1
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1895,8 +1895,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1906,7 +1906,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/tidwall/pretty v1.2.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1915,8 +1915,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -1926,7 +1926,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/tidwall/sjson v1.2.5
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -1935,8 +1935,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2260,7 +2260,7 @@ SOFTWARE.
 github.com/wzshiming/ctc v1.2.3
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2269,8 +2269,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2280,7 +2280,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/wzshiming/winseq v0.0.0-20200112104235-db357dc107ae
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2289,8 +2289,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2300,7 +2300,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/xanzy/ssh-agent v0.3.3
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2309,8 +2309,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2320,7 +2320,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2329,8 +2329,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2340,7 +2340,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/yuin/goldmark v1.7.17
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2349,8 +2349,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2360,7 +2360,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/yuin/goldmark-emoji v1.0.3
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2369,8 +2369,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2380,7 +2380,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 github.com/yusufpapurcu/wmi v1.2.4
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2389,8 +2389,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2540,7 +2540,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 golang.org/x/image v0.41.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2549,8 +2549,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2560,7 +2560,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 golang.org/x/mod v0.42.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2569,8 +2569,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2612,7 +2612,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 golang.org/x/sync v0.25.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2621,8 +2621,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2728,7 +2728,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 golang.org/x/time v0.15.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2737,8 +2737,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2748,7 +2748,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 golang.org/x/tools v0.52.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2757,8 +2757,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2768,7 +2768,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 gopkg.in/check.v1 v1.0.0-20200227125254-8fa46927fb4f
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2777,8 +2777,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2788,7 +2788,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 gopkg.in/warnings.v0 v0.1.2
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2797,8 +2797,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2808,7 +2808,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 gopkg.in/yaml.v3 v3.0.1
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2817,8 +2817,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2828,7 +2828,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 howett.net/plist v1.0.2-0.20250314012144-ee69052608d9
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2837,8 +2837,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -2848,7 +2848,7 @@ dependency versions recorded in go.sum and frontend/package-lock.json.
 mvdan.cc/sh/v3 v3.7.0
 
 --- LICENSE ---
-Copyright (c) 2026 Nexio. All rights reserved.
+Copyright (c) 2026 LucasTerm. All rights reserved.
 
 This application's original source code and visual assets are proprietary.
 No permission is granted to copy, modify, distribute, or create derivative
@@ -2857,8 +2857,8 @@ works without the copyright holder's written permission.
 Third-party dependencies remain governed by their own licenses; see NOTICE.
 
 --- NOTICE ---
-Nexio is an independent implementation. It contains no source code or visual
-assets from EdgeTerm or NexioTerm.
+LucasTerm is an independent implementation. It contains no source code or visual
+assets from EdgeTerm or LucasTermTerm.
 
 Third-party frameworks and libraries retain their own copyright and license
 notices. Before redistribution, collect the notices required by the exact
@@ -10114,7 +10114,7 @@ Repository: git+https://github.com/antfu/strip-literal.git
 
 ## type-detect
 License: MIT
-By: Jake Luer, Keith Cirkel, David Losert, Aleksey Shvayka, Nexio Fernandes da Costa, Grant Snodgrass, Jeremy Tice, Edward Betts, dvlsg, Amila Welihinda, Jake Champion, Miroslav Bajtoš
+By: Jake Luer, Keith Cirkel, David Losert, Aleksey Shvayka, LucasTerm Fernandes da Costa, Grant Snodgrass, Jeremy Tice, Edward Betts, dvlsg, Amila Welihinda, Jake Champion, Miroslav Bajtoš
 Repository: git+ssh://git@github.com/chaijs/type-detect.git
 
 > Copyright (c) 2013 Jake Luer <jake@alogicalparadox.com> (http://alogicalparadox.com)

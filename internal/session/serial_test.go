@@ -11,7 +11,7 @@ import (
 
 	"go.bug.st/serial"
 
-	"nexio/internal/store"
+	"lucasterm/internal/store"
 )
 
 func TestMakeSerialModeDefaults(t *testing.T) {

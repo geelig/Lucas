@@ -101,7 +101,7 @@ negativeCount++;
 assert.throws(() => dump(build(a, { sha256: sha256(b) })), /stylesheet hash/);
 negativeCount++;
 
-// Schema tests only; these fixtures never stand in for observed Nexio page input.
+// Schema tests only; these fixtures never stand in for observed LucasTerm page input.
 function live(text, dynamic = '.third{width:4px}') {
   const manifest = build(text);
   const source = dynamicSources[0];

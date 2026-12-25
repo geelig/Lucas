@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 from migrate_profile_home import replace_home
-from pin_nexio_dock import backup_dock_preferences
+from pin_lucasterm_dock import backup_dock_preferences
 
 
 class ProfileHomeTests(unittest.TestCase):

@@ -214,7 +214,7 @@ func TestLocalFSCanceledTransfersPreserveDestination(t *testing.T) {
 			if err != nil || string(data) != "original" {
 				t.Fatalf("destination = %q, err = %v", data, err)
 			}
-			assertNoTemporaryFiles(t, directory, ".nexio-transfer-*")
+			assertNoTemporaryFiles(t, directory, ".lucasterm-transfer-*")
 		})
 	}
 }

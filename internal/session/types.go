@@ -5,7 +5,7 @@ import (
 	"io"
 	"time"
 
-	"nexio/internal/store"
+	"lucasterm/internal/store"
 )
 
 type Info struct {

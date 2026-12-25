@@ -170,7 +170,7 @@ func (f *localFileSystem) Upload(ctx context.Context, source, destination, trans
 	if err != nil {
 		return err
 	}
-	output, err := os.CreateTemp(filepath.Dir(destination), ".nexio-transfer-*")
+	output, err := os.CreateTemp(filepath.Dir(destination), ".lucasterm-transfer-*")
 	if err != nil {
 		return err
 	}

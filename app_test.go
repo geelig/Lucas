@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	appkit "nexio/internal/app"
-	"nexio/internal/session"
-	"nexio/internal/store"
+	appkit "lucasterm/internal/app"
+	"lucasterm/internal/session"
+	"lucasterm/internal/store"
 )
 
 func TestMigrateWebKitDataAtPreservesLocalStorage(t *testing.T) {
@@ -26,7 +26,7 @@ func TestMigrateWebKitDataAtPreservesLocalStorage(t *testing.T) {
 	if err := migrateWebKitDataAt(home); err != nil {
 		t.Fatal(err)
 	}
-	data, err := os.ReadFile(filepath.Join(home, "Library", "WebKit", "com.nexio.terminal", "WebsiteData", "Default", "one", "two", "LocalStorage", "localstorage.sqlite3"))
+	data, err := os.ReadFile(filepath.Join(home, "Library", "WebKit", "com.lucasterm.desktop", "WebsiteData", "Default", "one", "two", "LocalStorage", "localstorage.sqlite3"))
 	if err != nil || string(data) != "preferences" {
 		t.Fatalf("migrated local storage = %q, %v", data, err)
 	}
@@ -169,7 +169,7 @@ func TestExportFailurePreservesExistingBackup(t *testing.T) {
 	if err != nil || string(data) != "old backup" {
 		t.Fatalf("existing backup changed: %q, %v", data, err)
 	}
-	leftovers, err := filepath.Glob(filepath.Join(dir, ".nexio-export-*"))
+	leftovers, err := filepath.Glob(filepath.Join(dir, ".lucasterm-export-*"))
 	if err != nil || len(leftovers) != 0 {
 		t.Fatalf("temporary exports remain: %v, %v", leftovers, err)
 	}

@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"nexio/internal/session"
-	"nexio/internal/store"
+	"lucasterm/internal/session"
+	"lucasterm/internal/store"
 )
 
 func (a *App) registerConnectors() {

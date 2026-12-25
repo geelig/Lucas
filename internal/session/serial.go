@@ -9,7 +9,7 @@ import (
 
 	"go.bug.st/serial"
 
-	"nexio/internal/store"
+	"lucasterm/internal/store"
 )
 
 type serialOpenFunc func(string, *serial.Mode) (serial.Port, error)

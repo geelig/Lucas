@@ -14,7 +14,7 @@ import (
 const (
 	transactionFileName      = ".store-transaction.json"
 	transactionVersion       = 1
-	transactionContext       = "nexio/store-transaction/v1"
+	transactionContext       = "lucasterm/store-transaction/v1"
 	legacyTransactionContext = "lucas/store-transaction/v1"
 )
 

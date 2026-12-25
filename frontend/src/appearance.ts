@@ -53,7 +53,7 @@ export interface CustomAppearance {
   lineNumber: string;
 }
 
-export type AppearancePreset = 'soft' | 'vivid' | 'classic';
+export type AppearancePreset = 'windterm' | 'soft' | 'vivid' | 'classic';
 
 export const APPEARANCE_STORAGE_KEY = 'appearance';
 
@@ -82,6 +82,19 @@ const softDark: SemanticRoles = {
   number: '#d4b8f5', path: '#a9c8ff', url: '#a9e5ec', string: '#e9dda2', keyword: '#c9a4e8', muted: '#b3aab4',
   comment: '#a49dae', constant: '#f2a9d0', function: '#8fdcc4', typeName: '#ffc9a3', operator: '#c9ced9',
   property: '#b9b4f0', preprocessor: '#d9b991', tag: '#9fd4f0', variable: '#f5cf9a', lineNumber: '#8f8a99',
+};
+
+// WindTerm-inspired dark palette: neutral foreground, violet metadata,
+// blue prompts, and green file names on a true-black terminal surface.
+const windtermDark: SemanticRoles = {
+  permission: '#c586c0', permissionRead: '#82afff', permissionWrite: '#e2ad45', permissionExecute: '#ff6f91', permissionDash: '#b8ef62',
+  owner: '#c586c0', group: '#c586c0', size: '#c586c0', date: '#b8ef62', dateDay: '#82afff', dateYear: '#c586c0',
+  fileDirectory: '#00cc66', fileArchive: '#ff6f91', fileExecutable: '#b8ef62', fileSymlink: '#7de8f5', fileDocument: '#e6db74', fileSource: '#ffab61', fileMedia: '#c586c0',
+  promptUser: '#c586c0', promptHost: '#569cd6', promptPath: '#c586c0', currentTimestamp: '#ff6f91',
+  command: '#d4d4d4', option: '#e2ad45', error: '#ff6f91', warning: '#e2ad45', success: '#00cc66', info: '#82afff',
+  number: '#c586c0', path: '#82afff', url: '#7de8f5', string: '#e6db74', keyword: '#c586c0', muted: '#9d9d9d',
+  comment: '#8c8c8c', constant: '#ff9ecb', function: '#74e0c8', typeName: '#ffbe8a', operator: '#d4d4d4',
+  property: '#b0a8ff', preprocessor: '#e6c07a', tag: '#8fd8ff', variable: '#ffd88a', lineNumber: '#8a8a8a',
 };
 
 // Higher-energy alternative preset, still contrast-checked on both dark surfaces.
@@ -142,9 +155,9 @@ const classicLight: SemanticRoles = {
 };
 
 const historyForeground: Record<ThemeName, Record<AppearancePreset, string>> = {
-  midnight: { soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
-  graphite: { soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
-  daylight: { soft: '#3a3a40', vivid: '#252529', classic: '#333333' },
+  midnight: { windterm: '#c586c0', soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
+  graphite: { windterm: '#c586c0', soft: '#ffffff', vivid: '#ffffff', classic: '#ffffff' },
+  daylight: { windterm: '#333333', soft: '#3a3a40', vivid: '#252529', classic: '#333333' },
 };
 
 const paletteCache = new Map<string, Readonly<CustomAppearance>>();
@@ -153,10 +166,10 @@ export function defaultPalette(theme: ThemeName = 'midnight', preset: Appearance
   const key = `${theme}|${preset}`;
   const cached = paletteCache.get(key);
   if (cached) return cached;
-  const base = (preset === 'classic' ? classicBase[theme] : themeBase[theme]) ?? themeBase.midnight;
+  const base = (preset === 'classic' || preset === 'windterm' ? classicBase[theme] : themeBase[theme]) ?? themeBase.midnight;
   const roles = theme === 'daylight'
-    ? (preset === 'vivid' ? vividLight : preset === 'classic' ? classicLight : softLight)
-    : (preset === 'vivid' ? vividDark : preset === 'classic' ? classicDark : softDark);
+    ? (preset === 'vivid' ? vividLight : preset === 'classic' || preset === 'windterm' ? classicLight : softLight)
+    : (preset === 'windterm' ? windtermDark : preset === 'vivid' ? vividDark : preset === 'classic' ? classicDark : softDark);
   const palette: CustomAppearance = {
     background: base.background,
     foreground: base.foreground,
@@ -308,6 +321,10 @@ export function apply(value: unknown = load(), target?: HTMLElement): CustomAppe
 }
 
 const ansiDark: Record<AppearancePreset, Record<string, string>> = {
+  windterm: {
+    black: '#8a8a8a', red: '#ff5f91', green: '#00cc66', yellow: '#e2ad45', blue: '#82afff', magenta: '#c586c0', cyan: '#7de8f5', white: '#d4d4d4',
+    brightBlack: '#8a8a8a', brightRed: '#ff6f91', brightGreen: '#b8ef62', brightYellow: '#e6db74', brightBlue: '#9ab6ff', brightMagenta: '#d477ef', brightCyan: '#7de8f5', brightWhite: '#ffffff',
+  },
   soft: {
     black: '#b3aab4', red: '#ff9b9b', green: '#b7ddb0', yellow: '#ebc680', blue: '#a9c8ff', magenta: '#c9a4e8', cyan: '#a9e5ec', white: '#f5f5f5',
     brightBlack: '#c8bec9', brightRed: '#ffb9c2', brightGreen: '#cbe8c5', brightYellow: '#f2d99e', brightBlue: '#c4d9ff', brightMagenta: '#ddc2f2', brightCyan: '#c2eef2', brightWhite: '#ffffff',
@@ -323,6 +340,10 @@ const ansiDark: Record<AppearancePreset, Record<string, string>> = {
 };
 
 const ansiLight: Record<AppearancePreset, Record<string, string>> = {
+  windterm: {
+    black: '#272822', red: '#dc322f', green: '#32cd32', yellow: '#ffd700', blue: '#3465a4', magenta: '#d33682', cyan: '#3a96dd', white: '#d3d3d3',
+    brightBlack: '#333333', brightRed: '#ff7882', brightGreen: '#3cb371', brightYellow: '#d2691e', brightBlue: '#80baff', brightMagenta: '#d778ff', brightCyan: '#78ffff', brightWhite: '#708090',
+  },
   soft: {
     black: '#3a3a40', red: '#c0303f', green: '#2f7d32', yellow: '#8a6100', blue: '#1f5fbf', magenta: '#7a4fc0', cyan: '#11707f', white: '#6e6e73',
     brightBlack: '#55555c', brightRed: '#a02432', brightGreen: '#256b28', brightYellow: '#755200', brightBlue: '#1a4fa8', brightMagenta: '#6a3fb0', brightCyan: '#0d5f6c', brightWhite: '#3a3a40',
@@ -338,9 +359,9 @@ const ansiLight: Record<AppearancePreset, Record<string, string>> = {
 };
 
 const selections: Record<ThemeName, Record<AppearancePreset, { selectionBackground: string; selectionInactiveBackground: string }>> = {
-  midnight: { soft: { selectionBackground: '#3d4a6380', selectionInactiveBackground: '#333a4a66' }, vivid: { selectionBackground: '#36368d', selectionInactiveBackground: '#2a2a5c' }, classic: { selectionBackground: '#80505080', selectionInactiveBackground: '#80505066' } },
-  graphite: { soft: { selectionBackground: '#46536b80', selectionInactiveBackground: '#3b415266' }, vivid: { selectionBackground: '#3c3c96', selectionInactiveBackground: '#303064' }, classic: { selectionBackground: '#80505080', selectionInactiveBackground: '#80505066' } },
-  daylight: { soft: { selectionBackground: '#b9c6e080', selectionInactiveBackground: '#c9cede66' }, vivid: { selectionBackground: '#b7c8ef80', selectionInactiveBackground: '#c4cfe066' }, classic: { selectionBackground: '#40505040', selectionInactiveBackground: '#40505026' } },
+  midnight: { windterm: { selectionBackground: '#264f7880', selectionInactiveBackground: '#264f7866' }, soft: { selectionBackground: '#3d4a6380', selectionInactiveBackground: '#333a4a66' }, vivid: { selectionBackground: '#36368d', selectionInactiveBackground: '#2a2a5c' }, classic: { selectionBackground: '#80505080', selectionInactiveBackground: '#80505066' } },
+  graphite: { windterm: { selectionBackground: '#264f7880', selectionInactiveBackground: '#264f7866' }, soft: { selectionBackground: '#46536b80', selectionInactiveBackground: '#3b415266' }, vivid: { selectionBackground: '#3c3c96', selectionInactiveBackground: '#303064' }, classic: { selectionBackground: '#80505080', selectionInactiveBackground: '#80505066' } },
+  daylight: { windterm: { selectionBackground: '#40505040', selectionInactiveBackground: '#40505026' }, soft: { selectionBackground: '#b9c6e080', selectionInactiveBackground: '#c9cede66' }, vivid: { selectionBackground: '#b7c8ef80', selectionInactiveBackground: '#c4cfe066' }, classic: { selectionBackground: '#40505040', selectionInactiveBackground: '#40505026' } },
 };
 
 export function terminalTheme(theme: ThemeName = 'midnight', preset: AppearancePreset = 'soft'): ITheme {

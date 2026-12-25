@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-export function NexioLogo({ size = 24, title = 'Nexio' }: { size?: number; title?: string }) {
+export function LucasTermLogo({ size = 24, title = 'LucasTerm' }: { size?: number; title?: string }) {
   const gradientId = useId();
   return <svg width={size} height={size} viewBox="0 0 32 32" role="img" aria-label={title}>
     <title>{title}</title>

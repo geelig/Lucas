@@ -8,10 +8,10 @@ import (
 )
 
 // migrateWebKitDataAt copies only small LocalStorage stores from legacy Lucas
-// bundles into Nexio. Existing data and browser caches are never overwritten.
+// and Nexio bundles into LucasTerm. Existing data is never overwritten.
 func migrateWebKitDataAt(home string) error {
-	target := filepath.Join(home, "Library", "WebKit", "com.nexio.terminal", "WebsiteData", "Default")
-	for _, bundle := range []string{"com.lucas.terminal", "com.lucas.independent"} {
+	target := filepath.Join(home, "Library", "WebKit", "com.lucasterm.desktop", "WebsiteData", "Default")
+	for _, bundle := range []string{"com.nexio.terminal", "com.lucas.terminal", "com.lucas.independent"} {
 		source := filepath.Join(home, "Library", "WebKit", bundle, "WebsiteData", "Default")
 		if err := migrateWebKitSource(source, target); err != nil {
 			return err
@@ -149,10 +149,10 @@ func copyFileExclusive(source, target string, mode os.FileMode) error {
 func migrateLegacyWebKitData() {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		log.Printf("Nexio WebKit migration: locate home directory: %v", err)
+		log.Printf("LucasTerm WebKit migration: locate home directory: %v", err)
 		return
 	}
 	if err := migrateWebKitDataAt(home); err != nil {
-		log.Printf("Nexio WebKit migration: %v", err)
+		log.Printf("LucasTerm WebKit migration: %v", err)
 	}
 }

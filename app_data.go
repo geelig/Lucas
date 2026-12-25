@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"nexio/internal/store"
+	"lucasterm/internal/store"
 )
 
 func (a *App) ExportData() (string, error) {
@@ -65,7 +65,7 @@ func writeExportDocument(path string, data []byte) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		path = filepath.Join(home, "Downloads", "Nexio-"+time.Now().Format("2006-01-02")+".lucas")
+		path = filepath.Join(home, "Downloads", "LucasTerm-"+time.Now().Format("2006-01-02")+".lucas")
 	}
 	if filepath.Ext(path) == "" {
 		path += ".lucas"
@@ -79,7 +79,7 @@ func writeExportDocument(path string, data []byte) (string, error) {
 var replaceExportFile = os.Rename
 
 func writeExportFileAtomic(path string, data []byte) (err error) {
-	output, err := os.CreateTemp(filepath.Dir(path), ".nexio-export-*")
+	output, err := os.CreateTemp(filepath.Dir(path), ".lucasterm-export-*")
 	if err != nil {
 		return err
 	}

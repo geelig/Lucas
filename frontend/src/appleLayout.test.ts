@@ -9,7 +9,8 @@ const main = read('./main.tsx');
 describe('Apple layout language', () => {
   it('loads the layout pass after every other stylesheet', () => {
     const imports = [...main.matchAll(/import '\.\/([\w-]+\.css)'/g)].map((m) => m[1]);
-    expect(imports[imports.length - 1]).toBe('apple-layout.css');
+    expect(imports[imports.length - 1]).toBe('windterm.css');
+    expect(imports[imports.length - 2]).toBe('apple-layout.css');
   });
 
   it('gives the source list a visibly distinct Finder material', () => {
@@ -33,7 +34,7 @@ describe('Apple layout language', () => {
   });
 
   it('uses the macOS System Settings solid accent selection', () => {
-    expect(settings).toMatch(/\.nexio-settings-category\.selected \{[^}]*background: var\(--accent\);[^}]*color: #fff;/);
+    expect(settings).toMatch(/\.lucasterm-settings-category\.selected \{[^}]*background: var\(--accent\);[^}]*color: #fff;/);
     expect(settings).toMatch(/\.shortcut-capture\.recording \{[^}]*border-color: var\(--accent\)/);
   });
 

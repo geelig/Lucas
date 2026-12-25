@@ -1,4 +1,4 @@
-"""Nexio installer. Requires an exclusive maintenance window and a signed, accepted build."""
+"""LucasTerm installer. Requires an exclusive maintenance window and a signed, accepted build."""
 import argparse
 from contextlib import contextmanager
 import ctypes
@@ -15,16 +15,16 @@ import subprocess
 import sys
 from time import monotonic
 
-APP = 'Nexio.app'
-EXECUTABLE = 'Nexio'
-BUNDLE_ID = 'com.nexio.terminal'
+APP = 'LucasTerm.app'
+EXECUTABLE = 'LucasTerm'
+BUNDLE_ID = 'com.lucasterm.desktop'
 VERSION = '3.4.1'
 APPLICATIONS = Path('/Applications')
 LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
 DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-LOCK_NAME = '.Nexio.install.lock'
-STAGE_PREFIX = '.Nexio.installing-'
+LOCK_NAME = '.LucasTerm.install.lock'
+STAGE_PREFIX = '.LucasTerm.installing-'
 MAX_ENTRIES = 4096
 MAX_DEPTH = 32
 MAX_BYTES = 512 * 1024 * 1024
@@ -128,14 +128,14 @@ def inspect_bundle(fd, *, expected_sha=None):
             data = plistlib.loads(handle.read(1_048_577))
             require(isinstance(data, dict) and data.get('CFBundleIdentifier') == BUNDLE_ID and
                     data.get('CFBundleExecutable') == EXECUTABLE and data.get('CFBundlePackageType') == 'APPL',
-                    'not the expected Nexio application bundle')
+                    'not the expected LucasTerm application bundle')
         with directory('MacOS', contents) as macos, plain_file(macos, EXECUTABLE, executable=True) as (handle, info):
             if expected_sha is not None:
                 require(data.get('CFBundleShortVersionString') == VERSION and data.get('CFBundleVersion') == VERSION,
                         f'expected both version fields to be {VERSION}')
-                require(0 < info.st_size <= 128 * 1024 * 1024, 'unexpected Nexio executable size')
+                require(0 < info.st_size <= 128 * 1024 * 1024, 'unexpected LucasTerm executable size')
                 digest = hashlib.file_digest(handle, 'sha256').hexdigest()
-                require(digest == expected_sha, 'Nexio executable differs from the accepted build')
+                require(digest == expected_sha, 'LucasTerm executable differs from the accepted build')
 
 
 def check_tree(fd, bound):
@@ -467,9 +467,9 @@ def install(source, destination, expected_sha, ops, cancel=None):
         try:
             lock_id = private_slot(parent, LOCK_NAME)
         except FileExistsError as exc:
-            raise InstallError(f'Nexio install lock already exists; stop and check {target_dir / LOCK_NAME}') from exc
+            raise InstallError(f'LucasTerm install lock already exists; stop and check {target_dir / LOCK_NAME}') from exc
         except (OSError, InstallError) as exc:
-            raise InstallError(f'cannot acquire Nexio install lock {target_dir / LOCK_NAME}: {exc}') from exc
+            raise InstallError(f'cannot acquire LucasTerm install lock {target_dir / LOCK_NAME}: {exc}') from exc
         cause = None
         observed = ObservedInstall(target_dir, parent)
         try:
@@ -571,7 +571,7 @@ class DarwinOperations:
 
     def require_stopped(self):
         code = self.run(['/usr/bin/pgrep', '-x', EXECUTABLE], timeout=4, stdout=subprocess.DEVNULL)
-        require(code == 1, 'Nexio-name process exists or process status is unknown; do not install')
+        require(code == 1, 'LucasTerm-name process exists or process status is unknown; do not install')
 
     def replace(self, stage, destination, *, existing):
         rename_swap, rename_excl, nofollow_any = 0x2, 0x4, 0x10
@@ -585,7 +585,7 @@ class DarwinOperations:
 
 
 def parse_args(argv):
-    parser = argparse.ArgumentParser(allow_abbrev=False, description='Install the accepted Nexio bundle without retaining the old bundle.')
+    parser = argparse.ArgumentParser(allow_abbrev=False, description='Install the accepted LucasTerm bundle without retaining the old bundle.')
     parser.add_argument('--apply-after-quit', action='store_true', required=True,
                         help='assert accepted build, safe GUI quit and exclusive maintenance (no concurrent writers or relaunch)')
     parser.add_argument('--expected-executable-sha256', required=True, metavar='SHA256')

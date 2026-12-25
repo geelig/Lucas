@@ -78,7 +78,7 @@ func migrateLegacy(legacy, base string) error {
 	if err := os.MkdirAll(parent, 0o700); err != nil {
 		return err
 	}
-	stage, err := os.MkdirTemp(parent, ".nexio-legacy-migrate-*")
+	stage, err := os.MkdirTemp(parent, ".lucasterm-legacy-migrate-*")
 	if err != nil {
 		return err
 	}
@@ -139,7 +139,7 @@ func (s *Store) MigrateTo(target string) error {
 	if err := os.MkdirAll(parent, 0o700); err != nil {
 		return err
 	}
-	stage, err := os.MkdirTemp(parent, ".nexio-migrate-*")
+	stage, err := os.MkdirTemp(parent, ".lucasterm-migrate-*")
 	if err != nil {
 		return err
 	}

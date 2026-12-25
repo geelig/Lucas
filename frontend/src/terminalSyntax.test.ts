@@ -11,7 +11,7 @@ const fg = (role: keyof CustomAppearance, value: string) => {
 };
 
 describe('general terminal syntax colors', () => {
-  it.each(['[root@host nginx-1.2]# ', 'root@host:~/path# ', 'nexio@bogon ~ % '])('recognizes %s and unknown commands without consuming brackets', (prompt) => {
+  it.each(['[root@host nginx-1.2]# ', 'root@host:~/path# ', 'lucasterm@bogon ~ % '])('recognizes %s and unknown commands without consuming brackets', (prompt) => {
     const text = prompt + 'custom-tool --help && another-tool';
     expect(shellPrompt(text)?.end).toBe(prompt.length);
     expect(texts(text)).toEqual(expect.arrayContaining([

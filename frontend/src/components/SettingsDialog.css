@@ -1,5 +1,5 @@
 /* macOS System Settings language: fixed category rail + scrolling inset grouped lists. */
-.nexio-settings {
+.lucasterm-settings {
   --settings-hairline: color-mix(in srgb, var(--line) 42%, transparent);
   --settings-card: var(--surface-2);
   display: grid;
@@ -10,7 +10,7 @@
 }
 
 /* ---- Category rail ---- */
-.nexio-settings-nav {
+.lucasterm-settings-nav {
   min-height: 0;
   overflow-y: auto;
   padding: 18px 12px;
@@ -18,7 +18,7 @@
   background: color-mix(in srgb, var(--inset) 45%, transparent);
 }
 
-.nexio-settings-nav-heading {
+.lucasterm-settings-nav-heading {
   padding: 0 11px 10px;
   color: var(--faint);
   font-size: 11px;
@@ -26,7 +26,7 @@
   letter-spacing: .12em;
 }
 
-.nexio-settings-category {
+.lucasterm-settings-category {
   width: 100%;
   display: flex;
   align-items: center;
@@ -41,22 +41,22 @@
   transition: color .15s, background .15s;
 }
 
-.nexio-settings-category:hover {
+.lucasterm-settings-category:hover {
   background: color-mix(in srgb, var(--surface-3) 65%, transparent);
   color: var(--text);
 }
 
-.nexio-settings-category.selected {
+.lucasterm-settings-category.selected {
   border-color: transparent;
   background: var(--accent);
   color: #fff;
 }
 
-.nexio-settings-category.selected small {
+.lucasterm-settings-category.selected small {
   color: rgba(255, 255, 255, .78);
 }
 
-.nexio-settings-category-icon {
+.lucasterm-settings-category-icon {
   width: 26px;
   height: 26px;
   flex: none;
@@ -67,49 +67,49 @@
   color: var(--muted);
 }
 
-.nexio-settings-category-icon.tone-appearance {
+.lucasterm-settings-category-icon.tone-appearance {
   background: color-mix(in srgb, var(--violet) 20%, transparent);
   color: var(--violet);
 }
 
-.nexio-settings-category-icon.tone-terminal {
+.lucasterm-settings-category-icon.tone-terminal {
   background: color-mix(in srgb, var(--mint) 18%, transparent);
   color: var(--mint);
 }
 
-.nexio-settings-category-icon.tone-panels {
+.lucasterm-settings-category-icon.tone-panels {
   background: color-mix(in srgb, var(--accent) 20%, transparent);
   color: var(--accent);
 }
 
-.nexio-settings-category-icon.tone-connection {
+.lucasterm-settings-category-icon.tone-connection {
   background: color-mix(in srgb, var(--warning) 18%, transparent);
   color: var(--warning);
 }
 
-.nexio-settings-category-icon.tone-data {
+.lucasterm-settings-category-icon.tone-data {
   background: color-mix(in srgb, var(--address-host) 22%, transparent);
   color: var(--address-host);
 }
 
-.nexio-settings-category.selected .nexio-settings-category-icon {
+.lucasterm-settings-category.selected .lucasterm-settings-category-icon {
   background: rgba(255, 255, 255, .18);
   color: #fff;
 }
 
-.nexio-settings-category > span:last-child {
+.lucasterm-settings-category > span:last-child {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.nexio-settings-category strong {
+.lucasterm-settings-category strong {
   font-size: 13px;
   font-weight: 600;
 }
 
-.nexio-settings-category small {
+.lucasterm-settings-category small {
   overflow: hidden;
   color: var(--faint);
   font-size: 10px;
@@ -118,18 +118,18 @@
 }
 
 /* ---- Scrolling content pane ---- */
-.nexio-settings-content {
+.lucasterm-settings-content {
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
   padding: 22px 24px 24px;
 }
 
-.nexio-settings-content-header {
+.lucasterm-settings-content-header {
   margin: 0 2px 18px;
 }
 
-.nexio-settings-content-header h3 {
+.lucasterm-settings-content-header h3 {
   margin: 0;
   color: var(--text);
   font-size: 20px;
@@ -137,39 +137,39 @@
   letter-spacing: -.02em;
 }
 
-.nexio-settings-content-header p {
+.lucasterm-settings-content-header p {
   margin: 4px 0 0;
   color: var(--faint);
   font-size: 12px;
 }
 
 /* ---- Group headers + inset grouped cards ---- */
-.nexio-settings .settings-section {
+.lucasterm-settings .settings-section {
   margin-bottom: 24px;
 }
 
-.nexio-settings-section:last-child {
+.lucasterm-settings-section:last-child {
   margin-bottom: 4px;
 }
 
-.nexio-settings .settings-title {
+.lucasterm-settings .settings-title {
   align-items: center;
   gap: 7px;
   margin: 0 4px 9px;
   color: var(--faint);
 }
 
-.nexio-settings .settings-title > svg {
+.lucasterm-settings .settings-title > svg {
   width: 15px;
   height: 15px;
 }
 
-.nexio-settings .settings-title h3 {
+.lucasterm-settings .settings-title h3 {
   font-size: 13px;
   font-weight: 600;
 }
 
-.nexio-settings .settings-title p {
+.lucasterm-settings .settings-title p {
   margin: 2px 0 0;
   color: var(--faint);
   font-size: 11px;
@@ -183,32 +183,32 @@
 }
 
 /* ---- Rows: label left, control right ---- */
-.nexio-settings .preference-list {
+.lucasterm-settings .preference-list {
   margin-top: 0;
 }
 
-.nexio-settings .preference-row {
+.lucasterm-settings .preference-row {
   gap: 16px;
   padding: 11px 16px;
   border-bottom: 0;
 }
 
-.nexio-settings .preference-row > span {
+.lucasterm-settings .preference-row > span {
   flex: 1;
   min-width: 0;
   gap: 3px;
 }
 
-.nexio-settings .preference-row strong {
+.lucasterm-settings .preference-row strong {
   font-weight: 600;
 }
 
-.nexio-settings .preference-row small {
+.lucasterm-settings .preference-row small {
   color: var(--faint);
   line-height: 1.45;
 }
 
-.nexio-settings .settings-group-card .field {
+.lucasterm-settings .settings-group-card .field {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
@@ -218,13 +218,13 @@
   font-size: 13px;
 }
 
-.nexio-settings .settings-group-card .field > span {
+.lucasterm-settings .settings-group-card .field > span {
   flex: 1;
   min-width: 0;
 }
 
-.nexio-settings .settings-group-card .form-grid .field,
-.nexio-settings .settings-group-card .command-rules .field {
+.lucasterm-settings .settings-group-card .form-grid .field,
+.lucasterm-settings .settings-group-card .command-rules .field {
   flex-direction: column;
   align-items: stretch;
   gap: 7px;
@@ -233,12 +233,12 @@
   font-size: 12px;
 }
 
-.nexio-settings .settings-group-card .form-grid .field > span,
-.nexio-settings .settings-group-card .command-rules .field > span {
+.lucasterm-settings .settings-group-card .form-grid .field > span,
+.lucasterm-settings .settings-group-card .command-rules .field > span {
   flex: none;
 }
 
-.nexio-settings .settings-group-card .field > select {
+.lucasterm-settings .settings-group-card .field > select {
   width: auto;
   min-width: 150px;
   height: 30px;
@@ -248,79 +248,79 @@
   font-size: 12px;
 }
 
-.nexio-settings select:disabled {
+.lucasterm-settings select:disabled {
   opacity: .45;
 }
 
-.nexio-settings .stepper input {
+.lucasterm-settings .stepper input {
   width: 55px;
   height: 30px;
 }
 
-.nexio-settings .stepper button {
+.lucasterm-settings .stepper button {
   height: 30px;
   background: var(--surface-3);
 }
 
-.nexio-settings .settings-inline {
+.lucasterm-settings .settings-inline {
   display: block;
   margin-top: 0;
 }
 
-.nexio-settings .setting-segment {
+.lucasterm-settings .setting-segment {
   margin-top: 0;
 }
 
-.nexio-settings .setting-segment button {
+.lucasterm-settings .setting-segment button {
   padding: 5px 10px;
   font-size: 12px;
 }
 
 /* ---- Hairline separators between rows (inset grouped) ---- */
-.nexio-settings .settings-group-card > .field,
-.nexio-settings .settings-group-card > .preference-list > .preference-row,
-.nexio-settings .settings-group-card > .preference-list > .field,
-.nexio-settings .settings-group-card > .preference-list > div,
-.nexio-settings .settings-inline > .field,
-.nexio-settings .preference-list > div > .preference-row,
-.nexio-settings .shortcut-toolbar,
-.nexio-settings .shortcut-editor > div,
-.nexio-settings .nexio-settings-action {
+.lucasterm-settings .settings-group-card > .field,
+.lucasterm-settings .settings-group-card > .preference-list > .preference-row,
+.lucasterm-settings .settings-group-card > .preference-list > .field,
+.lucasterm-settings .settings-group-card > .preference-list > div,
+.lucasterm-settings .settings-inline > .field,
+.lucasterm-settings .preference-list > div > .preference-row,
+.lucasterm-settings .shortcut-toolbar,
+.lucasterm-settings .shortcut-editor > div,
+.lucasterm-settings .lucasterm-settings-action {
   border-bottom: 1px solid var(--settings-hairline);
 }
 
-.nexio-settings .settings-group-card > .field:last-child,
-.nexio-settings .settings-group-card > .preference-list:last-child > .preference-row:last-child,
-.nexio-settings .settings-group-card > .preference-list:last-child > .field:last-child,
-.nexio-settings .settings-group-card > .preference-list:last-child > div:last-child,
-.nexio-settings .settings-inline > .field:last-child,
-.nexio-settings .preference-list > div > .preference-row:last-child,
-.nexio-settings .shortcut-editor > div:last-child,
-.nexio-settings .nexio-settings-action:last-child {
+.lucasterm-settings .settings-group-card > .field:last-child,
+.lucasterm-settings .settings-group-card > .preference-list:last-child > .preference-row:last-child,
+.lucasterm-settings .settings-group-card > .preference-list:last-child > .field:last-child,
+.lucasterm-settings .settings-group-card > .preference-list:last-child > div:last-child,
+.lucasterm-settings .settings-inline > .field:last-child,
+.lucasterm-settings .preference-list > div > .preference-row:last-child,
+.lucasterm-settings .shortcut-editor > div:last-child,
+.lucasterm-settings .lucasterm-settings-action:last-child {
   border-bottom: 0;
 }
 
 /* ---- Appearance ---- */
-.nexio-settings .theme-grid {
+.lucasterm-settings .theme-grid {
   margin-top: 0;
   padding: 14px 16px;
 }
 
-.nexio-settings .theme-card {
+.lucasterm-settings .theme-card {
   background: var(--surface);
   border-color: var(--settings-hairline);
 }
 
-.nexio-settings .theme-card.selected {
+.lucasterm-settings .theme-card.selected {
   border-color: var(--accent);
 }
 
-.nexio-settings .font-preview {
+.lucasterm-settings .font-preview {
   margin: 12px 16px 14px;
   border: 1px solid var(--settings-hairline);
 }
 
-.nexio-settings .appearance-entry-button {
+.lucasterm-settings .appearance-entry-button {
   width: 100%;
   justify-content: flex-start;
   min-height: 44px;
@@ -332,17 +332,17 @@
   font-weight: 550;
 }
 
-.nexio-settings .appearance-entry-button:hover {
+.lucasterm-settings .appearance-entry-button:hover {
   background: var(--surface-3);
 }
 
 /* ---- Panel quick actions: drill-in rows ---- */
-.nexio-settings-actions {
+.lucasterm-settings-actions {
   display: block;
   margin-top: 0;
 }
 
-.nexio-settings-action {
+.lucasterm-settings-action {
   width: 100%;
   min-width: 0;
   display: flex;
@@ -356,12 +356,12 @@
   text-align: left;
 }
 
-.nexio-settings-action:hover {
+.lucasterm-settings-action:hover {
   background: color-mix(in srgb, var(--surface-3) 60%, transparent);
   color: var(--text);
 }
 
-.nexio-settings-action > span {
+.lucasterm-settings-action > span {
   flex: none;
   display: grid;
   place-items: center;
@@ -372,7 +372,7 @@
   color: var(--mint);
 }
 
-.nexio-settings-action > div {
+.lucasterm-settings-action > div {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -380,12 +380,12 @@
   gap: 2px;
 }
 
-.nexio-settings-action strong {
+.lucasterm-settings-action strong {
   color: var(--text);
   font-size: 13px;
 }
 
-.nexio-settings-action small {
+.lucasterm-settings-action small {
   overflow: hidden;
   color: var(--faint);
   font-size: 11px;
@@ -393,32 +393,32 @@
   white-space: nowrap;
 }
 
-.nexio-settings-action-chevron {
+.lucasterm-settings-action-chevron {
   flex: none;
   color: var(--faint);
 }
 
 /* ---- Connection forms ---- */
-.nexio-settings .form-grid {
+.lucasterm-settings .form-grid {
   padding: 14px 16px;
 }
 
-.nexio-settings .command-rules {
+.lucasterm-settings .command-rules {
   display: grid;
   gap: 10px;
   padding: 12px 16px;
 }
 
-.nexio-settings .command-rules .field-help {
+.lucasterm-settings .command-rules .field-help {
   margin: 0;
 }
 
-.nexio-settings .command-rules .button {
+.lucasterm-settings .command-rules .button {
   justify-self: start;
 }
 
 /* ---- Shortcut editor ---- */
-.nexio-settings .shortcut-list {
+.lucasterm-settings .shortcut-list {
   display: block;
   margin-top: 0;
 }
@@ -520,7 +520,7 @@
   color: var(--warning);
 }
 
-.nexio-settings .shortcut-tip {
+.lucasterm-settings .shortcut-tip {
   margin: 0;
   padding: 10px 16px;
   border-top: 1px solid var(--settings-hairline);
@@ -529,35 +529,35 @@
 }
 
 /* ---- Data ---- */
-.nexio-settings .config-directory {
+.lucasterm-settings .config-directory {
   flex-wrap: wrap;
   margin-top: 0;
   padding: 12px 16px;
 }
 
-.nexio-settings .settings-group-card > .field-help {
+.lucasterm-settings .settings-group-card > .field-help {
   margin: 0;
   padding: 0 16px 12px;
 }
 
-.nexio-settings .settings-data-actions {
+.lucasterm-settings .settings-data-actions {
   margin-top: 0;
   padding: 12px 16px;
 }
 
-.nexio-settings-export-option {
+.lucasterm-settings-export-option {
   margin-top: 0;
   border-top: 1px solid var(--settings-hairline);
 }
 
 @media (max-width: 700px) {
-  .nexio-settings {
+  .lucasterm-settings {
     grid-template-columns: 1fr;
     height: auto;
     min-height: 0;
   }
 
-  .nexio-settings-nav {
+  .lucasterm-settings-nav {
     display: flex;
     gap: 5px;
     overflow-x: auto;
@@ -566,19 +566,19 @@
     border-bottom: 1px solid var(--settings-hairline);
   }
 
-  .nexio-settings-nav-heading,
-  .nexio-settings-category small {
+  .lucasterm-settings-nav-heading,
+  .lucasterm-settings-category small {
     display: none;
   }
 
-  .nexio-settings-category {
+  .lucasterm-settings-category {
     width: auto;
     flex: none;
     margin: 0;
     padding: 7px 10px;
   }
 
-  .nexio-settings-content {
+  .lucasterm-settings-content {
     overflow-y: visible;
     padding: 16px 12px;
   }

@@ -137,7 +137,7 @@ func TestDefaultStoreDirectoryAtLegacyMigrationFailureIsAtomicAndRetryable(t *te
 	if _, err := os.Stat(base); !os.IsNotExist(err) {
 		t.Fatalf("failed migration published destination: %v", err)
 	}
-	stages, err := filepath.Glob(filepath.Join(filepath.Dir(base), ".nexio-legacy-migrate-*"))
+	stages, err := filepath.Glob(filepath.Join(filepath.Dir(base), ".lucasterm-legacy-migrate-*"))
 	if err != nil {
 		t.Fatal(err)
 	}

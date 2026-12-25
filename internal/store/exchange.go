@@ -20,7 +20,7 @@ type exchangeDocument struct {
 func (s *Store) ExportData() ([]byte, error) {
 	snapshot := s.Snapshot()
 	data, err := json.MarshalIndent(exchangeDocument{
-		App: "Nexio", Format: exchangeFormat,
+		App: "LucasTerm", Format: exchangeFormat,
 		Groups: snapshot.Groups, Profiles: snapshot.Profiles, GroupOrder: snapshot.GroupOrder,
 	}, "", "  ")
 	if err != nil {
@@ -38,7 +38,7 @@ func (s *Store) ImportData(data []byte) error {
 	if err := json.Unmarshal(data, &exchange); err != nil {
 		return fmt.Errorf("store: decode import: %w", err)
 	}
-	if exchange.App != "" && !strings.EqualFold(exchange.App, "Lucas") && !strings.EqualFold(exchange.App, "Nexio") {
+	if exchange.App != "" && !strings.EqualFold(exchange.App, "Lucas") && !strings.EqualFold(exchange.App, "Nexio") && !strings.EqualFold(exchange.App, "LucasTerm") {
 		return fmt.Errorf("%w: unsupported export application %q", ErrInvalid, exchange.App)
 	}
 	if exchange.Format != 0 && exchange.Format != exchangeFormat {

@@ -38,7 +38,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--old-home", required=True)
     parser.add_argument("--new-home", default=str(Path.home()))
-    parser.add_argument("--profiles", type=Path, default=Path.home() / "Library" / "Application Support" / "Nexio" / "profiles.json")
+    parser.add_argument("--profiles", type=Path, default=Path.home() / "Library" / "Application Support" / "LucasTerm" / "profiles.json")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     old_home = str(Path(args.old_home).resolve()).rstrip("/")

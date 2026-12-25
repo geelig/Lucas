@@ -12,10 +12,10 @@ export const defaultPreferences: Preferences = {
   sessionDock: 'left',
   filePanelDock: 'left',
   filePanelOpen: false,
-  sidebarOpen: true,
+  sidebarOpen: false,
   showTimestamps: true,
-  terminalPalette: 'soft',
-  resourcePanelOpen: true,
+  terminalPalette: 'windterm',
+  resourcePanelOpen: false,
   resourceDock: 'right',
   historyDock: 'right',
   collapseGroups: true,
@@ -32,13 +32,13 @@ export const defaultPreferences: Preferences = {
   commandRules: DEFAULT_HIGH_RISK_RULES,
   commandPanelOpen: true,
   commandPanelTab: 'saved',
-  historyPanelEnabled: true,
+  historyPanelEnabled: false,
   defaultShell: '/bin/zsh',
   defaultDirectory: '~',
   defaultSSHPort: 22,
   defaultUsername: '',
-  paletteVersion: 3,
-  panelLayoutVersion: 2,
+  paletteVersion: 4,
+  panelLayoutVersion: 3,
   spacingVersion: 2,
   sidebarWidth: 220,
   fileWidth: 240,
@@ -66,7 +66,7 @@ export function readPreferences(): Preferences {
     const merged: Preferences = {
       ...defaultPreferences,
       ...saved,
-      sidebarOpen: saved.sidebarOpen ?? window.innerWidth > 860,
+      sidebarOpen: saved.sidebarOpen ?? defaultPreferences.sidebarOpen,
     };
     // The short-lived 14px migration increased vertical density. ll column
     // alignment comes from preserving the server's own padding; uniform
@@ -75,11 +75,20 @@ export function readPreferences(): Preferences {
     // The old default lacked ui-monospace, so WKWebView fell back to Courier
     // wherever SF Mono is not installed by name. Upgrade untouched defaults.
     if (!saved.fontFamily || saved.fontFamily === 'SFMono-Regular, Menlo, monospace') merged.fontFamily = defaultPreferences.fontFamily;
-    if (saved.paletteVersion !== 3 || !['soft', 'vivid', 'classic'].includes(merged.terminalPalette)) { merged.terminalPalette = 'soft'; merged.paletteVersion = 3; }
-    if (saved.panelLayoutVersion !== 2) {
+    if (!['windterm', 'soft', 'vivid', 'classic'].includes(merged.terminalPalette)) merged.terminalPalette = 'windterm';
+    if (saved.paletteVersion !== 4) {
+      if (merged.terminalPalette !== 'vivid' && merged.terminalPalette !== 'classic') merged.terminalPalette = 'windterm';
+      merged.paletteVersion = 4;
+    }
+    if (saved.panelLayoutVersion === undefined || saved.panelLayoutVersion < 2) {
       if (saved.sidebarWidth === 280) merged.sidebarWidth = 220;
       if (saved.resourceWidth === 320 || saved.resourceWidth === 540) merged.resourceWidth = 300;
-      merged.panelLayoutVersion = 2;
+    }
+    if (saved.panelLayoutVersion !== 3) {
+      merged.sidebarOpen = false;
+      merged.resourcePanelOpen = false;
+      merged.historyPanelEnabled = false;
+      merged.panelLayoutVersion = 3;
     }
     merged.sidebarWidth = Math.max(220, merged.sidebarWidth || 220);
     merged.resourceWidth = Math.max(300, merged.resourceWidth || 300);
@@ -97,7 +106,7 @@ export function readPreferences(): Preferences {
     merged.shortcutBindings = saved.shortcutBindings && typeof saved.shortcutBindings === 'object' ? { ...saved.shortcutBindings } : {};
     return merged;
   } catch {
-    return { ...defaultPreferences, sidebarOpen: window.innerWidth > 860 };
+    return { ...defaultPreferences };
   }
 }
 

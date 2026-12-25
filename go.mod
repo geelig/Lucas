@@ -1,4 +1,4 @@
-module nexio
+module lucasterm
 
 go 1.26.0
 

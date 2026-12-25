@@ -112,7 +112,7 @@ describe('legible dark UI themes', () => {
     const roles = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white',
       'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightMagenta', 'brightCyan', 'brightWhite'] as const;
     for (const theme of ['midnight', 'graphite'] as const) {
-      for (const preset of ['soft', 'vivid', 'classic'] as const) {
+      for (const preset of ['windterm', 'soft', 'vivid', 'classic'] as const) {
         const colors = terminalTheme(theme, preset);
         for (const role of roles) {
           expect(contrast(colors[role]!, colors.background!), `${theme}/${preset}/${role}`).toBeGreaterThanOrEqual(4.5);

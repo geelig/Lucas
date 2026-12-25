@@ -9,7 +9,7 @@ export interface HistoryEntry {
 
 const STORAGE_KEY = 'history';
 const HISTORY_LIMIT = 200;
-const HISTORY_EVENT = 'nexio:history-changed';
+const HISTORY_EVENT = 'lucasterm:history-changed';
 
 function notifyHistoryChanged() {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(HISTORY_EVENT));

@@ -44,7 +44,7 @@ describe('app helpers', () => {
     });
 
     it('keeps only entries that have both id and command', () => {
-      values.set('nexio.commands', JSON.stringify([
+      values.set('lucasterm.commands', JSON.stringify([
         { id: 'c1', name: 'df', command: 'df -h' },
         { id: '', name: 'x', command: 'ls' },
         { id: 'c2', name: 'no command' },
@@ -58,11 +58,11 @@ describe('app helpers', () => {
     });
 
     it('returns an empty list for broken or non-array documents', () => {
-      values.set('nexio.commands', '{ not json');
+      values.set('lucasterm.commands', '{ not json');
       expect(readCommands()).toEqual([]);
-      values.set('nexio.commands', JSON.stringify({ id: 'c1', command: 'ls' }));
+      values.set('lucasterm.commands', JSON.stringify({ id: 'c1', command: 'ls' }));
       expect(readCommands()).toEqual([]);
-      values.set('nexio.commands', 'null');
+      values.set('lucasterm.commands', 'null');
       expect(readCommands()).toEqual([]);
     });
 

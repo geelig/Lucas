@@ -81,10 +81,10 @@ jobs:
           set -eu
           version=$(python3 -c 'import json; print(json.load(open("wails.json"))["info"]["productVersion"])')
           mkdir -p dist
-          cp -R build/bin/Nexio.app dist/Nexio.app
+          cp -R build/bin/LucasTerm.app dist/LucasTerm.app
           cp LICENSE NOTICE build/THIRD_PARTY_NOTICES.txt dist/
           cd dist
-          zip -qr "Nexio-$version-macos-arm64.zip" Nexio.app LICENSE NOTICE THIRD_PARTY_NOTICES.txt
+          zip -qr "LucasTerm-$version-macos-arm64.zip" LucasTerm.app LICENSE NOTICE THIRD_PARTY_NOTICES.txt
           shasum -a 256 *.zip > SHA256SUMS-macos
       - name: Package Windows
         if: matrix.kind == 'windows'
@@ -92,9 +92,9 @@ jobs:
         run: |
           $version = (Get-Content wails.json | ConvertFrom-Json).info.productVersion
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item build/bin/Nexio.exe dist/Nexio.exe
+          Copy-Item build/bin/LucasTerm.exe dist/LucasTerm.exe
           Copy-Item LICENSE,NOTICE,build/THIRD_PARTY_NOTICES.txt dist/
-          Compress-Archive -Path dist/Nexio.exe,dist/LICENSE,dist/NOTICE,dist/THIRD_PARTY_NOTICES.txt -DestinationPath "dist/Nexio-$version-windows-amd64.zip"
+          Compress-Archive -Path dist/LucasTerm.exe,dist/LICENSE,dist/NOTICE,dist/THIRD_PARTY_NOTICES.txt -DestinationPath "dist/LucasTerm-$version-windows-amd64.zip"
           Get-FileHash -Algorithm SHA256 dist/*.zip | ForEach-Object { "$($_.Hash)  $($_.Path | Split-Path -Leaf)" } | Out-File -Encoding utf8 dist/SHA256SUMS-windows
       - name: Package Linux
         if: matrix.kind == 'linux'
@@ -103,14 +103,14 @@ jobs:
           set -eu
           version=$(python3 -c 'import json; print(json.load(open("wails.json"))["info"]["productVersion"])')
           mkdir -p dist
-          cp build/bin/Nexio dist/Nexio
+          cp build/bin/LucasTerm dist/LucasTerm
           cp LICENSE NOTICE build/THIRD_PARTY_NOTICES.txt dist/
-          chmod +x dist/Nexio
-          tar -C dist -czf "dist/Nexio-$version-linux-amd64.tar.gz" Nexio LICENSE NOTICE THIRD_PARTY_NOTICES.txt
+          chmod +x dist/LucasTerm
+          tar -C dist -czf "dist/LucasTerm-$version-linux-amd64.tar.gz" LucasTerm LICENSE NOTICE THIRD_PARTY_NOTICES.txt
           (cd dist && sha256sum *.tar.gz > SHA256SUMS-linux)
       - uses: actions/upload-artifact@v4
         with:
-          name: nexio-${{ matrix.kind }}
+          name: lucasterm-${{ matrix.kind }}
           path: |
             dist/*.zip
             dist/*.tar.gz
@@ -142,6 +142,6 @@ jobs:
             gh release upload "$TAG_NAME" dist/* --clobber
           else
             gh release create "$TAG_NAME" dist/* \
-              --title "Nexio $TAG_NAME" \
+              --title "LucasTerm $TAG_NAME" \
               --notes "macOS Apple Silicon、Windows x64 和 Linux x64 原生构建。HarmonyOS 暂不提供原生安装包。"
           fi

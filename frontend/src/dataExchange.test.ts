@@ -14,7 +14,7 @@ const historyEntry = (id: string, command: string, time: number, sessionName = '
 
 const savedCommand = (id: string, name: string, command: string): SavedCommand => ({ id, name, command });
 
-describe('Nexio local data exchange', () => {
+describe('LucasTerm local data exchange', () => {
   beforeEach(() => {
     const values = new Map<string, string>();
     vi.stubGlobal('localStorage', {
@@ -31,7 +31,7 @@ describe('Nexio local data exchange', () => {
     writeStored('history', JSON.stringify(history));
     writeStored('commands', JSON.stringify(commands));
     const backendDocument = {
-      app: 'Nexio',
+      app: 'LucasTerm',
       format: 1,
       groups: [],
       profiles: [{ id: 'p1', host: '127.0.0.1' }],
@@ -67,7 +67,7 @@ describe('Nexio local data exchange', () => {
     vi.mocked(window.dispatchEvent).mockClear();
 
     const counts = importLocalData(JSON.stringify({
-      app: 'Nexio',
+      app: 'LucasTerm',
       profiles: [{ id: 'p1', password: 'must-not-be-written' }],
       history: [
         historyEntry('imported-id', 'same', 30, 'backup'),
@@ -94,7 +94,7 @@ describe('Nexio local data exchange', () => {
       savedCommand('new-command-id', 'New command', 'new command'),
     ]);
     expect(window.dispatchEvent).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(window.dispatchEvent).mock.calls[0][0].type).toBe('nexio:history-changed');
+    expect(vi.mocked(window.dispatchEvent).mock.calls[0][0].type).toBe('lucasterm:history-changed');
     expect(readStored('profiles')).toBeNull();
   });
 
@@ -135,7 +135,7 @@ describe('Nexio local data exchange', () => {
     const historyBefore = readStored('history');
     const commandsBefore = readStored('commands');
 
-    expect(importLocalData('{"app":"Nexio","groups":[],"profiles":[]}')).toEqual({
+    expect(importLocalData('{"app":"LucasTerm","groups":[],"profiles":[]}')).toEqual({
       history: 0, savedCommands: 0,
     });
     expect(readStored('history')).toBe(historyBefore);

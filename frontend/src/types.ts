@@ -100,7 +100,7 @@ export interface Preferences {
   filePanelOpen: boolean;
   sidebarOpen: boolean;
   showTimestamps: boolean;
-  terminalPalette: 'soft' | 'vivid' | 'classic';
+  terminalPalette: 'windterm' | 'soft' | 'vivid' | 'classic';
   resourcePanelOpen: boolean;
   collapseGroups: boolean;
   followCwd: boolean;

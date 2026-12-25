@@ -11,9 +11,9 @@ import (
 	"github.com/google/uuid"
 	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 
-	appkit "nexio/internal/app"
-	"nexio/internal/session"
-	"nexio/internal/store"
+	appkit "lucasterm/internal/app"
+	"lucasterm/internal/session"
+	"lucasterm/internal/store"
 )
 
 // SetVimEnhancedColors mirrors the frontend preference so new local sessions
@@ -23,12 +23,12 @@ func (a *App) SetVimEnhancedColors(enabled bool) { a.vimColors.Store(enabled) }
 func (a *App) hooks() session.Hooks {
 	return session.Hooks{
 		Sequence: func(id string, sequence uint64, data []byte) {
-			wruntime.EventsEmit(a.ctx, "nexio:data", map[string]any{"id": id, "data": base64.StdEncoding.EncodeToString(data), "sequence": sequence})
+			wruntime.EventsEmit(a.ctx, "lucasterm:data", map[string]any{"id": id, "data": base64.StdEncoding.EncodeToString(data), "sequence": sequence})
 		},
 		State: func(id, state, message string) {
-			wruntime.EventsEmit(a.ctx, "nexio:state", map[string]any{"id": id, "state": state, "message": message})
+			wruntime.EventsEmit(a.ctx, "lucasterm:state", map[string]any{"id": id, "state": state, "message": message})
 		},
-		Transfer: func(update session.Transfer) { wruntime.EventsEmit(a.ctx, "nexio:transfer", update) },
+		Transfer: func(update session.Transfer) { wruntime.EventsEmit(a.ctx, "lucasterm:transfer", update) },
 		Prompt:   a.prompts.Ask,
 		HostKey: func(host, fingerprint string) (bool, error) {
 			return a.prompts.Confirm(appkit.PromptRequest{Kind: "hostkey", Title: "验证主机身份", Message: "首次连接到 " + host + "。请核对指纹后再接受。", Fingerprint: fingerprint})
@@ -36,7 +36,7 @@ func (a *App) hooks() session.Hooks {
 		HostKeyChanged: func(host, fingerprint string) (bool, error) {
 			return a.prompts.Confirm(appkit.PromptRequest{Kind: "hostkey", Title: "主机密钥已变更", Message: host + " 返回了与已保存记录不同的主机密钥。请通过可信渠道核实新指纹；只有确认服务器变更可信后才接受。", Fingerprint: fingerprint, Changed: true})
 		},
-		Cwd: func(id, cwd string) { wruntime.EventsEmit(a.ctx, "nexio:cwd", map[string]string{"id": id, "cwd": cwd}) },
+		Cwd: func(id, cwd string) { wruntime.EventsEmit(a.ctx, "lucasterm:cwd", map[string]string{"id": id, "cwd": cwd}) },
 	}
 }
 

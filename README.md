@@ -1,6 +1,6 @@
-# Nexio
+# LucasTerm
 
-Nexio 是一款本地优先的终端与远程文件工作区，提供连接管理、终端、SFTP/FTP 文件管理、资源监控、命令历史和可配置外观。主体使用 Go、Wails、React、TypeScript 和 xterm.js 独立实现。
+LucasTerm 是一款本地优先的终端与远程文件工作区，提供连接管理、终端、SFTP/FTP 文件管理、资源监控、命令历史和可配置外观。主体使用 Go、Wails、React、TypeScript 和 xterm.js 独立实现。
 
 当前发布版本：**3.1.7**。
 
@@ -21,12 +21,12 @@ Nexio 是一款本地优先的终端与远程文件工作区，提供连接管�
 
 | 平台 | 发布文件 | 说明 |
 |---|---|---|
-| macOS（Apple Silicon） | `Nexio-3.1.7-macos-arm64.zip` | 解压后打开 `Nexio.app` |
-| Windows x64 | `Nexio-3.1.7-windows-amd64.zip` | 解压后运行 `Nexio.exe` |
-| Linux x64 | `Nexio-3.1.7-linux-amd64.tar.gz` | 解压后运行 `Nexio` |
+| macOS（Apple Silicon） | `LucasTerm-3.1.7-macos-arm64.zip` | 解压后打开 `LucasTerm.app` |
+| Windows x64 | `LucasTerm-3.1.7-windows-amd64.zip` | 解压后运行 `LucasTerm.exe` |
+| Linux x64 | `LucasTerm-3.1.7-linux-amd64.tar.gz` | 解压后运行 `LucasTerm` |
 | HarmonyOS | 暂不提供 | 当前 Wails 目标平台不包含鸿蒙，需独立 ArkTS 适配，不以其他平台包冒充 |
 
-Linux 解压后如缺少执行权限，可在终端执行 `chmod +x Nexio`。不同操作系统的安全策略可能要求用户确认应用来源。
+Linux 解压后如缺少执行权限，可在终端执行 `chmod +x LucasTerm`。不同操作系统的安全策略可能要求用户确认应用来源。
 
 ## 数据与安全
 
@@ -55,7 +55,7 @@ go test ./...
 sh scripts/build.sh
 ```
 
-macOS 应用输出为 `build/bin/Nexio.app`。Windows 和 Linux 使用对应原生环境执行：
+macOS 应用输出为 `build/bin/LucasTerm.app`。Windows 和 Linux 使用对应原生环境执行：
 
 ```sh
 wails build -platform windows/amd64

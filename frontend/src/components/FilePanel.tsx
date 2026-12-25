@@ -219,7 +219,7 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
     const files = Array.from(event.dataTransfer.files) as (File & { path?: string })[];
     if (!files.length) return;
     const paths = files.map((file) => file.path).filter((localPath): localPath is string => Boolean(localPath));
-    if (paths.length !== files.length) { notify('请使用 Nexio 桌面版拖放，或点击上传按钮选择文件。', 'info'); return; }
+    if (paths.length !== files.length) { notify('请使用 LucasTerm 桌面版拖放，或点击上传按钮选择文件。', 'info'); return; }
     await uploadPaths(paths);
   };
   const crumbs = path && path !== '~' ? path.split('/').filter(Boolean) : [];

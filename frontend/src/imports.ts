@@ -78,5 +78,5 @@ export async function importData(data: string, format: string, context: ImportCo
   const local = importLocalData(trimmed);
   context.applySavedCommands(readCommands());
   await context.loadState();
-  context.notify(`Nexio 配置导入完成；新增 ${local.history} 条历史、${local.savedCommands} 条常用命令`, 'success');
+  context.notify(`LucasTerm 配置导入完成；新增 ${local.history} 条历史、${local.savedCommands} 条常用命令`, 'success');
 }

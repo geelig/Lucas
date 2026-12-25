@@ -326,7 +326,7 @@ func (f *sftpFileSystem) Download(ctx context.Context, source, destination, tran
 	if err != nil {
 		return err
 	}
-	output, err := os.CreateTemp(filepath.Dir(destination), ".nexio-download-*")
+	output, err := os.CreateTemp(filepath.Dir(destination), ".lucasterm-download-*")
 	if err != nil {
 		return err
 	}
@@ -360,7 +360,7 @@ func remoteTransferTempPath(destination string) (string, error) {
 	if _, err := rand.Read(suffix[:]); err != nil {
 		return "", fmt.Errorf("create temporary remote path: %w", err)
 	}
-	name := ".nexio-transfer-" + hex.EncodeToString(suffix[:])
+	name := ".lucasterm-transfer-" + hex.EncodeToString(suffix[:])
 	return path.Join(path.Dir(destination), name), nil
 }
 

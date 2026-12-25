@@ -80,21 +80,21 @@ describe('LineTimestamp', () => {
   it('timestamps the exact initial zsh packet sequence', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     const first = '\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m                                                                                                                       \r \r';
-    const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jnexio@bogon ~ % \x1b[K\x1b[?2004h';
+    const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jlucasterm@bogon ~ % \x1b[K\x1b[?2004h';
     expect(formatter.apply(bytes(first))).toEqual(new Uint8Array());
     const output = decode(formatter.apply(bytes(second)));
     expect(output).toContain(stamp('prompt'));
-    expect(output.match(/nexio@bogon ~ %/g)).toHaveLength(1);
+    expect(output.match(/lucasterm@bogon ~ %/g)).toHaveLength(1);
   });
 
   it('preserves real input echoed inside the zsh padding erase sequence', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     const first = '\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m   \r \r';
-    const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jnexio@bogon ~ % \x1b[K\x1b[?2004h';
+    const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jlucasterm@bogon ~ % \x1b[K\x1b[?2004h';
     formatter.apply(bytes(first));
     const output = decode(formatter.apply(bytes('ls' + second)));
-    expect(plain(bytes(output))).toContain('nexio@bogon ~ % ls');
-    expect(output.match(/nexio@bogon ~ %/g)).toHaveLength(1);
+    expect(plain(bytes(output))).toContain('lucasterm@bogon ~ % ls');
+    expect(output.match(/lucasterm@bogon ~ %/g)).toHaveLength(1);
   });
 
   it('keeps timestamping text that follows terminal control packets', () => {
@@ -171,7 +171,7 @@ describe('LineTimestamp', () => {
   it('does not leak zsh prompt bold into later output after the marker is replaced', () => {
     const formatter = new LineTimestamp(() => true, () => time);
     const first = '\x1b[1m\x1b[7m%\x1b[27m\x1b[1m\x1b[0m   \r \r';
-    const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jnexio@bogon ~ % \x1b[K\x1b[?2004h';
+    const second = '\r\x1b[0m\x1b[27m\x1b[24m\x1b[Jlucasterm@bogon ~ % \x1b[K\x1b[?2004h';
     formatter.apply(bytes(first));
     const prompt = decode(formatter.apply(bytes(second)));
     expect(prompt).toContain('\x1b[0m');

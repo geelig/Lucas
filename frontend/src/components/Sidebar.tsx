@@ -82,7 +82,7 @@ export function Sidebar(props: Props) {
     setMenu({ x: Math.min(event.clientX, window.innerWidth - 205), y: Math.min(event.clientY, window.innerHeight - 230), kind, id });
   };
   const dropProfile = (event: DragEvent, groupId: string) => {
-    const id = event.dataTransfer.getData('application/x-nexio-profile');
+    const id = event.dataTransfer.getData('application/x-lucasterm-profile');
     if (id) { event.preventDefault(); props.onMoveProfile(id, groupId); }
     setDragOver('');
   };
@@ -107,7 +107,7 @@ export function Sidebar(props: Props) {
     onContextMenu={(event) => showMenu(event, 'profile', profile.id)}
   >
     <button className="profile-open" aria-pressed={selectedProfileId === profile.id} aria-description="按 Enter 连接" aria-keyshortcuts="Enter" onClick={() => activateProfile(profile)} onKeyDown={(event) => openProfileWithKeyboard(event, profile)} title={`单击定位，双击连接 ${profile.name}；右键编辑`}>
-      <span className="protocol-gem profile-system-drag" draggable onDragStart={(event) => { activation.reset(); event.dataTransfer.setData('application/x-nexio-profile', profile.id); event.dataTransfer.effectAllowed = 'move'; }} title={`拖动 ${profile.name} 到分组`} style={{ '--profile-color': profile.color || protocolInfo[profile.protocol].color } as React.CSSProperties}><SystemIcon os={props.systemIcons ? profile.os || sessions.find((item) => item.profileId === profile.id && item.os)?.os : ''} protocol={profile.protocol} size={16} /></span>
+      <span className="protocol-gem profile-system-drag" draggable onDragStart={(event) => { activation.reset(); event.dataTransfer.setData('application/x-lucasterm-profile', profile.id); event.dataTransfer.effectAllowed = 'move'; }} title={`拖动 ${profile.name} 到分组`} style={{ '--profile-color': profile.color || protocolInfo[profile.protocol].color } as React.CSSProperties}><SystemIcon os={props.systemIcons ? profile.os || sessions.find((item) => item.profileId === profile.id && item.os)?.os : ''} protocol={profile.protocol} size={16} /></span>
       <span className="profile-copy"><strong>{profileDisplayName(profile)}</strong><ConnectionAddress profile={profile} /></span>
       {hasActive(profile.id) && <span className="live-dot" title="会话已连接" />}
     </button>
@@ -136,14 +136,14 @@ export function Sidebar(props: Props) {
         onDragOver={(event) => { event.preventDefault(); setDragOver(group.id); }}
         onDragLeave={() => setDragOver('')}
         onDrop={(event) => {
-          const sourceGroup = event.dataTransfer.getData('application/x-nexio-group');
+          const sourceGroup = event.dataTransfer.getData('application/x-lucasterm-group');
           if (sourceGroup && sourceGroup !== group.id) { event.preventDefault(); props.onGroupMove(sourceGroup, group.id); }
           else dropProfile(event, group.id);
           setDragOver('');
         }}
       >
         <button className="group-toggle" onClick={() => toggle(group.id)} aria-label={`${isCollapsed ? '展开' : '折叠'}${group.name}`}>{isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}</button>
-        <button className="group-name" title={`${group.name}；右键编辑`} onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-nexio-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><FinderFolder size={16} /><span className="group-copy"><strong>{group.name}</strong><small>{groupCount(group.id)}</small></span></button>
+        <button className="group-name" title={`${group.name}；右键编辑`} onClick={() => toggle(group.id)} draggable onDragStart={(event) => { event.dataTransfer.setData('application/x-lucasterm-group', group.id); event.dataTransfer.effectAllowed = 'move'; }}><FinderFolder size={16} /><span className="group-copy"><strong>{group.name}</strong><small>{groupCount(group.id)}</small></span></button>
       </div>
       {!isCollapsed && <div className="group-content">{children.map((child) => renderGroup(child, depth + 1))}{members.map((profile) => profileRow(profile, depth + 1))}</div>}
     </div>;

@@ -150,7 +150,7 @@ export function AppearanceStudio({ preferences, onChange, onClose }: AppearanceS
         <section className="appearance-section">
           <h3 className="appearance-heading"><SlidersHorizontal size={15} />界面与布局</h3>
           <label className="appearance-theme"><span>界面主题</span><select aria-label="界面主题" value={draftPreferences.theme} onChange={(event) => setPreference('theme', event.target.value as ThemeName)}>{themes.map((theme) => <option key={theme.value} value={theme.value}>{theme.label}</option>)}</select></label>
-          <label className="appearance-theme"><span>配色风格</span><select aria-label="配色风格" value={draftPreferences.terminalPalette} onChange={(event) => setPreference('terminalPalette', event.target.value as AppearancePreset)}><option value="soft">柔和（默认）</option><option value="vivid">鲜明</option><option value="classic">经典</option></select></label>
+          <label className="appearance-theme"><span>配色风格</span><select aria-label="配色风格" value={draftPreferences.terminalPalette} onChange={(event) => setPreference('terminalPalette', event.target.value as AppearancePreset)}><option value="windterm">WindTerm（默认）</option><option value="soft">柔和</option><option value="vivid">鲜明</option><option value="classic">经典</option></select></label>
           <div className="appearance-sliders">
             {([
               ['sidebarWidth', '左侧面板宽度', 220, 520, 'px'],

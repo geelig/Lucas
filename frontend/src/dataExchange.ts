@@ -5,7 +5,7 @@ import type { SavedCommand } from './types';
 const COMMANDS_STORAGE_KEY = 'commands';
 const HISTORY_STORAGE_KEY = 'history';
 const HISTORY_LIMIT = 200;
-const HISTORY_EVENT = 'nexio:history-changed';
+const HISTORY_EVENT = 'lucasterm:history-changed';
 
 export interface LocalImportCounts {
   history: number;

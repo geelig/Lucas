@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/knownhosts"
-	"nexio/internal/store"
+	"lucasterm/internal/store"
 )
 
 type testAddr string

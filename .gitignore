@@ -3,8 +3,8 @@ dist/
 build/bin/
 .DS_Store
 *.tsbuildinfo
-/Nexio.app/
+/LucasTerm.app/
 /Lucas.app/
-/nexio
+/lucasterm
 __pycache__/
 *.pyc

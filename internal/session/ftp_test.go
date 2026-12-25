@@ -14,7 +14,7 @@ import (
 
 	"github.com/jlaffaye/ftp"
 
-	"nexio/internal/store"
+	"lucasterm/internal/store"
 )
 
 func TestFTPFileSystemOperations(t *testing.T) {
@@ -155,7 +155,7 @@ func TestFTPFailedDownloadPreservesDestination(t *testing.T) {
 	if err != nil || string(data) != "original" {
 		t.Fatalf("destination=%q err=%v", data, err)
 	}
-	matches, err := filepath.Glob(filepath.Join(directory, ".nexio-download-*"))
+	matches, err := filepath.Glob(filepath.Join(directory, ".lucasterm-download-*"))
 	if err != nil || len(matches) != 0 {
 		t.Fatalf("temporary files=%v err=%v", matches, err)
 	}
@@ -182,7 +182,7 @@ func TestFTPCanceledDownloadPreservesDestination(t *testing.T) {
 	if err != nil || string(data) != "original" {
 		t.Fatalf("destination=%q err=%v", data, err)
 	}
-	assertNoTemporaryFiles(t, directory, ".nexio-download-*")
+	assertNoTemporaryFiles(t, directory, ".lucasterm-download-*")
 }
 
 func TestFTPFailedUploadPreservesDestinationAndCleansTemporaryFile(t *testing.T) {

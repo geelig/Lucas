@@ -8,6 +8,9 @@ interface BackendEventsOptions {
   setPromptQueue: Dispatch<SetStateAction<PromptRequest[]>>;
 }
 
+const hasNativeRuntime = () => typeof window !== 'undefined'
+  && Boolean((window as unknown as { runtime?: unknown }).runtime);
+
 export function mergeTransfer(previous: Transfer | undefined, incoming: TransferUpdate): Transfer {
   return {
     sessionId: '', name: '', transferred: 0, total: 0, error: '',
@@ -21,7 +24,9 @@ export function mergeTransfer(previous: Transfer | undefined, incoming: Transfer
  * progress, interactive prompts and working-directory updates.
  */
 export function useBackendEvents({ setSnapshot, setTransfers, setPromptQueue }: BackendEventsOptions) {
-  useEffect(() => onSessionState((incoming) => {
+  useEffect(() => {
+    if (!hasNativeRuntime()) return;
+    return onSessionState((incoming) => {
     if (!incoming.id) return;
     setSnapshot((current) => {
       const existing = current.sessions.find((item) => item.id === incoming.id);
@@ -34,22 +39,32 @@ export function useBackendEvents({ setSnapshot, setTransfers, setPromptQueue }: 
       };
       return { ...current, sessions: current.sessions.map((item) => item.id === incoming.id ? merged : item) };
     });
-  }), []);
+    });
+  }, []);
 
-  useEffect(() => onTransfer((incoming) => {
+  useEffect(() => {
+    if (!hasNativeRuntime()) return;
+    return onTransfer((incoming) => {
     if (!incoming.id) return;
     setTransfers((current) => {
       const previous = current.find((item) => item.id === incoming.id);
       return [...current.filter((item) => item.id !== incoming.id), mergeTransfer(previous, incoming)].slice(-40);
     });
-  }), []);
+    });
+  }, []);
 
-  useEffect(() => onPrompt((incoming) => {
+  useEffect(() => {
+    if (!hasNativeRuntime()) return;
+    return onPrompt((incoming) => {
     if (!incoming.id) return;
     setPromptQueue((current) => [...current.filter((item) => item.id !== incoming.id), incoming]);
-  }), []);
+    });
+  }, []);
 
-  useEffect(() => onCwd((id, cwd) => {
+  useEffect(() => {
+    if (!hasNativeRuntime()) return;
+    return onCwd((id, cwd) => {
     setSnapshot((current) => ({ ...current, sessions: current.sessions.map((session) => session.id === id ? { ...session, cwd } : session) }));
-  }), []);
+    });
+  }, []);
 }

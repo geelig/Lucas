@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"nexio/internal/store"
+	"lucasterm/internal/store"
 )
 
 type fakeConnection struct {
