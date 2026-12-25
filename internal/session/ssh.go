@@ -103,11 +103,16 @@ func (c *sshConnector) Connect(ctx context.Context, options ConnectOptions, hook
 	if err != nil {
 		return nil, nil, err
 	}
-	modes := ssh.TerminalModes{ssh.TTY_OP_ISPEED: 38400, ssh.TTY_OP_OSPEED: 38400}
+	// Keep setup input private. shellPWDIntegration restores ECHO before the
+	// connector returns control to the user.
+	modes := ssh.TerminalModes{ssh.TTY_OP_ISPEED: 38400, ssh.TTY_OP_OSPEED: 38400, ssh.ECHO: 0}
 	if err := terminal.RequestPty("xterm-256color", rows, cols, modes); err != nil {
 		return nil, nil, err
 	}
 	if err := terminal.Shell(); err != nil {
+		return nil, nil, err
+	}
+	if _, err := io.WriteString(stdin, shellPWDIntegration); err != nil {
 		return nil, nil, err
 	}
 	osName := detectSSHOS(ctx, chain.client)

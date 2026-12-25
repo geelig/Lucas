@@ -174,6 +174,23 @@ func TestManagerTrackEchoedCommandCorrectsInputSimulation(t *testing.T) {
 	if err != nil || cwd != "/app" {
 		t.Fatalf("cwd = %q, %v; want /app", cwd, err)
 	}
+	if err := m.WriteTerminal("session", []byte("cd /ap/\r")); err != nil {
+		t.Fatal(err)
+	}
+	cwd, err = m.Cwd("session")
+	if err != nil || cwd != "/app" {
+		t.Fatalf("interactive input overrode echoed cwd: %q, %v", cwd, err)
+	}
+	if err := m.TrackCommand("session", "cd /app/www/html/"); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.TrackCommand("session", "cd trace/css/"); err != nil {
+		t.Fatal(err)
+	}
+	cwd, err = m.Cwd("session")
+	if err != nil || cwd != "/app/www/html/trace/css" {
+		t.Fatalf("relative echoed cwd = %q, %v", cwd, err)
+	}
 }
 
 func TestManagerCloseWhileOutputIsBlocked(t *testing.T) {

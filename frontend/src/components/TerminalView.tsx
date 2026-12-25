@@ -89,7 +89,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     const echoed = !bracketedPaste && /[\r\n]/.test(input) && terminal.current
       ? echoedTerminalCommand(terminal.current)
       : '';
-    void backend.write(session.id, data)
+    void backend.writeTerminal(session.id, data)
       .then(() => echoed ? backend.trackTerminalCommand(session.id, echoed) : undefined)
       .catch(() => undefined);
   };

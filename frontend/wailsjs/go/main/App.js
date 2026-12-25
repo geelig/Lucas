@@ -189,3 +189,7 @@ export function Write(arg1, arg2) {
 export function WriteBinary(arg1, arg2) {
   return window['go']['main']['App']['WriteBinary'](arg1, arg2);
 }
+
+export function WriteTerminal(arg1, arg2) {
+  return window['go']['main']['App']['WriteTerminal'](arg1, arg2);
+}

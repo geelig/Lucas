@@ -109,6 +109,7 @@ export const backend = {
     return normalizeSession(await App.DetectProfileOperatingSystem(profile.id), profile);
   },
   write: (id: string, data: string) => App.Write(id, data),
+  writeTerminal: (id: string, data: string) => App.WriteTerminal(id, data),
   writeBinary: (id: string, data: string) => App.WriteBinary(id, data),
   setVimEnhancedColors: async (enabled: boolean) => App.SetVimEnhancedColors(enabled),
   saveBinaryFile: (name: string, data: string) => App.SaveBinaryFile(name, data),

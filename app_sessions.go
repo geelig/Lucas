@@ -102,6 +102,7 @@ func (a *App) DetectProfileOperatingSystem(profileID string) (info session.Info,
 }
 
 func (a *App) Write(id, text string) error             { return a.sessions.Write(id, []byte(text)) }
+func (a *App) WriteTerminal(id, text string) error     { return a.sessions.WriteTerminal(id, []byte(text)) }
 func (a *App) GetSessionCwd(id string) (string, error) { return a.sessions.Cwd(id) }
 func (a *App) TrackTerminalCommand(id, command string) error {
 	return a.sessions.TrackCommand(id, command)

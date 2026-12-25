@@ -97,3 +97,5 @@ export function Upload(arg1:string,arg2:string,arg3:string):Promise<void>;
 export function Write(arg1:string,arg2:string):Promise<void>;
 
 export function WriteBinary(arg1:string,arg2:string):Promise<void>;
+
+export function WriteTerminal(arg1:string,arg2:string):Promise<void>;

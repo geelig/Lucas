@@ -52,6 +52,7 @@ type managedSession struct {
 	done           chan struct{}
 	home           string
 	tracker        cwdTracker
+	cwdOutput      cwdOutputParser
 	writeMu        sync.Mutex
 	output         []byte
 	outputSequence uint64
@@ -180,7 +181,15 @@ func (m *Manager) readLoop(entry *managedSession) {
 	for {
 		n, readErr := entry.conn.Read(buffer)
 		if n > 0 {
-			data := append([]byte(nil), buffer[:n]...)
+			packet := append([]byte(nil), buffer[:n]...)
+			data := entry.cwdOutput.consume(packet, func(cwd string) { m.changeCwd(entry, cwd) })
+			if len(data) == 0 {
+				if readErr != nil {
+					m.finish(entry, readErr)
+					return
+				}
+				continue
+			}
 			m.appendOutput(entry, data)
 			m.record(entry, data)
 			if entry.hooks.Sequence != nil {
@@ -355,6 +364,16 @@ func (m *Manager) finish(entry *managedSession, readErr error) {
 }
 
 func (m *Manager) Write(sessionID string, data []byte) error {
+	return m.write(sessionID, data, true)
+}
+
+// WriteTerminal sends interactive input without guessing readline state. The
+// final shell-echoed command is supplied separately through TrackCommand.
+func (m *Manager) WriteTerminal(sessionID string, data []byte) error {
+	return m.write(sessionID, data, false)
+}
+
+func (m *Manager) write(sessionID string, data []byte, track bool) error {
 	entry, err := m.active(sessionID)
 	if err != nil {
 		return err
@@ -369,12 +388,14 @@ func (m *Manager) Write(sessionID string, data []byte) error {
 		if n <= 0 {
 			return io.ErrShortWrite
 		}
-		m.mu.RLock()
-		currentCwd := entry.info.Cwd
-		m.mu.RUnlock()
-		changes := entry.tracker.write(data[:n], currentCwd, entry.home)
-		for _, cwd := range changes {
-			m.changeCwd(entry, cwd)
+		if track {
+			m.mu.RLock()
+			currentCwd := entry.info.Cwd
+			m.mu.RUnlock()
+			changes := entry.tracker.write(data[:n], currentCwd, entry.home)
+			for _, cwd := range changes {
+				m.changeCwd(entry, cwd)
+			}
 		}
 		data = data[n:]
 	}
