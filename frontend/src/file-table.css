@@ -38,3 +38,4 @@
 .file-panel .breadcrumbs button { height: 24px; padding: 0 2px; border: 0; color: inherit; background: transparent; font: inherit; }
 .file-panel .breadcrumbs button:hover { color: var(--text); }
 .file-panel .file-footer { flex: none; height: 32px; padding: 0 10px; font-size: 10px; line-height: 14px; }
+.file-panel { --wails-drop-target: drop; }

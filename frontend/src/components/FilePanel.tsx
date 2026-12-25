@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { ArrowLeft, ArrowUp, ChevronRight, CircleX, Copy, Download, Edit3, Eye, EyeOff, File, FileUp, Folder, FolderOpen, FolderPlus, FolderSync, Home, LoaderCircle, RefreshCw, Trash2, Upload, X } from 'lucide-react';
-import { ClipboardSetText } from '../../wailsjs/runtime/runtime';
+import { ClipboardSetText, OnFileDrop, OnFileDropOff } from '../../wailsjs/runtime/runtime';
 import type { FileEntry, Session, Transfer } from '../types';
 import { backend } from '../backend';
 import { formatBytes, joinPath, parentPath, sortFiles } from '../utils';
@@ -193,16 +193,34 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
     try { await backend.deleteFile(session.id, selected.path); notify(`已删除 ${selected.name}`, 'success'); setSelected(undefined); await load(); }
     catch (reason) { notify(reason instanceof Error ? reason.message : String(reason), 'error'); }
   };
+  const uploadPaths = useCallback(async (paths: string[]) => {
+    const localPaths = paths.filter((localPath) => localPath.trim());
+    if (!localPaths.length) return;
+    try {
+      await Promise.all(localPaths.map((localPath) => backend.upload(session.id, localPath, uploadDestination(localPath, path))));
+      notify(`已上传 ${localPaths.length} 个文件`, 'success');
+      await load();
+    } catch (reason) { notify(`上传失败：${reason instanceof Error ? reason.message : String(reason)}`, 'error'); }
+  }, [session.id, path, load, notify]);
+
+  useEffect(() => {
+    if (!supported) return;
+    const runtime = (window as unknown as { runtime?: { OnFileDrop?: unknown } }).runtime;
+    if (typeof runtime?.OnFileDrop !== 'function') return;
+    OnFileDrop((_x, _y, paths) => {
+      setDragging(false);
+      void uploadPaths(paths);
+    }, true);
+    return () => OnFileDropOff();
+  }, [supported, uploadPaths]);
+
   const drop = async (event: DragEvent) => {
     event.preventDefault(); setDragging(false);
     const files = Array.from(event.dataTransfer.files) as (File & { path?: string })[];
     if (!files.length) return;
-    if (files.some((file) => !file.path)) { notify('请点击上传按钮并输入本地文件路径。', 'info'); return; }
-    try {
-      await Promise.all(files.map((file) => backend.upload(session.id, file.path!, joinPath(path, file.name))));
-      notify(`已上传 ${files.length} 个文件`, 'success');
-      await load();
-    } catch (reason) { notify(`上传失败：${reason instanceof Error ? reason.message : String(reason)}`, 'error'); }
+    const paths = files.map((file) => file.path).filter((localPath): localPath is string => Boolean(localPath));
+    if (paths.length !== files.length) { notify('请使用 Nexio 桌面版拖放，或点击上传按钮选择文件。', 'info'); return; }
+    await uploadPaths(paths);
   };
   const crumbs = path && path !== '~' ? path.split('/').filter(Boolean) : [];
   const changeSort = (key: SortKey) => {
