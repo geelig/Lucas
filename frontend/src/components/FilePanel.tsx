@@ -7,7 +7,7 @@ import { formatBytes, joinPath, parentPath, sortFiles } from '../utils';
 import { ConfirmDialog, EmptyState, IconButton, Modal } from './UI';
 import { FinderFolder } from './FinderFolder';
 import { HorizontalScrollbar } from './HorizontalScrollbar';
-import { shouldFollowDirectory } from '../fileFollow';
+import { shouldSyncFileDirectory } from '../fileFollow';
 
 type OperationType = 'mkdir' | 'rename' | 'upload' | 'download';
 type Operation = { type: OperationType; entry?: FileEntry; base?: string };
@@ -84,7 +84,6 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
   const [dragging, setDragging] = useState(false);
   const request = useRef(0);
   const fileTable = useRef<HTMLDivElement>(null);
-  const previousCwd = useRef({ sessionId: session.id, cwd: session.cwd, followCwd });
   const supported = session.protocol === 'local' || session.protocol === 'ssh' || session.protocol === 'ftp';
 
   const load = useCallback(async (target = path) => {
@@ -100,17 +99,9 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
   }, [session.id, session.state, supported, path]);
 
   useEffect(() => {
-    void load(followCwd ? session.cwd || '' : '');
+    if (shouldSyncFileDirectory(session.cwd, path, followCwd)) void load(session.cwd);
+    else if (!path) void load('');
     return () => { request.current += 1; };
-  }, [session.id]);
-
-  useEffect(() => {
-    const previous = previousCwd.current;
-    const next = { sessionId: session.id, cwd: session.cwd, followCwd };
-    previousCwd.current = next;
-    if (shouldFollowDirectory(previous, next)) {
-      void load(session.cwd);
-    }
   }, [session.id, session.cwd, followCwd]);
 
   const visible = useMemo(() => {

@@ -243,7 +243,7 @@ function storedOverrides(raw: string | null): Partial<CustomAppearance> {
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
     const record = parsed as Record<string, unknown>;
-    if (record.version === 2) {
+    if (record.version === 2 || record.version === 3) {
       const overrides = record.overrides;
       return overrides && typeof overrides === 'object' && !Array.isArray(overrides)
         ? overrides as Partial<CustomAppearance>
@@ -255,6 +255,17 @@ function storedOverrides(raw: string | null): Partial<CustomAppearance> {
   }
 }
 
+function isCurrentAppearanceVersion(raw: string | null): boolean {
+  if (!raw) return false;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return Boolean(parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      && (parsed as Record<string, unknown>).version === 3);
+  } catch {
+    return false;
+  }
+}
+
 const loadCache = new Map<string, { raw: string | null; palette: Readonly<CustomAppearance> }>();
 
 export function load(theme: ThemeName = 'midnight', preset: AppearancePreset = 'soft'): Readonly<CustomAppearance> {
@@ -263,7 +274,10 @@ export function load(theme: ThemeName = 'midnight', preset: AppearancePreset = '
   const key = `${theme}|${preset}`;
   const cached = loadCache.get(key);
   if (cached && cached.raw === raw) return cached.palette;
-  const palette = Object.freeze(validate(storedOverrides(raw), defaults));
+  // WindTerm was reintroduced after older palettes had already persisted
+  // overrides. Ignore those legacy colors once; v3+ customizations are kept.
+  const overrides = preset === 'windterm' && !isCurrentAppearanceVersion(raw) ? {} : storedOverrides(raw);
+  const palette = Object.freeze(validate(overrides, defaults));
   loadCache.set(key, { raw, palette });
   return palette;
 }
@@ -283,7 +297,7 @@ export function save(value: unknown, theme: ThemeName = 'midnight', preset: Appe
     if (appearance[role] !== defaults[role]) overrides[role] = appearance[role];
   }
   try {
-    writeStored(APPEARANCE_STORAGE_KEY, JSON.stringify({ version: 2, overrides }));
+    writeStored(APPEARANCE_STORAGE_KEY, JSON.stringify({ version: 3, overrides }));
   } catch {
     // The validated value remains usable when storage is unavailable.
   }

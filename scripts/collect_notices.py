@@ -35,7 +35,8 @@ while pos < len(raw):
     files = license_files(directory)
     if not files:
         continue
-    parts.append(f"\n{'=' * 72}\n{module['Path']} {module.get('Version', '')}\n")
+    version = module.get('Version', '')
+    parts.append(f"\n{'=' * 72}\n{module['Path']}{' ' + version if version else ''}\n")
     for file in files:
         parts.append(f"\n--- {file.name} ---\n{file.read_text(encoding='utf-8', errors='replace')}")
 

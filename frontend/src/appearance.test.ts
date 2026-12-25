@@ -39,7 +39,7 @@ describe('custom appearance', () => {
     expect(save(expected)).toEqual({ ...expected, permission: '#a1b2c3' });
     expect(load()).toEqual({ ...expected, permission: '#a1b2c3' });
     expect(JSON.parse(localStorage.getItem(`lucasterm.${APPEARANCE_STORAGE_KEY}`) || '{}')).toEqual({
-      version: 2, overrides: { background: '#102030', permission: '#a1b2c3', fileName: '#fedcba' },
+      version: 3, overrides: { background: '#102030', permission: '#a1b2c3', fileName: '#fedcba' },
     });
   });
 
@@ -67,6 +67,15 @@ describe('custom appearance', () => {
     expect(load('midnight', 'vivid')).toEqual({ ...vivid, owner: '#123abc' });
     expect(vivid.permissionRead).toBe('#7eb4ff');
     expect(load('daylight').background).toBe(defaultPalette('daylight', 'soft').background);
+  });
+
+  it('does not let legacy overrides mask WindTerm but keeps new WindTerm customizations', () => {
+    localStorage.setItem('lucasterm.appearance', JSON.stringify({ version: 2, overrides: { historyTimestamp: '#ffffff', promptHost: '#ffffff' } }));
+    const windterm = defaultPalette('midnight', 'windterm');
+    expect(load('midnight', 'windterm')).toEqual(windterm);
+    expect(windterm.historyTimestamp).toBe('#c586c0');
+    save({ ...windterm, historyTimestamp: '#123456' }, 'midnight', 'windterm');
+    expect(load('midnight', 'windterm').historyTimestamp).toBe('#123456');
   });
 
   it('notifies open terminals on save without freezing inherited colors to one theme', () => {
