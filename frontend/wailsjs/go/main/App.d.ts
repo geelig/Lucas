@@ -38,6 +38,8 @@ export function GetOutput(arg1:string):Promise<string>;
 
 export function GetOutputState(arg1:string):Promise<main.OutputView>;
 
+export function GetSessionCwd(arg1:string):Promise<string>;
+
 export function GetSessionMetrics(arg1:string):Promise<session.Metrics>;
 
 export function ImportData(arg1:string):Promise<void>;

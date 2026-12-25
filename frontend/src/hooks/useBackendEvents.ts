@@ -10,6 +10,7 @@ interface BackendEventsOptions {
 
 const hasNativeRuntime = () => typeof window !== 'undefined'
   && Boolean((window as unknown as { runtime?: unknown }).runtime);
+const shouldSubscribe = () => !import.meta.env.DEV || hasNativeRuntime();
 
 export function mergeTransfer(previous: Transfer | undefined, incoming: TransferUpdate): Transfer {
   return {
@@ -25,7 +26,7 @@ export function mergeTransfer(previous: Transfer | undefined, incoming: Transfer
  */
 export function useBackendEvents({ setSnapshot, setTransfers, setPromptQueue }: BackendEventsOptions) {
   useEffect(() => {
-    if (!hasNativeRuntime()) return;
+    if (!shouldSubscribe()) return;
     return onSessionState((incoming) => {
     if (!incoming.id) return;
     setSnapshot((current) => {
@@ -43,7 +44,7 @@ export function useBackendEvents({ setSnapshot, setTransfers, setPromptQueue }: 
   }, []);
 
   useEffect(() => {
-    if (!hasNativeRuntime()) return;
+    if (!shouldSubscribe()) return;
     return onTransfer((incoming) => {
     if (!incoming.id) return;
     setTransfers((current) => {
@@ -54,7 +55,7 @@ export function useBackendEvents({ setSnapshot, setTransfers, setPromptQueue }: 
   }, []);
 
   useEffect(() => {
-    if (!hasNativeRuntime()) return;
+    if (!shouldSubscribe()) return;
     return onPrompt((incoming) => {
     if (!incoming.id) return;
     setPromptQueue((current) => [...current.filter((item) => item.id !== incoming.id), incoming]);
@@ -62,7 +63,7 @@ export function useBackendEvents({ setSnapshot, setTransfers, setPromptQueue }: 
   }, []);
 
   useEffect(() => {
-    if (!hasNativeRuntime()) return;
+    if (!shouldSubscribe()) return;
     return onCwd((id, cwd) => {
     setSnapshot((current) => ({ ...current, sessions: current.sessions.map((session) => session.id === id ? { ...session, cwd } : session) }));
     });

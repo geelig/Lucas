@@ -36,7 +36,9 @@ func (a *App) hooks() session.Hooks {
 		HostKeyChanged: func(host, fingerprint string) (bool, error) {
 			return a.prompts.Confirm(appkit.PromptRequest{Kind: "hostkey", Title: "主机密钥已变更", Message: host + " 返回了与已保存记录不同的主机密钥。请通过可信渠道核实新指纹；只有确认服务器变更可信后才接受。", Fingerprint: fingerprint, Changed: true})
 		},
-		Cwd: func(id, cwd string) { wruntime.EventsEmit(a.ctx, "lucasterm:cwd", map[string]string{"id": id, "cwd": cwd}) },
+		Cwd: func(id, cwd string) {
+			wruntime.EventsEmit(a.ctx, "lucasterm:cwd", map[string]string{"id": id, "cwd": cwd})
+		},
 	}
 }
 
@@ -99,7 +101,8 @@ func (a *App) DetectProfileOperatingSystem(profileID string) (info session.Info,
 	return info, nil
 }
 
-func (a *App) Write(id, text string) error { return a.sessions.Write(id, []byte(text)) }
+func (a *App) Write(id, text string) error             { return a.sessions.Write(id, []byte(text)) }
+func (a *App) GetSessionCwd(id string) (string, error) { return a.sessions.Cwd(id) }
 func (a *App) WriteBinary(id, data string) error {
 	raw, err := base64.StdEncoding.DecodeString(data)
 	if err != nil {

@@ -239,6 +239,17 @@ func (m *Manager) Output(sessionID string) ([]byte, error) {
 	return append([]byte(nil), entry.output...), nil
 }
 
+// Cwd returns the tracked working directory without any remote I/O.
+func (m *Manager) Cwd(sessionID string) (string, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	entry := m.sessions[sessionID]
+	if entry == nil {
+		return "", ErrSessionNotFound
+	}
+	return entry.info.Cwd, nil
+}
+
 // Metrics forwards to connections that expose host resource sampling.
 func (m *Manager) Metrics(ctx context.Context, sessionID string) (Metrics, error) {
 	entry, err := m.active(sessionID)

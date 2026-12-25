@@ -94,7 +94,12 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
       const result = await backend.listFiles(session.id, target);
       if (token !== request.current) return;
       setEntries(result.entries); setPath(result.path); setPathInput(result.path); setSelected(undefined);
-    } catch (reason) { if (token === request.current) setError(reason instanceof Error ? reason.message : String(reason)); }
+    } catch (reason) {
+      if (token === request.current) {
+        const message = reason instanceof Error ? reason.message : String(reason);
+        setError(target ? `${target}: ${message}` : message);
+      }
+    }
     finally { if (token === request.current) setLoading(false); }
   }, [session.id, session.state, supported, path]);
 
@@ -103,6 +108,24 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
     else if (!path) void load('');
     return () => { request.current += 1; };
   }, [session.id, session.cwd, followCwd]);
+
+  useEffect(() => {
+    if (!supported || !followCwd || !backend.isDesktop()) return;
+    let stopped = false;
+    let pending = false;
+    const synchronize = async () => {
+      if (stopped || pending) return;
+      pending = true;
+      try {
+        const cwd = await backend.getSessionCwd(session.id);
+        if (!stopped && shouldSyncFileDirectory(cwd, path, followCwd)) await load(cwd);
+      } catch { /* The next tick can recover from a closing session. */ }
+      finally { pending = false; }
+    };
+    void synchronize();
+    const timer = window.setInterval(() => void synchronize(), 1000);
+    return () => { stopped = true; window.clearInterval(timer); };
+  }, [session.id, supported, followCwd, path, load]);
 
   const visible = useMemo(() => {
     const filtered = entries.filter((entry) => showHidden || !entry.name.startsWith('.'));

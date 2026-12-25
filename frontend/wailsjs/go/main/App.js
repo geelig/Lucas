@@ -70,6 +70,10 @@ export function GetOutputState(arg1) {
   return window['go']['main']['App']['GetOutputState'](arg1);
 }
 
+export function GetSessionCwd(arg1) {
+  return window['go']['main']['App']['GetSessionCwd'](arg1);
+}
+
 export function GetSessionMetrics(arg1) {
   return window['go']['main']['App']['GetSessionMetrics'](arg1);
 }
