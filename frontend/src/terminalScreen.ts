@@ -121,7 +121,7 @@ export class AlternateScreenTracker {
 }
 
 interface SemanticLike { push(data: Uint8Array): Uint8Array; flush(): Uint8Array; readonly hasPending: boolean }
-interface TimestampLike { apply(data: Uint8Array): Uint8Array; reset(): void }
+interface TimestampLike { apply(data: Uint8Array): Uint8Array; reset(): void; readonly hasHeld: boolean; flushHeld(): Uint8Array }
 interface BlankLineLike { push(data: Uint8Array): Uint8Array; flush(): Uint8Array; reset(): void; readonly hasHeld: boolean }
 
 /**
@@ -136,7 +136,7 @@ export class FullScreenGuard {
   get isActive() { return this.tracker.isActive; }
 
   /** True when partial output is waiting for either more bytes or an idle flush. */
-  get hasHeld() { return this.semantic.hasPending || (this.blankLines?.hasHeld ?? false); }
+  get hasHeld() { return this.semantic.hasPending || this.timestamps.hasHeld || (this.blankLines?.hasHeld ?? false); }
 
   /** Lands held bytes after a short idle so prompts and redraws never stick. */
   flushIdle(): Uint8Array[] {
@@ -149,6 +149,13 @@ export class FullScreenGuard {
     if (this.semantic.hasPending) {
       const flushed = this.timestamps.apply(this.semantic.flush());
       if (flushed.length) chunks.push(flushed);
+    }
+    // A split escape or partial zsh marker held by the timestamp stage must
+    // also land: without this, single-character echoes could stick until the
+    // next output arrived (typed characters seemingly swallowed).
+    if (this.timestamps.hasHeld) {
+      const held = this.timestamps.flushHeld();
+      if (held.length) chunks.push(held);
     }
     return chunks;
   }

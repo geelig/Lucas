@@ -15,7 +15,29 @@
   --violet: #ae81ff;
   --accent: #0a84ff;
   --hover: #2a2d30;
+  /* Active rows/cards follow the selection blue, never the yellow-green
+     syntax accent: a mint-tinted --current painted whole panels olive. */
+  --current: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
 }
+
+:root[data-theme="midnight"] .resource-panel { --resource-accent: var(--accent); }
+:root[data-theme="midnight"] .panel-dock .resource-panel .resource-card.active {
+  box-shadow: inset 2px 0 var(--accent);
+  background: var(--current);
+}
+/* Calm, uniform metric numerals; warn/danger keep their semantic colors. */
+:root[data-theme="midnight"] .resource-metric.cpu strong,
+:root[data-theme="midnight"] .resource-metric.memory strong,
+:root[data-theme="midnight"] .resource-metric.network strong,
+:root[data-theme="midnight"] .resource-metric.network.rx strong,
+:root[data-theme="midnight"] .resource-metric.network.tx strong { color: #61afef; }
+:root[data-theme="midnight"] .resource-metric.level-warn strong { color: var(--warning, #ffd60a); }
+:root[data-theme="midnight"] .resource-metric.level-danger strong { color: var(--danger, #ff453a); }
+:root[data-theme="midnight"] .resource-process-value.cpu,
+:root[data-theme="midnight"] .resource-process-value.memory { color: var(--muted); }
+:root[data-theme="midnight"] .resource-process-value.level-warn { color: var(--warning, #ffd60a); }
+:root[data-theme="midnight"] .resource-process-value.level-danger { color: var(--danger, #ff453a); }
+:root[data-theme="midnight"] .resource-state-connected { color: #4cd964; }
 
 :root[data-theme="midnight"] .workspace-header {
   height: 32px;

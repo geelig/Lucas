@@ -117,4 +117,25 @@ describe('FullScreenGuard', () => {
     const shellChunks = guard.route(bytes('\x1b[?1049ldrwxrwxr-x 7 renew renew 46 1月 29 2021 test\r\n'));
     expect(shellChunks.map(decode).join('')).toContain('\x1b[38;2;');
   });
+
+  it('idle flush lands a split escape tail instead of swallowing the echo', () => {
+    const { guard } = makeGuard();
+    // A keystroke echo whose packet ends mid-escape: the visible byte must
+    // land on the idle flush, not stick in the timestamp stage until the
+    // next output arrives. The tracker keeps the split ESC for reassembly.
+    guard.route(bytes('c\x1b[3'));
+    expect(guard.hasHeld).toBe(true);
+    const raw = guard.flushIdle().map(decode).join('');
+    expect(raw).toContain('c');
+    expect(guard.hasHeld).toBe(false);
+  });
+
+  it('idle flush lands a partial zsh prompt marker held by the timestamp stage', () => {
+    const { guard } = makeGuard();
+    guard.route(bytes('\x1b[1m\x1b[7m'));
+    expect(guard.hasHeld).toBe(true);
+    const raw = guard.flushIdle().map(decode).join('');
+    expect(raw).toContain('\x1b[7m');
+    expect(guard.hasHeld).toBe(false);
+  });
 });

@@ -1,6 +1,7 @@
 package session
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -377,6 +378,10 @@ func (m *Manager) Write(sessionID string, data []byte) error {
 	if err != nil {
 		return err
 	}
+	// Only a submitted command line can change the working directory. Probing
+	// after every keystroke opened an exec channel per typed character, which
+	// churned SSH sessions and could stall the interactive channel.
+	submitted := bytes.ContainsAny(data, "\r\n")
 	entry.writeMu.Lock()
 	for len(data) > 0 {
 		n, err := entry.conn.Write(data)
@@ -393,10 +398,10 @@ func (m *Manager) Write(sessionID string, data []byte) error {
 	entry.writeMu.Unlock()
 	now := time.Now().UnixNano()
 	entry.lastWriteNanos.Store(now)
-	if _, ok := entry.conn.(cwdProvider); ok {
-		// One deferred, deduplicated probe per write burst: commands such as
-		// cd complete in milliseconds, so the panel follows almost instantly
-		// without any periodic remote probing while the user is idle.
+	if _, ok := entry.conn.(cwdProvider); ok && submitted {
+		// One deferred, deduplicated probe per submitted line: commands such
+		// as cd complete in milliseconds, so the panel follows almost
+		// instantly. Tab completion is covered by the panel's 1s poll.
 		go func() {
 			timer := time.NewTimer(350 * time.Millisecond)
 			defer timer.Stop()

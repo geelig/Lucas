@@ -112,6 +112,16 @@ export class LineTimestamp {
     this.pendingControl = [];
   }
 
+  /** True when a split escape or partial zsh marker is waiting for more bytes. */
+  get hasHeld() { return this.pendingControl.length > 0; }
+
+  /** Releases held control bytes unchanged so a split packet never sticks. */
+  flushHeld(): Uint8Array {
+    const held = Uint8Array.from(this.pendingControl);
+    this.pendingControl = [];
+    return held;
+  }
+
   private stamp(input: Uint8Array, index: number, time: string, forcedRole?: 'prompt' | 'history'): Uint8Array {
     const role = forcedRole ?? (isPromptAt(input, index) ? 'prompt' : 'history');
     return encoder.encode(`\x1b]7770;${time};${role}\x07`);

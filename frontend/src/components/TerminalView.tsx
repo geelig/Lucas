@@ -85,7 +85,10 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       }
       for (const line of lines) if (line.trim()) addHistory(line, session.name);
     }
-    void backend.write(session.id, data).catch(() => undefined);
+    void backend.write(session.id, data).catch((reason) => {
+      // A swallowed write error is a silently lost keystroke; surface it.
+      setZmodemNote(`输入写入失败：${reason instanceof Error ? reason.message : String(reason)}`);
+    });
   };
   const inputHandlerRef = useRef(handleTerminalInput);
   inputHandlerRef.current = handleTerminalInput;
@@ -209,10 +212,17 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       }
       if (screenGuard.hasHeld) {
         window.clearTimeout(semanticTimer);
-        semanticTimer = window.setTimeout(() => {
-          if (screenGuard.isActive) return;
+        const flushWhenIdle = () => {
+          if (!screenGuard.hasHeld) return;
+          // Full-screen apps own the screen; retry instead of dropping the
+          // flush so held bytes land as soon as the shell returns.
+          if (screenGuard.isActive) { semanticTimer = window.setTimeout(flushWhenIdle, 25); return; }
           for (const chunk of screenGuard.flushIdle()) term.write(chunk);
-        }, 25);
+          // Flushing can re-hold a fresh partial escape at the tail; keep the
+          // idle loop alive until every held byte has actually landed.
+          if (screenGuard.hasHeld) semanticTimer = window.setTimeout(flushWhenIdle, 25);
+        };
+        semanticTimer = window.setTimeout(flushWhenIdle, 25);
       }
     };
     // Flood control: interactive output stays instant; sustained floods are

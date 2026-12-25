@@ -247,6 +247,32 @@ func TestManagerWriteSchedulesDeferredCwdProbe(t *testing.T) {
 	t.Fatal("deferred probe did not update the cwd")
 }
 
+func TestManagerWriteWithoutEnterSkipsProbe(t *testing.T) {
+	conn := &cwdProbeConnection{fakeConnection: newFakeConnection(), cwd: "/app"}
+	m := NewManager()
+	entry := &managedSession{
+		info: Info{ID: "session", State: StateConnected, Cwd: "/root"},
+		conn: conn, done: make(chan struct{}),
+	}
+	m.sessions["session"] = entry
+	// Plain keystrokes must not open a probe channel per character.
+	for _, key := range []string{"c", "d", " ", "/", "a", "p", "p"} {
+		if err := m.Write("session", []byte(key)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	time.Sleep(500 * time.Millisecond)
+	conn.mu.Lock()
+	calls := conn.calls
+	conn.mu.Unlock()
+	if calls != 0 {
+		t.Fatalf("keystrokes scheduled %d probes; want 0", calls)
+	}
+	if cwd, _ := m.Cwd("session"); cwd != "/root" {
+		t.Fatalf("cwd changed without Enter: %q", cwd)
+	}
+}
+
 func TestManagerRefreshCwdWithoutProviderKeepsKnown(t *testing.T) {
 	m := NewManager()
 	entry := &managedSession{
