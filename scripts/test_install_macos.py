@@ -4,11 +4,14 @@ from pathlib import Path
 import plistlib
 import shutil
 import stat
+import sys
 import tempfile
 import unittest
 
 if os.name == 'nt':
     raise unittest.SkipTest('macOS installer tests require POSIX directory descriptors')
+if sys.version_info < (3, 11) or not hasattr(hashlib, 'file_digest'):
+    raise unittest.SkipTest('installer requires Python 3.11+ (hashlib.file_digest); CI linux runner ships 3.10')
 
 import install_macos as installer
 

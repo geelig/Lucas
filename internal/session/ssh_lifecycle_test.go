@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"sync"
 	"testing"
@@ -214,9 +215,15 @@ func lifecycleHooks() Hooks {
 
 func waitLifecycleStage(t *testing.T, server *lifecycleSSHServer) {
 	t.Helper()
+	// Slow CI runners (windows-latest) need more than 3s to finish key
+	// exchange, SFTP subsystem setup and the first pending request.
+	timeout := 3 * time.Second
+	if runtime.GOOS == "windows" {
+		timeout = 20 * time.Second
+	}
 	select {
 	case <-server.entered:
-	case <-time.After(3 * time.Second):
+	case <-time.After(timeout):
 		t.Fatalf("server did not reach %s", server.stage)
 	}
 }
