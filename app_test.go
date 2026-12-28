@@ -7,7 +7,9 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	appkit "lucasterm/internal/app"
 	"lucasterm/internal/session"
@@ -64,6 +66,86 @@ func TestDetectProfileOperatingSystemPersistsAndCloses(t *testing.T) {
 	}
 	if _, err := a.sessions.Output(info.ID); err != session.ErrSessionNotFound {
 		t.Fatalf("probe output error = %v, want %v", err, session.ErrSessionNotFound)
+	}
+}
+
+func TestReconnectSessionKeepsTabIdentity(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix shell required")
+	}
+	dir := t.TempDir()
+	st, err := store.NewAt(dir, filepath.Join(dir, "missing.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var eventMu sync.Mutex
+	var states []string
+	a := &App{ctx: context.Background(), store: st, sessions: session.NewManager()}
+	a.emitEvent = func(name string, data ...any) {
+		if name != "lucasterm:state" || len(data) == 0 {
+			return
+		}
+		if payload, ok := data[0].(map[string]any); ok {
+			eventMu.Lock()
+			states = append(states, payload["state"].(string))
+			eventMu.Unlock()
+		}
+	}
+	a.prompts = appkit.NewPromptBroker(func(appkit.PromptRequest) {})
+	a.registerConnectors()
+	if err := a.SaveProfile(store.Profile{Name: "Local reconnect", Protocol: "local", Shell: "/bin/sh", Directory: dir}); err != nil {
+		t.Fatal(err)
+	}
+	id := a.ListState().Profiles[0].ID
+	info, err := a.OpenSession(id, 80, 24)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// End the shell without the frontend Close path: the session must stay
+	// listed (closed, not forgotten) so the reconnect card can re-dial it.
+	if err := a.Write(info.ID, "exit\n"); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		items := a.sessions.List()
+		if len(items) == 1 && items[0].State == session.StateClosed {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if items := a.sessions.List(); len(items) != 1 || items[0].State != session.StateClosed {
+		t.Fatalf("session did not close in place: %+v", items)
+	}
+	again, err := a.ReconnectSession(info.ID, 100, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.ID != info.ID {
+		t.Fatalf("reconnect changed session id: %q -> %q", info.ID, again.ID)
+	}
+	if items := a.sessions.List(); len(items) != 1 || items[0].State != session.StateConnected {
+		t.Fatalf("reconnect must reuse the single session: %+v", items)
+	}
+	if _, err := a.sessions.Output(info.ID); err != nil {
+		t.Fatalf("retained output lost after reconnect: %v", err)
+	}
+	if err := a.CloseSession(info.ID); err != nil {
+		t.Fatal(err)
+	}
+	eventMu.Lock()
+	joined := append([]string(nil), states...)
+	eventMu.Unlock()
+	// The shell exits on its own ("exit"), so the first stop has no explicit
+	// closing event; the final CloseSession does.
+	want := []string{session.StateConnected, session.StateClosed, session.StateConnecting, session.StateConnected, session.StateClosing, session.StateClosed}
+	if len(joined) != len(want) {
+		t.Fatalf("state events = %v, want %v", joined, want)
+	}
+	for i := range want {
+		if joined[i] != want[i] {
+			t.Fatalf("state events = %v, want %v", joined, want)
+		}
 	}
 }
 

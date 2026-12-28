@@ -32,7 +32,7 @@ export interface TerminalHandle { focus: () => void; search: () => void; fit: ()
 const appearanceFor = (preferences: Preferences) => load(preferences.theme, preferences.terminalPalette);
 const themeFor = (preferences: Preferences) => terminalTheme(preferences.theme, preferences.terminalPalette);
 
-interface Props { session: Session; preferences: Preferences; active: boolean; onActivate: () => void; onReconnect: () => void }
+interface Props { session: Session; preferences: Preferences; active: boolean; onActivate: () => void; onReconnect: (size: { cols: number; rows: number }) => void }
 
 export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalView({ session, preferences, active, onActivate, onReconnect }, ref) {
   const host = useRef<HTMLDivElement>(null);
@@ -337,7 +337,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     {['error', 'disconnected', 'closed'].includes(session.state) && <div className="terminal-disconnected" data-state={session.state} onContextMenu={(event) => event.stopPropagation()}>
       <span className="terminal-disconnected-glyph">{session.state === 'closed' ? <Power size={14} /> : <CircleAlert size={15} />}</span>
       <div className="terminal-disconnected-text"><strong>{session.state === 'closed' ? '会话已关闭' : '连接已中断'}</strong><span title={session.message || undefined}>{session.message || '终端会话已停止。'}</span></div>
-      <button className="button secondary" onClick={onReconnect}><RotateCcw size={13} />重新连接</button>
+      <button className="button secondary" onClick={() => onReconnect({ cols: terminalPtyColumns(terminal.current?.cols ?? 100), rows: terminal.current?.rows ?? 30 })}><RotateCcw size={13} />重新连接</button>
     </div>}
   </div>;
 });

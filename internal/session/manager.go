@@ -22,6 +22,7 @@ import (
 
 const (
 	StateConnected = "connected"
+	StateConnecting = "connecting"
 	StateClosing   = "closing"
 	StateClosed    = "closed"
 	StateError     = "error"
@@ -46,6 +47,7 @@ type Manager struct {
 
 type managedSession struct {
 	info           Info
+	profile        store.Profile
 	conn           Connection
 	fs             FileSystem
 	hooks          Hooks
@@ -92,6 +94,73 @@ func (m *Manager) Register(protocol string, factory Factory) error {
 }
 
 func (m *Manager) Open(ctx context.Context, profile store.Profile, options ConnectOptions, hooks Hooks) (Info, error) {
+	info, err := m.open(ctx, profile, options, hooks)
+	return info, err
+}
+
+// Reconnect re-dials a stopped session under its existing ID so the frontend
+// tab, terminal scrollback and output sequence stay attached to the same
+// session. Only finished sessions can reconnect; live ones are rejected.
+func (m *Manager) Reconnect(ctx context.Context, sessionID string, options ConnectOptions, hooks Hooks) (Info, error) {
+	m.mu.RLock()
+	entry := m.sessions[sessionID]
+	if entry != nil && entry.info.State != StateClosed && entry.info.State != StateError {
+		m.mu.RUnlock()
+		return Info{}, errors.New("session is still active")
+	}
+	m.mu.RUnlock()
+	if entry == nil {
+		return Info{}, ErrSessionNotFound
+	}
+	select {
+	case <-entry.done:
+	default:
+		return Info{}, errors.New("session is still shutting down")
+	}
+	m.mu.Lock()
+	if m.sessions[sessionID] != entry {
+		m.mu.Unlock()
+		return Info{}, ErrSessionNotFound
+	}
+	if entry.info.State != StateClosed && entry.info.State != StateError {
+		m.mu.Unlock()
+		return Info{}, errors.New("session is still active")
+	}
+	profile := entry.profile
+	// The old read loop has exited; a fresh done channel gates the new one.
+	entry.done = make(chan struct{})
+	entry.info.State = StateConnecting
+	callback := hooks.State
+	m.mu.Unlock()
+	if callback != nil {
+		callback(sessionID, StateConnecting, "")
+	}
+	info, err := m.dial(ctx, sessionID, entry, profile, options, hooks)
+	if err != nil {
+		m.mu.Lock()
+		entry.info.State = StateError
+		// dial may have failed before installing the new hooks; the caller's
+		// hooks always know how to reach the frontend for this session.
+		stateCallback := hooks.State
+		m.mu.Unlock()
+		if stateCallback != nil {
+			stateCallback(sessionID, StateError, err.Error())
+		}
+		close(entry.done)
+		return Info{}, err
+	}
+	return info, nil
+}
+
+func (m *Manager) open(ctx context.Context, profile store.Profile, options ConnectOptions, hooks Hooks) (Info, error) {
+	id := "session-" + strconv.FormatUint(m.sequence.Add(1), 10)
+	entry := &managedSession{profile: profile, done: make(chan struct{})}
+	return m.dial(ctx, id, entry, profile, options, hooks)
+}
+
+// dial establishes the connection for a new or reconnecting entry. The entry
+// is published to the session map only after the connection is fully up.
+func (m *Manager) dial(ctx context.Context, id string, entry *managedSession, profile store.Profile, options ConnectOptions, hooks Hooks) (Info, error) {
 	protocol := strings.ToLower(strings.TrimSpace(profile.Protocol))
 	m.mu.RLock()
 	factory := m.factories[protocol]
@@ -115,15 +184,18 @@ func (m *Manager) Open(ctx context.Context, profile store.Profile, options Conne
 		return Info{}, errors.New("connector returned no connection")
 	}
 
-	id := "session-" + strconv.FormatUint(m.sequence.Add(1), 10)
-	entry := &managedSession{
-		info: Info{
-			ID: id, ProfileID: profile.ID, Name: profile.Name, Protocol: protocol,
-			Address: profileAddress(profile), State: StateConnected, OS: profile.OS,
-			SupportsFiles: filesystem != nil, OpenedAt: time.Now(),
-		},
-		conn: connection, fs: filesystem, hooks: hooks, done: make(chan struct{}),
+	// A reconnecting entry is already visible in the session map (state
+	// "connecting"), so every mutation of shared fields must hold the lock.
+	m.mu.Lock()
+	entry.info = Info{
+		ID: id, ProfileID: profile.ID, Name: profile.Name, Protocol: protocol,
+		Address: profileAddress(profile), State: StateConnected, OS: profile.OS,
+		SupportsFiles: filesystem != nil, OpenedAt: time.Now(),
 	}
+	entry.conn = connection
+	entry.fs = filesystem
+	entry.hooks = hooks
+	m.mu.Unlock()
 	if filesystem != nil && ctx.Err() == nil {
 		type homeResult struct {
 			path string
@@ -137,8 +209,10 @@ func (m *Manager) Open(ctx context.Context, profile store.Profile, options Conne
 		select {
 		case result := <-home:
 			if result.err == nil {
+				m.mu.Lock()
 				entry.home = result.path
 				entry.info.Cwd = result.path
+				m.mu.Unlock()
 			}
 		case <-ctx.Done():
 		}
@@ -147,6 +221,13 @@ func (m *Manager) Open(ctx context.Context, profile store.Profile, options Conne
 		_ = connection.Close()
 		return Info{}, err
 	}
+	m.mu.Lock()
+	if entry.info.State == StateClosing {
+		// The user closed the tab while the reconnect was still dialing.
+		m.mu.Unlock()
+		_ = connection.Close()
+		return Info{}, errors.New("session closed while connecting")
+	}
 	if protocol == "local" {
 		entry.info.OS = runtime.GOOS
 	}
@@ -154,7 +235,6 @@ func (m *Manager) Open(ctx context.Context, profile store.Profile, options Conne
 		entry.info.OS = provider.OperatingSystem()
 	}
 	info := entry.info
-	m.mu.Lock()
 	m.sessions[id] = entry
 	m.mu.Unlock()
 	if hooks.State != nil {
@@ -440,7 +520,7 @@ func (m *Manager) Resize(sessionID string, cols, rows int) error {
 func (m *Manager) active(sessionID string) (*managedSession, error) {
 	m.mu.RLock()
 	entry := m.sessions[sessionID]
-	if entry == nil || entry.info.State == StateClosing || entry.info.State == StateClosed || entry.info.State == StateError {
+	if entry == nil || entry.info.State == StateConnecting || entry.info.State == StateClosing || entry.info.State == StateClosed || entry.info.State == StateError {
 		m.mu.RUnlock()
 		if entry == nil {
 			return nil, ErrSessionNotFound

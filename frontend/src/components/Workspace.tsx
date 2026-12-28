@@ -11,6 +11,7 @@ interface Props {
   tabs: WorkTab[]; activeTabId: string; sessions: Session[]; profiles: Profile[]; preferences: Preferences;
   onTab: (id: string) => void; onCloseTab: (id: string) => void; onCloseOthers: (id: string) => void; onCloseAll: () => void;
   onNew: () => void; onOpen: (profile: Profile) => void; onNewProtocol: (protocol: Profile['protocol']) => void;
+  onReconnect: (sessionId: string, size: { cols: number; rows: number }) => void;
   onSplit: (direction: WorkTab['split']) => void; onActiveSession: (tabId: string, sessionId: string) => void;
   onCloseSession: (sessionId: string) => void;
   savedCommands: SavedCommand[]; onSavedCommandsChange: (value: SavedCommand[]) => void;
@@ -56,7 +57,7 @@ export function Workspace(props: Props) {
           const profile = profiles.find((item) => item.id === session.profileId);
           return <section key={session.id} className={`terminal-pane ${tab.activeSessionId === session.id ? 'active' : ''}`}>
             {tab.sessionIds.length > 1 && <div className="pane-caption" onClick={() => props.onActiveSession(tab.id, session.id)}><span className={`status-pill ${session.state}`}><i />{session.state}</span><span title={session.name}>{sessionDisplayName(session, profile)}</span><small>{profile?.host || protocolInfo[session.protocol].label}</small><div className="pane-caption-actions">{session.recording && <span className="record-label"><i />REC</span>}<IconButton label="关闭窗格" onClick={() => props.onCloseSession(session.id)}><X size={13} /></IconButton></div></div>}
-            <TerminalView ref={(handle) => { if (handle) terminalRefs.current.set(session.id, handle); else terminalRefs.current.delete(session.id); }} session={session} preferences={preferences} active={tab.id === activeTabId && tab.activeSessionId === session.id} onActivate={() => props.onActiveSession(tab.id, session.id)} onReconnect={() => { if (profile) props.onOpen(profile); }} />
+            <TerminalView ref={(handle) => { if (handle) terminalRefs.current.set(session.id, handle); else terminalRefs.current.delete(session.id); }} session={session} preferences={preferences} active={tab.id === activeTabId && tab.activeSessionId === session.id} onActivate={() => props.onActiveSession(tab.id, session.id)} onReconnect={(size) => props.onReconnect(session.id, size)} />
           </section>;
         })}
       </div>)}

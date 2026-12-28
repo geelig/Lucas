@@ -126,6 +126,10 @@ export function PickSavePath(arg1) {
   return window['go']['main']['App']['PickSavePath'](arg1);
 }
 
+export function ReconnectSession(arg1, arg2, arg3) {
+  return window['go']['main']['App']['ReconnectSession'](arg1, arg2, arg3);
+}
+
 export function RefreshSessionCwd(arg1) {
   return window['go']['main']['App']['RefreshSessionCwd'](arg1);
 }

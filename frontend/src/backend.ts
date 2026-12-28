@@ -102,6 +102,9 @@ export const backend = {
   async openSession(profile: Profile, cols = lastTerminalSize.cols, rows = lastTerminalSize.rows) {
     return normalizeSession(await App.OpenSession(profile.id, cols, rows), profile);
   },
+  async reconnectSession(id: string, profile?: Profile, cols = lastTerminalSize.cols, rows = lastTerminalSize.rows) {
+    return normalizeSession(await App.ReconnectSession(id, cols, rows), profile);
+  },
   async openAdHoc(profile: Profile, save: boolean, cols = lastTerminalSize.cols, rows = lastTerminalSize.rows) {
     return normalizeSession(await App.OpenAdHoc(profile as any, save, cols, rows), profile);
   },

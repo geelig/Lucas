@@ -88,7 +88,7 @@ export default function App() {
 
   const {
     tabs, setTabs, activeTabId, setActiveTabId, activeSession, activeProfile,
-    openProfile, connectEdited, closeSession, closeTab, closeOthers, closeAll, split,
+    openProfile, reconnectSession, connectEdited, closeSession, closeTab, closeOthers, closeAll, split,
   } = useSessionTabs({
     snapshot, setSnapshot, setPreferences, preferences, notify, revealModule, loadState,
   });
@@ -391,6 +391,7 @@ export default function App() {
           onNew={() => setProfileEditor({})}
           onOpen={(profile) => void openProfile(profile)}
           onNewProtocol={(protocol) => setProfileEditor({ protocol })}
+          onReconnect={(sessionId, size) => void reconnectSession(sessionId, size)}
           onSplit={(direction) => void split(direction)}
           onActiveSession={(tabId, sessionId) => {
             setActiveTabId(tabId);

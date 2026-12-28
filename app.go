@@ -25,6 +25,9 @@ type App struct {
 	sessions  *session.Manager
 	prompts   *appkit.PromptBroker
 	vimColors atomic.Bool
+	// emitEvent lets tests capture frontend events without a Wails runtime;
+	// nil means emit through the real runtime using the lifecycle context.
+	emitEvent func(string, ...any)
 }
 
 func NewApp() *App {

@@ -73,6 +73,37 @@ export function useSessionTabs({
     }
   }, [addSessionTab, notify, snapshot.sessions, tabs]);
 
+  // Reconnect re-dials the stopped session under its existing ID: the same
+  // tab and terminal scrollback stay in place instead of opening a new tab.
+  const reconnectSession = useCallback(async (sessionId: string, size?: { cols: number; rows: number }) => {
+    const session = snapshot.sessions.find((item) => item.id === sessionId);
+    if (!session) return;
+    if (['connected', 'connecting'].includes(session.state)) return;
+    const key = `reconnect:${sessionId}`;
+    if (openingProfiles.current.has(key)) return;
+    openingProfiles.current.add(key);
+    setSnapshot((current) => ({
+      ...current,
+      sessions: current.sessions.map((item) => item.id === sessionId ? { ...item, state: 'connecting', message: '' } : item),
+    }));
+    const profile = snapshot.profiles.find((item) => item.id === session.profileId);
+    try {
+      const fresh = await backend.reconnectSession(sessionId, profile, size?.cols, size?.rows);
+      setSnapshot((current) => ({
+        ...current,
+        sessions: current.sessions.map((item) => item.id === sessionId ? { ...item, ...fresh, id: sessionId } : item),
+      }));
+    } catch (reason) {
+      setSnapshot((current) => ({
+        ...current,
+        sessions: current.sessions.map((item) => item.id === sessionId ? { ...item, state: 'error', message: errorText(reason) } : item),
+      }));
+      notify(`重连失败：${errorText(reason)}`, 'error');
+    } finally {
+      openingProfiles.current.delete(key);
+    }
+  }, [notify, setSnapshot, snapshot.profiles, snapshot.sessions]);
+
   const connectEdited = async (profile: Profile, save: boolean) => {
     if (openingProfiles.current.has(profile.id)) {
       notify('正在连接，请稍候', 'info');
@@ -166,6 +197,6 @@ export function useSessionTabs({
     tabs, setTabs, activeTabId, setActiveTabId, tabsRef, activeTabIdRef,
     activeTab, activeSession, activeProfile,
     addSessionTab, openProfile, connectEdited, markClosed,
-    closeSession, closeTab, closeOthers, closeAll, split,
+    reconnectSession, closeSession, closeTab, closeOthers, closeAll, split,
   };
 }

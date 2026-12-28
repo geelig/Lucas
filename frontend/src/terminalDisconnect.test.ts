@@ -24,7 +24,7 @@ describe('disconnected terminal keeps history readable', () => {
   it('keeps the closed/interrupted message and the reconnect action', () => {
     expect(view).toContain("session.state === 'closed' ? '会话已关闭' : '连接已中断'");
     const card = view.slice(view.indexOf('terminal-disconnected'));
-    expect(card).toContain('onClick={onReconnect}');
+    expect(card).toContain('onClick={() => onReconnect(');
     expect(card).toContain('重新连接');
   });
 

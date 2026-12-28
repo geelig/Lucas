@@ -66,6 +66,8 @@ export function PickFolder(arg1:string):Promise<string>;
 
 export function PickSavePath(arg1:string):Promise<string>;
 
+export function ReconnectSession(arg1:string,arg2:number,arg3:number):Promise<session.Info>;
+
 export function RefreshSessionCwd(arg1:string):Promise<string>;
 
 export function RenameFile(arg1:string,arg2:string,arg3:string):Promise<void>;

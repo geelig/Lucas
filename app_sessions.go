@@ -21,14 +21,18 @@ import (
 func (a *App) SetVimEnhancedColors(enabled bool) { a.vimColors.Store(enabled) }
 
 func (a *App) hooks() session.Hooks {
+	emit := a.emitEvent
+	if emit == nil {
+		emit = func(name string, data ...any) { wruntime.EventsEmit(a.ctx, name, data...) }
+	}
 	return session.Hooks{
 		Sequence: func(id string, sequence uint64, data []byte) {
-			wruntime.EventsEmit(a.ctx, "lucasterm:data", map[string]any{"id": id, "data": base64.StdEncoding.EncodeToString(data), "sequence": sequence})
+			emit("lucasterm:data", map[string]any{"id": id, "data": base64.StdEncoding.EncodeToString(data), "sequence": sequence})
 		},
 		State: func(id, state, message string) {
-			wruntime.EventsEmit(a.ctx, "lucasterm:state", map[string]any{"id": id, "state": state, "message": message})
+			emit("lucasterm:state", map[string]any{"id": id, "state": state, "message": message})
 		},
-		Transfer: func(update session.Transfer) { wruntime.EventsEmit(a.ctx, "lucasterm:transfer", update) },
+		Transfer: func(update session.Transfer) { emit("lucasterm:transfer", update) },
 		Prompt:   a.prompts.Ask,
 		HostKey: func(host, fingerprint string) (bool, error) {
 			return a.prompts.Confirm(appkit.PromptRequest{Kind: "hostkey", Title: "验证主机身份", Message: "首次连接到 " + host + "。请核对指纹后再接受。", Fingerprint: fingerprint})
@@ -37,7 +41,7 @@ func (a *App) hooks() session.Hooks {
 			return a.prompts.Confirm(appkit.PromptRequest{Kind: "hostkey", Title: "主机密钥已变更", Message: host + " 返回了与已保存记录不同的主机密钥。请通过可信渠道核实新指纹；只有确认服务器变更可信后才接受。", Fingerprint: fingerprint, Changed: true})
 		},
 		Cwd: func(id, cwd string) {
-			wruntime.EventsEmit(a.ctx, "lucasterm:cwd", map[string]string{"id": id, "cwd": cwd})
+			emit("lucasterm:cwd", map[string]string{"id": id, "cwd": cwd})
 		},
 	}
 }
@@ -50,6 +54,19 @@ func (a *App) OpenSession(profileID string, cols, rows int) (session.Info, error
 	info, err := a.sessions.Open(a.ctx, p, session.ConnectOptions{Cols: cols, Rows: rows, VimColors: a.vimColors.Load()}, a.hooks())
 	if err == nil && info.OS != "" && info.OS != p.OS {
 		_ = a.store.UpdateProfileOS(profileID, info.OS)
+	}
+	return info, err
+}
+
+// ReconnectSession re-dials a stopped session in place: the same session ID,
+// terminal tab and retained scrollback are kept, so reconnecting never opens
+// a duplicate tab. The profile captured when the session was opened is used.
+func (a *App) ReconnectSession(id string, cols, rows int) (session.Info, error) {
+	info, err := a.sessions.Reconnect(a.ctx, id, session.ConnectOptions{Cols: cols, Rows: rows, VimColors: a.vimColors.Load()}, a.hooks())
+	if err == nil && info.ProfileID != "" && info.OS != "" {
+		if p, ok := a.store.Profile(info.ProfileID); ok && p.OS != info.OS {
+			_ = a.store.UpdateProfileOS(info.ProfileID, info.OS)
+		}
 	}
 	return info, err
 }
