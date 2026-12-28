@@ -19,6 +19,9 @@ if [ -z "$WAILS_BIN" ]; then WAILS_BIN="$(go env GOPATH)/bin"; fi
 "$WAILS_BIN/wails" build -s -platform darwin/arm64
 
 APP="$ROOT/build/bin/LucasTerm.app"
+# Keep intermediate build bundles out of Spotlight/Launchpad so only the
+# installed /Applications copy shows up as an app icon.
+touch "$ROOT/build/bin/.metadata_never_index"
 # Use a LucasTerm-specific icon resource name so macOS cannot reuse the legacy
 # iconfile.icns cache after an in-place upgrade.
 mv "$APP/Contents/Resources/iconfile.icns" "$APP/Contents/Resources/lucasterm.icns"
