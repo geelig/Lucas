@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUp, ChevronRight, CircleX, Copy, Download, Edit3, Eye, EyeOff, File, FileUp, Folder, FolderOpen, FolderPlus, FolderSync, Home, LoaderCircle, RefreshCw, Trash2, Upload, X } from 'lucide-react';
 import { ClipboardSetText, OnFileDrop, OnFileDropOff } from '../../wailsjs/runtime/runtime';
 import type { FileEntry, Session, Transfer } from '../types';
@@ -36,6 +36,12 @@ export function formatFileSize(value: number): string {
 
 export function uploadDestination(localPath: string, directory: string, remotePath = ''): string {
   return remotePath || joinPath(directory, localPath.split(/[\\/]/).pop() || 'upload');
+}
+
+// Wails reports drop coordinates in webview CSS pixels. Decide by geometry so
+// an overlay under the cursor can never swallow the drop.
+export function dropInsidePanel(rect: { left: number; right: number; top: number; bottom: number }, x: number, y: number): boolean {
+  return Number.isFinite(x) && Number.isFinite(y) && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 }
 
 export function initialOperationRemotePath(type: OperationType, entry: FileEntry | undefined, base: string | undefined): string {
@@ -84,6 +90,7 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
   const [dragging, setDragging] = useState(false);
   const request = useRef(0);
   const fileTable = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const supported = session.protocol === 'local' || session.protocol === 'ssh' || session.protocol === 'ftp';
 
   const load = useCallback(async (target = path) => {
@@ -210,8 +217,12 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
     try { await backend.deleteFile(session.id, selected.path); notify(`已删除 ${selected.name}`, 'success'); setSelected(undefined); await load(); }
     catch (reason) { notify(reason instanceof Error ? reason.message : String(reason), 'error'); }
   };
-  const uploadPaths = useCallback(async (paths: string[]) => {
-    const localPaths = paths.filter((localPath) => localPath.trim());
+  const uploadPaths = useCallback(async (paths: unknown) => {
+    // The native drop event can deliver null/undefined; never let a bad
+    // payload crash the panel (and with it the whole React tree).
+    const localPaths = Array.isArray(paths)
+      ? paths.filter((localPath): localPath is string => typeof localPath === 'string' && localPath.trim() !== '')
+      : [];
     if (!localPaths.length) return;
     try {
       await Promise.all(localPaths.map((localPath) => backend.upload(session.id, localPath, uploadDestination(localPath, path))));
@@ -224,20 +235,28 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
     if (!supported) return;
     const runtime = (window as unknown as { runtime?: { OnFileDrop?: unknown } }).runtime;
     if (typeof runtime?.OnFileDrop !== 'function') return;
-    OnFileDrop((_x, _y, paths) => {
+    // useDropTarget=false: Wails resolves the target with elementFromPoint at
+    // drop time, but the drop overlay sits exactly under the cursor and is
+    // not a drop target, so the upload used to be silently discarded. Route
+    // drops by panel geometry instead and keep the overlay click-through.
+    OnFileDrop((x, y, paths) => {
       setDragging(false);
+      const panel = panelRef.current;
+      if (!panel) return;
+      if (!dropInsidePanel(panel.getBoundingClientRect(), x, y)) return;
       void uploadPaths(paths);
-    }, true);
+    }, false);
     return () => OnFileDropOff();
   }, [supported, uploadPaths]);
 
-  const drop = async (event: DragEvent) => {
-    event.preventDefault(); setDragging(false);
-    const files = Array.from(event.dataTransfer.files) as (File & { path?: string })[];
-    if (!files.length) return;
-    const paths = files.map((file) => file.path).filter((localPath): localPath is string => Boolean(localPath));
-    if (paths.length !== files.length) { notify('请使用 LucasTerm 桌面版拖放，或点击上传按钮选择文件。', 'info'); return; }
-    await uploadPaths(paths);
+  // Finder drops arrive through the native Wails OnFileDrop event above. The
+  // DOM drop handler only swallows the default action: letting the webview
+  // navigate to the dropped file used to white-screen the whole app.
+  const onDomDrop = (event: React.DragEvent) => { event.preventDefault(); setDragging(false); };
+  const onDomDragOver = (event: React.DragEvent) => {
+    if (!Array.from(event.dataTransfer?.types || []).includes('Files')) return;
+    event.preventDefault();
+    setDragging(true);
   };
   const crumbs = path && path !== '~' ? path.split('/').filter(Boolean) : [];
   const changeSort = (key: SortKey) => {
@@ -246,7 +265,7 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
   };
   const sortMark = (key: SortKey) => sortKey === key ? (ascending ? ' ↑' : ' ↓') : '';
 
-  return <aside className={`file-panel dock-${dock}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={(event) => { if (event.target === event.currentTarget) setDragging(false); }} onDrop={(event) => void drop(event)}>
+  return <aside ref={panelRef} className={`file-panel dock-${dock}`} onDragOver={onDomDragOver} onDragLeave={(event) => { if (event.target === event.currentTarget) setDragging(false); }} onDrop={onDomDrop}>
     <header className="file-header"><div><span className="eyebrow">文件管理器</span><h2>{session.protocol === 'local' ? '本地文件' : session.protocol === 'ftp' ? 'FTP 文件' : '远程文件'}</h2></div><IconButton label="关闭文件面板" onClick={onClose}><X size={17} /></IconButton></header>
     {!supported ? <EmptyState icon={<Folder size={28} />} title="此协议不支持文件管理"><p>本地终端、SSH 和 FTP 会话可使用文件管理。</p></EmptyState> : <>
       <div className="file-toolbar"><IconButton label="返回上级目录" disabled={!path || path === '/' || path === '~'} onClick={() => void load(parentPath(path))}><ArrowUp size={16} /></IconButton><IconButton label="主目录" onClick={() => void load('')}><Home size={16} /></IconButton><IconButton label="刷新" onClick={() => void load()}><RefreshCw size={16} className={loading ? 'spin' : ''} /></IconButton><button type="button" className={`file-follow-button ${followCwd ? 'selected' : ''}`} aria-label={followCwd ? '关闭跟随终端目录' : '开启并立即跟随终端目录'} aria-pressed={followCwd} title={followCwd ? '关闭跟随终端目录' : '开启并立即跟随终端目录'} onClick={onToggleFollowCwd}><FolderSync size={16} /></button><span /><IconButton label={showHidden ? '隐藏隐藏文件' : '显示隐藏文件'} className={showHidden ? 'selected' : ''} onClick={() => setShowHidden(!showHidden)}>{showHidden ? <Eye size={16} /> : <EyeOff size={16} />}</IconButton><IconButton label="新建文件夹" onClick={() => openOperation('mkdir')}><FolderPlus size={16} /></IconButton><IconButton label="上传文件" onClick={() => openOperation('upload')}><Upload size={16} /></IconButton></div>

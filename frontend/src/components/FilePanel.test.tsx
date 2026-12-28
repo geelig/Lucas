@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { FileEntry, Session } from '../types';
-import { FilePanel, fileTypeLabel, formatFileSize, formatFileTime, initialOperationRemotePath, uploadDestination } from './FilePanel';
+import { FilePanel, dropInsidePanel, fileTypeLabel, formatFileSize, formatFileTime, initialOperationRemotePath, uploadDestination } from './FilePanel';
 import { normalizeTransfer, normalizeTransferUpdate } from '../backend';
 import { mergeTransfer } from '../hooks/useBackendEvents';
 
@@ -48,5 +48,16 @@ describe('Finder-like file table', () => {
     expect(uploadDestination('/tmp/a.txt', '/incoming')).toBe('/incoming/a.txt');
     expect(uploadDestination('C:\\Users\\test\\a.txt', '/incoming')).toBe('/incoming/a.txt');
     expect(uploadDestination('/tmp/a.txt', '/incoming', '/custom/b.txt')).toBe('/custom/b.txt');
+  });
+
+  it('routes native drops by panel geometry, including the overlay area', () => {
+    const rect = { left: 100, right: 420, top: 60, bottom: 700 };
+    // The centre is where the "松开以上传" overlay sits; it must still upload.
+    expect(dropInsidePanel(rect, 260, 380)).toBe(true);
+    expect(dropInsidePanel(rect, 100, 60)).toBe(true);
+    expect(dropInsidePanel(rect, 420, 700)).toBe(true);
+    expect(dropInsidePanel(rect, 99, 380)).toBe(false);
+    expect(dropInsidePanel(rect, 260, 701)).toBe(false);
+    expect(dropInsidePanel(rect, Number.NaN, 380)).toBe(false);
   });
 });

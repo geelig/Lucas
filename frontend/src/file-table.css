@@ -39,3 +39,6 @@
 .file-panel .breadcrumbs button:hover { color: var(--text); }
 .file-panel .file-footer { flex: none; height: 32px; padding: 0 10px; font-size: 10px; line-height: 14px; }
 .file-panel { --wails-drop-target: drop; }
+/* The drop overlay must stay click-through: Wails hit-tests the drop point,
+   and an interactive overlay would swallow the drop target check. */
+.file-drop-overlay { pointer-events: none; }
