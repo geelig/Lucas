@@ -26,6 +26,7 @@ import { BlankLineCompactor } from '../terminalBlankLines';
 import { installScrollbackPreserver } from '../terminalScrollback';
 import { TerminalOutputFlow, type FlowFlags } from '../terminalFlow';
 import { TerminalTimestampGutter, gutterVisible, timestampGutterPixels } from '../terminalGutter';
+import { TransferToast, type TransferToastState } from './TransferToast';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -49,8 +50,8 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [caseSensitive, setCaseSensitive] = useState(false);
-  const [zmodemNote, setZmodemNote] = useState('');
-  const [zmodemPath, setZmodemPath] = useState('');
+  const [transferToast, setTransferToast] = useState<TransferToastState>();
+  const setZmodemNote = (note: string) => setTransferToast(note ? { phase: 'error', fileName: '', message: note } : undefined);
   const [pendingPaste, setPendingPaste] = useState('');
   const [guardWarning, setGuardWarning] = useState('');
   const inputTracker = useRef(new TerminalInputTracker());
@@ -186,11 +187,13 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       send: (data) => { void backend.writeBinary(session.id, encodeBase64(data)).catch((reason) => setZmodemNote(`传输失败：${String(reason)}`)); },
       save: async (file) => {
         const saved = await backend.saveBinaryFile(file.name, encodeBase64(file.data));
-        if (saved) { setZmodemPath(saved); setZmodemNote(`下载完成：${file.name}`); }
+        if (saved) setTransferToast({ phase: 'done', fileName: file.name, savedPath: saved });
       },
       onOutput: (data) => flow.push(data, { zmodem: true }),
-      onProgress: (progress) => { if (progress.phase === 'receiving') setZmodemPath(''); setZmodemNote(`${progress.phase === 'saved' ? '已接收' : '正在接收'} ${progress.fileName}${progress.percent === undefined ? '' : ` · ${progress.percent}%`}`); },
-      onError: (error) => setZmodemNote(`ZMODEM：${error.message}`),
+      onProgress: (progress) => setTransferToast(progress.phase === 'saved'
+        ? { phase: 'done', fileName: progress.fileName }
+        : { phase: 'receiving', fileName: progress.fileName, percent: progress.percent }),
+      onError: (error) => setTransferToast({ phase: 'error', fileName: 'ZMODEM 传输', message: error.message }),
     });
     const selectionDisposable = term.onSelectionChange(() => {
       // Timestamps live outside the buffer, so the raw selection is already clean.
@@ -301,10 +304,10 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   }, [session.state, active]);
 
   useEffect(() => {
-    if (!zmodemPath) return;
-    const timer = window.setTimeout(() => { setZmodemNote(''); setZmodemPath(''); }, 10_000);
+    if (!transferToast || transferToast.phase === 'receiving') return;
+    const timer = window.setTimeout(() => setTransferToast(undefined), transferToast.phase === 'error' ? 8_000 : 10_000);
     return () => window.clearTimeout(timer);
-  }, [zmodemPath]);
+  }, [transferToast]);
 
   const find = (backwards = false) => {
     if (!query) return;
@@ -327,7 +330,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       if (!value) return;
       event.preventDefault(); event.stopPropagation(); terminal.current?.paste(value);
     }} />
-    {zmodemNote && <div className="zmodem-status"><span>{zmodemNote}</span>{zmodemPath && <button className="zmodem-reveal" onClick={() => void backend.revealInFinder(zmodemPath)}>在 Finder 中显示</button>}<button aria-label="关闭传输提示" onClick={() => { setZmodemNote(''); setZmodemPath(''); }}><X size={13} /></button></div>}
+    {transferToast && <TransferToast transfer={transferToast} onReveal={(path) => void backend.revealInFinder(path)} onClose={() => setTransferToast(undefined)} />}
     {searchOpen && <div className="terminal-search" onMouseDown={(event) => event.stopPropagation()}>
       <Search size={15} /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); find(event.shiftKey); } if (event.key === 'Escape') setSearchOpen(false); }} placeholder="在终端中查找" />
       <button className={caseSensitive ? 'selected' : ''} onClick={() => setCaseSensitive(!caseSensitive)} title="区分大小写">Aa</button>

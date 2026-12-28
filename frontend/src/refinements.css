@@ -21,4 +21,3 @@
 .panel-dock .resource-panel .resource-card-focus { padding: 9px; }
 .panel-dock .resource-panel .resource-meta { gap: 4px; margin-top: 7px; padding-top: 7px; }
 .panel-dock .resource-panel .resource-card-footer { margin-top: 6px; }
-.zmodem-status > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }.zmodem-reveal { flex: none; border: 0; border-radius: 6px; padding: 5px 7px; color: var(--on-accent); background: var(--accent); font-size: 10px; }
