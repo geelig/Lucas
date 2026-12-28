@@ -2,7 +2,11 @@
 
 LucasTerm 是一款本地优先的终端与远程文件工作区，提供连接管理、终端、SFTP/FTP 文件管理、资源监控、命令历史和可配置外观。主体使用 Go、Wails、React、TypeScript 和 xterm.js 独立实现。
 
-当前发布版本：**3.4.13**。
+当前发布版本：**3.4.14**。
+
+### v3.4.14 更新
+
+- 文件管理器自动刷新：终端里新建/删除/修改文件（如 rm、touch、上传落地）约 2 秒内自动同步到面板，无需手动点刷新；保留当前选中项，选中文件被删则自动取消选中；窗口失焦/后台暂停轮询，回到前台立即刷新。
 
 ### v3.4.13 更新
 
@@ -71,9 +75,9 @@ LucasTerm 是一款本地优先的终端与远程文件工作区，提供连接�
 
 | 平台 | 发布文件 | 说明 |
 |---|---|---|
-| macOS（Apple Silicon） | `LucasTerm-3.4.13-macos-arm64.zip` | 解压后打开 `LucasTerm.app` |
-| Windows x64 | `LucasTerm-3.4.13-windows-amd64.zip` | 解压后运行 `LucasTerm.exe` |
-| Linux x64 | `LucasTerm-3.4.13-linux-amd64.tar.gz` | 解压后运行 `LucasTerm` |
+| macOS（Apple Silicon） | `LucasTerm-3.4.14-macos-arm64.zip` | 解压后打开 `LucasTerm.app` |
+| Windows x64 | `LucasTerm-3.4.14-windows-amd64.zip` | 解压后运行 `LucasTerm.exe` |
+| Linux x64 | `LucasTerm-3.4.14-linux-amd64.tar.gz` | 解压后运行 `LucasTerm` |
 | HarmonyOS | 暂不提供 | 当前 Wails 目标平台不包含鸿蒙，需独立 ArkTS 适配，不以其他平台包冒充 |
 
 Linux 解压后如缺少执行权限，可在终端执行 `chmod +x LucasTerm`。不同操作系统的安全策略可能要求用户确认应用来源。

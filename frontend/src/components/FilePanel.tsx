@@ -48,6 +48,18 @@ export function initialOperationRemotePath(type: OperationType, entry: FileEntry
   return type === 'upload' ? '' : entry?.path || base || '';
 }
 
+/** Cheap change detector for background refreshes: skip re-renders when the
+ * directory listing is byte-for-byte equivalent. */
+export function entriesSignature(entries: FileEntry[]): string {
+  return entries.map((entry) => [entry.path, entry.isDir ? 1 : 0, entry.size, entry.modified, entry.permissions, entry.owner, entry.group, entry.symlink ? 1 : 0].join('\u0000')).join('\u0001');
+}
+
+/** Keep the user's selection across a background refresh; drop it only when
+ * the selected entry actually disappeared. */
+export function retainSelection(selected: FileEntry | undefined, entries: FileEntry[]): FileEntry | undefined {
+  return selected ? entries.find((entry) => entry.path === selected.path) : undefined;
+}
+
 export function fileTypeLabel(entry: FileEntry): string {
   if (entry.isDir) return '目录';
   if (entry.symlink) return '链接';
@@ -91,6 +103,8 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
   const request = useRef(0);
   const fileTable = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const entriesRef = useRef<FileEntry[]>([]);
+  entriesRef.current = entries;
   const supported = session.protocol === 'local' || session.protocol === 'ssh' || session.protocol === 'ftp';
 
   const load = useCallback(async (target = path) => {
@@ -136,6 +150,40 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
     const timer = window.setInterval(() => void synchronize(), 1000);
     return () => { stopped = true; window.clearInterval(timer); };
   }, [session.id, session.state, supported, followCwd, path, load]);
+
+  // Auto-refresh: files created/removed from the terminal must show up without
+  // a manual click. Silently poll the visible directory; keep selection, never
+  // fight an in-flight user navigation (request-token guard), and only surface
+  // an error after two consecutive failures so network blips do not flash.
+  useEffect(() => {
+    if (!supported || session.state !== 'connected' || !path) return;
+    let stopped = false;
+    let pending = false;
+    let failures = 0;
+    const refresh = async () => {
+      if (stopped || pending || document.hidden) return;
+      pending = true;
+      const token = request.current;
+      try {
+        const result = await backend.listFiles(session.id, path);
+        if (stopped || token !== request.current) return;
+        failures = 0;
+        if (entriesSignature(entriesRef.current) !== entriesSignature(result.entries)) {
+          setEntries(result.entries);
+          setSelected((previous) => retainSelection(previous, result.entries));
+        }
+        setError((current) => current ? '' : current);
+      } catch (reason) {
+        if (stopped || token !== request.current) return;
+        failures += 1;
+        if (failures >= 2) setError(reason instanceof Error ? reason.message : String(reason));
+      } finally { pending = false; }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 2000);
+    window.addEventListener('focus', refresh);
+    return () => { stopped = true; window.clearInterval(timer); window.removeEventListener('focus', refresh); };
+  }, [session.id, session.state, supported, path]);
 
   const visible = useMemo(() => {
     const filtered = entries.filter((entry) => showHidden || !entry.name.startsWith('.'));
