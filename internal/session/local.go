@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"os/exec"
@@ -239,7 +240,16 @@ func (c *localConnection) TerminateProcess(ctx context.Context, pid int, signal 
 	return err
 }
 
-func (c *localConnection) Read(data []byte) (int, error)  { return c.terminal.Read(data) }
+func (c *localConnection) Read(data []byte) (int, error) {
+	n, err := c.terminal.Read(data)
+	if errors.Is(err, syscall.EIO) {
+		// Linux PTY masters report EIO once every slave handle is closed
+		// (the shell exited); macOS already reports io.EOF. Normalize so a
+		// normal exit is StateClosed, not StateError, on every platform.
+		err = io.EOF
+	}
+	return n, err
+}
 func (c *localConnection) Write(data []byte) (int, error) { return c.terminal.Write(data) }
 func (c *localConnection) Resize(cols, rows int) error {
 	if cols < 1 || rows < 1 || cols > 65535 || rows > 65535 {

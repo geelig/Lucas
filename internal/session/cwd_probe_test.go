@@ -11,10 +11,10 @@ import (
 
 func TestParseCwdProbe(t *testing.T) {
 	for input, want := range map[string]string{
-		"/app/www/html\n":            "/app/www/html",
-		"/\n":                        "/",
-		"/tmp/gone (deleted)\n":      "/tmp/gone",
-		"/app/with space/dir\n":      "/app/with space/dir",
+		"/app/www/html\n":       "/app/www/html",
+		"/\n":                   "/",
+		"/tmp/gone (deleted)\n": "/tmp/gone",
+		"/app/with space/dir\n": "/app/with space/dir",
 	} {
 		got, err := parseCwdProbe(input)
 		if err != nil || got != want {
@@ -48,4 +48,3 @@ func TestShellCwdCommandReadsProc(t *testing.T) {
 		t.Fatalf("probe = %q, %v; want %q", got, err, want)
 	}
 }
-

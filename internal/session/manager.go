@@ -21,11 +21,11 @@ import (
 )
 
 const (
-	StateConnected = "connected"
+	StateConnected  = "connected"
 	StateConnecting = "connecting"
-	StateClosing   = "closing"
-	StateClosed    = "closed"
-	StateError     = "error"
+	StateClosing    = "closing"
+	StateClosed     = "closed"
+	StateError      = "error"
 
 	maxSessionOutput = 1 << 20
 )

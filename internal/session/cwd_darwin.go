@@ -18,7 +18,7 @@ func procCwd(pid int) (string, error) {
 		procInfoCallPidInfo  = 2 // proc_info callnum: PROC_INFO_CALL_PIDINFO
 		procPidVnodePathInfo = 9 // flavor: PROC_PIDVNODEPATHINFO
 		maxPathLen           = 1024
-		vnodeInfoSize        = 152 // struct vnode_info
+		vnodeInfoSize        = 152                        // struct vnode_info
 		vnodePathSize        = vnodeInfoSize + maxPathLen // struct vnode_info_path
 		pathInfoSize         = 2 * vnodePathSize          // struct proc_vnodepathinfo
 	)

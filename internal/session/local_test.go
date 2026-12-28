@@ -3,6 +3,8 @@ package session
 import (
 	"bytes"
 	"context"
+	"errors"
+	"io"
 	"runtime"
 	"testing"
 	"time"
@@ -64,4 +66,37 @@ func TestLocalConnectorShellAndResize(t *testing.T) {
 		t.Fatal("local shell was not reaped after close")
 	}
 	_ = conn.Close()
+}
+
+// A shell that exits on its own must surface io.EOF from Read on every Unix
+// platform. Linux PTY masters return EIO after the slave side closes; the
+// connector must normalize it so the manager reports closed, not error.
+func TestLocalConnectorReadAfterShellExitIsEOF(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix PTY required")
+	}
+	conn, _, err := NewLocalConnector(store.Profile{Shell: "/bin/sh", Directory: t.TempDir()}).Connect(
+		context.Background(), ConnectOptions{}, Hooks{},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err := conn.Write([]byte("exit\n")); err != nil {
+		t.Fatal(err)
+	}
+	buf := make([]byte, 256)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		_, err := conn.Read(buf)
+		if err != nil {
+			if !errors.Is(err, io.EOF) {
+				t.Fatalf("read after shell exit = %v, want io.EOF", err)
+			}
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("shell did not exit within 5s")
+		}
+	}
 }
