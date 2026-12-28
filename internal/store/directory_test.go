@@ -3,6 +3,7 @@ package store
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -114,6 +115,9 @@ func TestDefaultStoreDirectoryAtMigratesLegacy(t *testing.T) {
 }
 
 func TestDefaultStoreDirectoryAtLegacyMigrationFailureIsAtomicAndRetryable(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("a regular file at the recordings path does not fail ReadDir on Windows")
+	}
 	home := testStoreHome(t)
 	legacy := filepath.Join(home, "Library", "Application Support", "Lucas 2")
 	legacyStore, err := NewAt(legacy, filepath.Join(home, "missing.json"))
