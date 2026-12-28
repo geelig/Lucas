@@ -71,7 +71,7 @@ LucasTerm 是一款本地优先的终端与远程文件工作区，提供连接�
 
 ## 下载
 
-前往 [Releases](https://github.com/geelig/Lucas/releases) 获取对应平台安装包。
+前往 [Releases](https://github.com/geelig/LucasTerm/releases) 获取对应平台安装包。
 
 | 平台 | 发布文件 | 说明 |
 |---|---|---|
