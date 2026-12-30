@@ -1,7 +1,8 @@
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 import { colorForRole, load, type CustomAppearance } from './appearance';
-import { colorizeSyntaxText, commands, genericSyntaxSpans, paintSyntaxSpans, shellPrompt, type SyntaxSpan } from './terminalSyntax';
+import { commands, genericSyntaxSpans, paintSyntaxSpans, shellPrompt, type SyntaxSpan } from './terminalSyntax';
+import { directoryListingSpans, upgradeSpansWithDirectory, type DirectoryIndexSnapshot } from './terminalDirectoryIndex';
 
 const stripControls = (value: string) => value
   .replace(/\x1b\][^\x07]*(?:\x07|\x1b\\)/g, '')
@@ -157,7 +158,7 @@ interface MixedRun { source: string; text: string; start: number; keep: boolean 
  * colors. Server-colored runs stay byte-for-byte intact; default-colored
  * runs receive the same semantic spans as plain output.
  */
-function colorizeMixedContent(content: string, plain: string, appearance: CustomAppearance): string | undefined {
+function colorizeMixedContent(content: string, plain: string, appearance: CustomAppearance, directory?: DirectoryIndexSnapshot): string | undefined {
   const runs: MixedRun[] = [];
   const state: SgrState = { fg: false, bg: false, inverse: false };
   let sourceCursor = 0;
@@ -184,8 +185,11 @@ function colorizeMixedContent(content: string, plain: string, appearance: Custom
   if (!runs.length) return content;
   if (runs.every((run) => !run.keep)) return undefined;
   if (runs.every((run) => run.keep)) return content;
-  const completion = completionSpans(plain);
-  const spans = completion.length ? withTimestamp(plain, completion) : genericSyntaxSpans(plain);
+  const directoryRow = directoryListingSpans(plain, directory);
+  const completion = directoryRow.length ? [] : completionSpans(plain);
+  const spans = directoryRow.length ? withTimestamp(plain, directoryRow)
+    : completion.length ? withTimestamp(plain, completion)
+    : upgradeSpansWithDirectory(plain, genericSyntaxSpans(plain), directory);
   let output = '';
   for (const run of runs) {
     if (run.keep) { output += run.source; continue; }
@@ -198,7 +202,7 @@ function colorizeMixedContent(content: string, plain: string, appearance: Custom
   return output + content.slice(emitted);
 }
 
-export function colorizePlainLine(line: string, appearance: CustomAppearance = load()): string {
+export function colorizePlainLine(line: string, appearance: CustomAppearance = load(), directory?: DirectoryIndexSnapshot): string {
   if (!line) return line;
   // Binary floods (cat of a huge file) produce megabyte-long "lines"; running
   // the syntax regex pipeline on them freezes the UI. Pass them through raw.
@@ -220,10 +224,18 @@ export function colorizePlainLine(line: string, appearance: CustomAppearance = l
   // Preserve meaningful server-selected colors, but do not let reset/white
   // sequences suppress semantic command highlighting.
   const hasServerColor = /\x1b\[[0-9;]*(?:3[1-6]|9[0-6]|38;5;(?!7\b|15\b|253\b|255\b)\d+|38;2;\d|48;|4[0-7](?!\d)|10[0-7](?!\d))/.test(core);
+  // Real directory metadata beats heuristics: plain ls rows get true type
+  // colors for every name the cwd listing knows about.
+  if (!hasServerColor) {
+    const directoryRow = directoryListingSpans(plain, directory);
+    if (directoryRow.length) {
+      return prefix + paintSyntaxSpans(plain, withTimestamp(plain, directoryRow), appearance) + suffix;
+    }
+  }
   if (hasServerColor && !listingPattern.test(plain)) {
     // Parse the full core so leading SGR sequences keep their state; runs the
     // server left uncoloured fall through to normal semantic coloring below.
-    const mixed = colorizeMixedContent(core, plain, appearance);
+    const mixed = colorizeMixedContent(core, plain, appearance, directory);
     if (mixed !== undefined) return mixed + suffix;
   }
   line = plain;
@@ -241,13 +253,14 @@ export function colorizePlainLine(line: string, appearance: CustomAppearance = l
     return prefix + paintSyntaxSpans(line, withTimestamp(line, completion), appearance) + suffix;
   }
 
-  return prefix + colorizeSyntaxText(line, appearance) + suffix;
+  const syntax = upgradeSpansWithDirectory(line, genericSyntaxSpans(line), directory);
+  return prefix + paintSyntaxSpans(line, syntax, appearance) + suffix;
 }
 
 /** Streaming semantic colors for servers that emit plain, uncoloured text. */
 export class SemanticTerminalStream {
   private pending?: Uint8Array;
-  constructor(private readonly enabled: () => boolean, private readonly appearance: () => CustomAppearance = load) {}
+  constructor(private readonly enabled: () => boolean, private readonly appearance: () => CustomAppearance = load, private readonly directory: () => DirectoryIndexSnapshot | undefined = () => undefined) {}
 
   push(data: Uint8Array): Uint8Array {
     let input = data;
@@ -288,6 +301,7 @@ export class SemanticTerminalStream {
     const text = this.decode(value);
     if (text === undefined) return value;
     const appearance = this.appearance();
-    return encoder.encode(text.split('\n').map((line) => colorizePlainLine(line, appearance)).join('\n'));
+    const directory = this.directory();
+    return encoder.encode(text.split('\n').map((line) => colorizePlainLine(line, appearance, directory)).join('\n'));
   }
 }

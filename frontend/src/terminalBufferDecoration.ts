@@ -2,6 +2,7 @@ import type { CustomAppearance } from './appearance';
 import { colorForRole, load } from './appearance';
 import { completionSpans, listingSpans } from './terminalSemantic';
 import { genericSyntaxSpans, shellPrompt, type SyntaxSpan } from './terminalSyntax';
+import { directoryListingSpans, upgradeSpansWithDirectory, type DirectoryIndexSnapshot } from './terminalDirectoryIndex';
 import type { IBuffer, IBufferLine, IDecoration, Terminal } from '@xterm/xterm';
 
 export { listingSpans };
@@ -44,7 +45,8 @@ export class TerminalBufferDecorator {
   private active = new Set<IDecoration>();
   private paletteKey = '';
   private semanticEnabled = false;
-  constructor(private readonly terminal: Terminal, private readonly enabled: () => boolean, private readonly appearance: () => CustomAppearance = load) {}
+  private directoryKey = '';
+  constructor(private readonly terminal: Terminal, private readonly enabled: () => boolean, private readonly appearance: () => CustomAppearance = load, private readonly directory: () => DirectoryIndexSnapshot | undefined = () => undefined) {}
 
   update() {
     if (this.terminal.buffer.active === this.terminal.buffer.alternate) {
@@ -54,17 +56,20 @@ export class TerminalBufferDecorator {
     const appearance = this.appearance();
     const semanticEnabled = this.enabled();
     const paletteKey = Object.values(appearance).join('|');
-    if (paletteKey !== this.paletteKey || semanticEnabled !== this.semanticEnabled) {
+    const directory = this.directory();
+    const directoryKey = directory?.key ?? '';
+    if (paletteKey !== this.paletteKey || semanticEnabled !== this.semanticEnabled || directoryKey !== this.directoryKey) {
       this.clear();
       this.paletteKey = paletteKey;
       this.semanticEnabled = semanticEnabled;
+      this.directoryKey = directoryKey;
     }
     const buffer = this.terminal.buffer.active;
     const start = Math.max(0, buffer.viewportY);
     const end = Math.min(buffer.length, start + this.terminal.rows);
     for (let row = start; row < end; row += 1) {
       const line = buffer.getLine(row);
-      if (line) this.decorateLine(buffer, row, line, appearance);
+      if (line) this.decorateLine(buffer, row, line, appearance, directory);
     }
     while (this.lines.size > 200) {
       const oldest = this.lines.entries().next().value as [number, LineEntry] | undefined;
@@ -74,7 +79,7 @@ export class TerminalBufferDecorator {
     }
   }
 
-  private decorateLine(buffer: IBuffer, row: number, line: IBufferLine, appearance: CustomAppearance) {
+  private decorateLine(buffer: IBuffer, row: number, line: IBufferLine, appearance: CustomAppearance, directory?: DirectoryIndexSnapshot) {
     const text = line.translateToString(true);
     const currentPrompt = row === buffer.baseY + buffer.cursorY && Boolean(shellPrompt(text));
     const previous = this.lines.get(row);
@@ -84,10 +89,12 @@ export class TerminalBufferDecorator {
     this.lines.set(row, entry);
     const listings = listingSpans(text);
     const completions = listings.length ? [] : completionSpans(text);
+    const directoryRow = listings.length || !this.semanticEnabled ? [] : directoryListingSpans(text, directory);
     const spans = this.semanticEnabled
       ? (listings.length ? listings
+        : directoryRow.length ? defaultColorSegments(line, text, directoryRow)
         : completions.length ? defaultColorSegments(line, text, completions)
-        : genericSyntaxSpans(text))
+        : upgradeSpansWithDirectory(text, genericSyntaxSpans(text), directory))
       : [];
     for (const span of spans) {
       const marker = this.terminal.registerMarker(row - buffer.baseY - buffer.cursorY);

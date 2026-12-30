@@ -27,6 +27,7 @@ import { installScrollbackPreserver } from '../terminalScrollback';
 import { TerminalOutputFlow, type FlowFlags } from '../terminalFlow';
 import { TerminalTimestampGutter, gutterVisible, timestampGutterPixels } from '../terminalGutter';
 import { TransferToast, type TransferToastState } from './TransferToast';
+import { terminalDirectoryIndex } from '../terminalDirectoryIndex';
 
 export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
 
@@ -45,6 +46,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   const vimDecorationRef = useRef<TerminalVimDecoration | undefined>(undefined);
   const flowRef = useRef<TerminalOutputFlow | undefined>(undefined);
   const gutterRef = useRef<TerminalTimestampGutter | undefined>(undefined);
+  const bufferDecoratorRef = useRef<TerminalBufferDecorator | undefined>(undefined);
   const preferencesRef = useRef(preferences);
   preferencesRef.current = preferences;
   const [searchOpen, setSearchOpen] = useState(false);
@@ -108,7 +110,8 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       macOptionIsMeta: true, theme: themeFor(preferences),
     });
     const appearanceProvider = () => appearanceFor(preferencesRef.current);
-    const semantic = new SemanticTerminalStream(() => preferencesRef.current.semanticColors, appearanceProvider);
+    const directoryProvider = () => terminalDirectoryIndex.get(session.id);
+    const semantic = new SemanticTerminalStream(() => preferencesRef.current.semanticColors, appearanceProvider, directoryProvider);
     let semanticTimer: number | undefined;
     const fit = new FitAddon();
     const search = new SearchAddon();
@@ -141,7 +144,8 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       syncPtySize();
     };
     syncSize.current = fitAndResize;
-    const bufferDecorator = new TerminalBufferDecorator(term, () => preferencesRef.current.semanticColors, appearanceProvider);
+    const bufferDecorator = new TerminalBufferDecorator(term, () => preferencesRef.current.semanticColors, appearanceProvider, directoryProvider);
+    bufferDecoratorRef.current = bufferDecorator;
     const vimDecoration = new TerminalVimDecoration(term, () => preferencesRef.current.vimEnhancedColors, appearanceProvider);
     const folding = new TerminalOutputFolding(term, () => preferencesRef.current.outputFolding, appearanceProvider);
     foldingRef.current = folding;
@@ -272,6 +276,7 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
       vimDecorationRef.current = undefined;
       flowRef.current = undefined;
       gutterRef.current = undefined;
+      bufferDecoratorRef.current = undefined;
       syncSize.current = undefined;
       terminal.current = undefined;
     };
@@ -280,6 +285,20 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
   useEffect(() => { foldingRef.current?.update(); }, [preferences.outputFolding]);
   useEffect(() => { vimDecorationRef.current?.update(); }, [preferences.vimEnhancedColors]);
   useEffect(() => { syncSize.current?.(); gutterRef.current?.update(); }, [preferences.showTimestamps]);
+
+  // Directory metadata feeds true file-type colors for plain ls output. The
+  // shared poller keeps the session's cwd listing fresh; re-decorate visible
+  // rows whenever a new listing lands (no-op while the key is unchanged).
+  useEffect(() => {
+    if (!preferences.semanticColors) return;
+    let lastVersion = terminalDirectoryIndex.version;
+    const timer = window.setInterval(() => {
+      if (terminalDirectoryIndex.version === lastVersion) return;
+      lastVersion = terminalDirectoryIndex.version;
+      requestAnimationFrame(() => bufferDecoratorRef.current?.update());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [session.id, preferences.semanticColors]);
 
   useEffect(() => {
     if (!terminal.current) return;

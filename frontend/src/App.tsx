@@ -8,6 +8,7 @@ import { importData as runImportData } from './imports';
 import { dockModules, readPreferences, type PanelModule, type PanelSide } from './preferences';
 import type { DeleteRequest, GroupEditor, ProfileEditor } from './appTypes';
 import { useBackendEvents } from './hooks/useBackendEvents';
+import { useDirectoryIndex } from './hooks/useDirectoryIndex';
 import { useSessionTabs } from './hooks/useSessionTabs';
 import { useShortcuts } from './hooks/useShortcuts';
 import { useOsDetection } from './hooks/useOsDetection';
@@ -101,6 +102,7 @@ export default function App() {
   }, [preferences.theme, preferences.terminalPalette]);
 
   useBackendEvents({ setSnapshot, setTransfers, setPromptQueue });
+  useDirectoryIndex(snapshot.sessions);
 
   useEffect(() => {
     writeStored('preferences', JSON.stringify(preferences));

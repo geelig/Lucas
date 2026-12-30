@@ -8,6 +8,7 @@ import { ConfirmDialog, EmptyState, IconButton, Modal } from './UI';
 import { FinderFolder } from './FinderFolder';
 import { HorizontalScrollbar } from './HorizontalScrollbar';
 import { shouldSyncFileDirectory } from '../fileFollow';
+import { terminalDirectoryIndex } from '../terminalDirectoryIndex';
 
 type OperationType = 'mkdir' | 'rename' | 'upload' | 'download';
 type Operation = { type: OperationType; entry?: FileEntry; base?: string };
@@ -114,6 +115,7 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
     try {
       const result = await backend.listFiles(session.id, target);
       if (token !== request.current) return;
+      terminalDirectoryIndex.set(session.id, result.path, result.entries);
       setEntries(result.entries); setPath(result.path); setPathInput(result.path); setSelected(undefined);
     } catch (reason) {
       if (token === request.current) {
@@ -167,6 +169,7 @@ function SessionFilePanel({ session, transfers, dock, followCwd, onToggleFollowC
       try {
         const result = await backend.listFiles(session.id, path);
         if (stopped || token !== request.current) return;
+        terminalDirectoryIndex.set(session.id, result.path, result.entries);
         failures = 0;
         if (entriesSignature(entriesRef.current) !== entriesSignature(result.entries)) {
           setEntries(result.entries);
