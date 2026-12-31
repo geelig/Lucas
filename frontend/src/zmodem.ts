@@ -37,6 +37,10 @@ export interface ZmodemHandlerOptions {
   onOutput?: (data: Uint8Array) => void;
   onProgress?: (progress: ZmodemProgress) => void;
   onError: (error: Error) => void;
+  /** Idle delay before an ambiguous star prefix is released to the terminal; defaults to 50 ms. */
+  pendingTimeoutMs?: number;
+  /** Schedule the idle flush and return a cancel function; injectable for deterministic tests. */
+  schedulePendingFlush?: (flush: () => void, delayMs: number) => () => void;
 }
 
 export interface ZmodemHandler {
@@ -135,6 +139,30 @@ export function createZmodemHandler(options: ZmodemHandlerOptions): ZmodemHandle
   };
   const report = (reason: unknown): void => options.onError(asError(reason));
 
+  const pendingTimeoutMs = options.pendingTimeoutMs ?? 50;
+  const schedulePendingFlush = options.schedulePendingFlush ?? ((flush: () => void, delayMs: number) => {
+    const timer = setTimeout(flush, delayMs);
+    return () => clearTimeout(timer);
+  });
+  let cancelPendingFlush: (() => void) | null = null;
+  const stopPendingFlush = (): void => {
+    cancelPendingFlush?.();
+    cancelPendingFlush = null;
+  };
+  // A lone star (or a strict prefix of the ZMODEM magic) is ambiguous: it may
+  // be shell echo of a typed "*" or the start of a real header. Release it
+  // after a short idle window instead of holding it until the next packet.
+  const armPendingFlush = (): void => {
+    stopPendingFlush();
+    if (disposed || !pending.length || pending.length >= INITIAL_PREFIX.length || activeSession()) return;
+    cancelPendingFlush = schedulePendingFlush(() => {
+      cancelPendingFlush = null;
+      if (disposed || !pending.length || pending.length >= INITIAL_PREFIX.length || activeSession()) return;
+      emit(pending);
+      pending = [];
+    }, pendingTimeoutMs);
+  };
+
   const receiveOffer = (offer: ZmodemOffer): void => {
     const details = offer.get_details();
     const fileName = details.name || "unnamed-file";
@@ -211,7 +239,7 @@ export function createZmodemHandler(options: ZmodemHandlerOptions): ZmodemHandle
       }
     },
     on_detect: onDetect,
-    on_retract: () => { pending = []; },
+    on_retract: () => { pending = []; stopPendingFlush(); },
   });
 
   const activeSession = (): ZmodemSession | null => sentry.get_confirmed_session();
@@ -234,14 +262,18 @@ export function createZmodemHandler(options: ZmodemHandlerOptions): ZmodemHandle
             offset += 1;
             consumed = true;
             if (!isValidInitialFragment(pending)) {
+              stopPendingFlush();
               emit(pending);
               pending = [];
               continue;
             }
             if (isCompleteInitialHeader(pending)) {
+              stopPendingFlush();
               const initial = Uint8Array.from(pending);
               pending = [];
               sentry.consume(initial);
+            } else {
+              armPendingFlush();
             }
             continue;
           }
@@ -253,12 +285,14 @@ export function createZmodemHandler(options: ZmodemHandlerOptions): ZmodemHandle
           }
           if (start > offset) emit(data.subarray(offset, start));
           pending = [data[start]];
+          armPendingFlush();
           offset = start + 1;
           consumed = true;
         }
         return consumed;
       } catch (error) {
         pending = [];
+        stopPendingFlush();
         report(error);
         const session = activeSession();
         if (session && !session.has_ended()) {
@@ -276,6 +310,7 @@ export function createZmodemHandler(options: ZmodemHandlerOptions): ZmodemHandle
       if (disposed) return;
       disposed = true;
       pending = [];
+      stopPendingFlush();
       const session = activeSession();
       if (session && !session.has_ended()) {
         try { session.abort(); } catch { /* Disposal is best-effort. */ }

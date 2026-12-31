@@ -169,4 +169,88 @@ describe("createZmodemHandler", () => {
     await vi.waitFor(() => expect(declaredOverflow.errors.some((error) => error.message.includes("8-byte limit"))).toBe(true));
     expect(declaredOverflow.save).not.toHaveBeenCalled();
   });
+
+  function createFlushHarness() {
+    const output: number[][] = [];
+    const sent: number[][] = [];
+    const scheduled: Array<{ flush: () => void; delayMs: number; cancelled: boolean }> = [];
+    const handler = createZmodemHandler({
+      enabled: true,
+      send: (data) => sent.push(Array.from(data)),
+      save: vi.fn(),
+      onOutput: (data) => output.push(Array.from(data)),
+      onError: (error) => { throw error; },
+      schedulePendingFlush: (flush, delayMs) => {
+        const entry = { flush, delayMs, cancelled: false };
+        scheduled.push(entry);
+        return () => { entry.cancelled = true; };
+      },
+    });
+    const fire = () => {
+      const entry = scheduled.at(-1);
+      expect(entry).toBeDefined();
+      expect(entry!.cancelled).toBe(false);
+      entry!.flush();
+    };
+    return { handler, output, sent, scheduled, fire, text: () => decoder.decode(Uint8Array.from(output.flat())) };
+  }
+
+  it("flushes a lone typed star to the terminal after the idle window", () => {
+    const context = createFlushHarness();
+    expect(context.handler.consume(Uint8Array.of(42))).toBe(true);
+    expect(context.output).toEqual([]);
+    expect(context.handler.isActive()).toBe(true);
+    expect(context.scheduled).toHaveLength(1);
+    expect(context.scheduled[0].delayMs).toBeGreaterThan(0);
+    context.fire();
+    expect(context.text()).toBe("*");
+    expect(context.handler.isActive()).toBe(false);
+  });
+
+  it("flushes a buffered double star without waiting for more input", () => {
+    const context = createFlushHarness();
+    expect(context.handler.consume(encoder.encode("ls **"))).toBe(true);
+    expect(context.text()).toBe("ls ");
+    context.fire();
+    expect(context.text()).toBe("ls **");
+  });
+
+  it("cancels the idle flush when follow-up bytes resolve the prefix", () => {
+    const context = createFlushHarness();
+    expect(context.handler.consume(Uint8Array.of(42))).toBe(true);
+    expect(context.handler.consume(encoder.encode("x"))).toBe(true);
+    expect(context.text()).toBe("*x");
+    expect(context.scheduled[0].cancelled).toBe(true);
+    context.scheduled[0].flush();
+    expect(context.text()).toBe("*x");
+  });
+
+  it("keeps waiting once the full ZMODEM magic has matched", () => {
+    const context = createFlushHarness();
+    const initial = initialRequest();
+    expect(context.handler.consume(initial.subarray(0, 4))).toBe(true);
+    expect(context.scheduled.every((entry) => entry.cancelled)).toBe(true);
+    expect(context.output).toEqual([]);
+    expect(context.handler.consume(initial.subarray(4))).toBe(true);
+    expect(context.sent.length).toBe(1);
+    expect(context.output).toEqual([]);
+  });
+
+  it("never arms the idle flush while a session is active", () => {
+    const context = createFlushHarness();
+    expect(context.handler.consume(initialRequest())).toBe(true);
+    const armedBefore = context.scheduled.length;
+    expect(context.handler.consume(Uint8Array.of(42))).toBe(true);
+    expect(context.scheduled.length).toBe(armedBefore);
+  });
+
+  it("dispose cancels the idle flush and drops the pending star", () => {
+    const context = createFlushHarness();
+    expect(context.handler.consume(Uint8Array.of(42))).toBe(true);
+    context.handler.dispose();
+    expect(context.scheduled[0].cancelled).toBe(true);
+    context.scheduled[0].flush();
+    expect(context.output).toEqual([]);
+    expect(context.handler.isActive()).toBe(false);
+  });
 });
