@@ -116,7 +116,7 @@ export function SettingsPanels({
       </SettingsSection>
       <SettingsSection icon={Monitor} title="工作区与文件" detail="管理命令面板、目录跟随和资源信息。">
         <div className="preference-list">
-          <PreferenceToggle label="常用命令工具条" detail="在终端下方显示常用命令工具条，单击即发送；也可用终端工具栏的命令按钮收起或展开。" value={preferences.commandPanelOpen} onChange={(value) => set('commandPanelOpen', value)} />
+          <PreferenceToggle label="常用命令工具条" detail="在终端下方显示常用命令工具条，单击即发送；用工具条右侧的小三角向下收起、向上展开。" value={preferences.commandPanelOpen} onChange={(value) => set('commandPanelOpen', value)} />
           <PreferenceToggle label="实时资源指标" detail="仅采集当前会话的 CPU、内存、带宽和进程。" value={preferences.resourceMetrics} onChange={(value) => set('resourceMetrics', value)} />
           <label className="field"><span>资源采样间隔</span><select disabled={!preferences.resourceMetrics} value={preferences.metricsInterval} onChange={(event) => set('metricsInterval', Number(event.target.value))}><option value={3}>3 秒</option><option value={5}>5 秒</option><option value={10}>10 秒</option></select></label>
           <PreferenceToggle label="资源高负载预警" detail="CPU 或内存超过阈值时，在资源管理器标红并弹出提示。" value={preferences.resourceWarnings} onChange={(value) => set('resourceWarnings', value)} />

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ClipboardPaste, Columns2, CopyPlus, Plus, Rows2, Search, Square, SquareTerminal, X } from 'lucide-react';
+import { ClipboardPaste, Columns2, CopyPlus, Plus, Rows2, Search, Square, X } from 'lucide-react';
 import type { Preferences, Profile, SavedCommand, Session, WorkTab } from '../types';
 import { protocolInfo, sessionDisplayName } from '../utils';
 import { CommandDock } from './CommandDock';
@@ -28,7 +28,7 @@ export function Workspace(props: Props) {
 
   if (!tabs.length) return <main className="workspace welcome-workspace">
     <Welcome profiles={profiles} onNew={props.onNewProtocol} onOpen={props.onOpen} />
-    {preferences.commandPanelOpen && <CommandDock savedCommands={props.savedCommands} onSavedChange={props.onSavedCommandsChange} onSend={props.onSendCommand} onCollapse={() => props.onPreferencesChange({ ...preferences, commandPanelOpen: false })} />}
+    <CommandDock savedCommands={props.savedCommands} onSavedChange={props.onSavedCommandsChange} onSend={props.onSendCommand} collapsed={!preferences.commandPanelOpen} onToggle={() => props.onPreferencesChange({ ...preferences, commandPanelOpen: !preferences.commandPanelOpen })} />
   </main>;
 
   return <main className="workspace">
@@ -42,8 +42,6 @@ export function Workspace(props: Props) {
         </div>;
       })}<IconButton label="新建连接" className="add-tab" onClick={props.onNew}><Plus size={17} /></IconButton></div>
       <div className="workspace-actions">
-        <IconButton label={preferences.commandPanelOpen ? '收起常用命令' : '展开常用命令'} className={preferences.commandPanelOpen ? 'commands-toggle active' : 'commands-toggle'} disabled={!activeSession} onClick={() => props.onPreferencesChange({ ...preferences, commandPanelOpen: !preferences.commandPanelOpen })}><SquareTerminal size={16} /></IconButton>
-        <span className="toolbar-separator" />
         <IconButton label="向右分屏 (⌘\)" disabled={!activeSession} onClick={() => props.onSplit('vertical')}><Columns2 size={16} /></IconButton>
         <IconButton label="向下分屏 (⌘⇧\)" disabled={!activeSession} onClick={() => props.onSplit('horizontal')}><Rows2 size={16} /></IconButton>
         <span className="toolbar-separator" />
@@ -63,7 +61,7 @@ export function Workspace(props: Props) {
         })}
       </div>)}
     </div>
-    {activeSession && preferences.commandPanelOpen && <CommandDock savedCommands={props.savedCommands} onSavedChange={props.onSavedCommandsChange} onSend={props.onSendCommand} onCollapse={() => props.onPreferencesChange({ ...preferences, commandPanelOpen: false })} />}
+    <CommandDock savedCommands={props.savedCommands} onSavedChange={props.onSavedCommandsChange} onSend={props.onSendCommand} collapsed={!preferences.commandPanelOpen} onToggle={() => props.onPreferencesChange({ ...preferences, commandPanelOpen: !preferences.commandPanelOpen })} />
     {terminalMenu && <><button className="menu-dismiss" onClick={() => setTerminalMenu(undefined)} onContextMenu={(event) => { event.preventDefault(); setTerminalMenu(undefined); }} aria-label="关闭终端菜单" /><div className="context-menu" style={{ left: Math.min(terminalMenu.x, window.innerWidth - 220), top: Math.min(terminalMenu.y, window.innerHeight - (terminalMenu.tabId ? 290 : 190)) }}>
       {terminalMenu.sessionId && <button onClick={() => { props.onClone(terminalMenu.sessionId!); setTerminalMenu(undefined); }}><CopyPlus size={14} />克隆终端</button>}
       {terminalMenu.sessionId && !terminalMenu.tabId && <button onClick={() => { terminalRefs.current.get(terminalMenu.sessionId!)?.paste(); setTerminalMenu(undefined); }}><ClipboardPaste size={14} />粘贴</button>}

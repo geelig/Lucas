@@ -11,7 +11,6 @@
 .work-tab.active::after { display: none; }
 .workspace-header { background: var(--surface); }
 .workspace-actions .icon-button, .pane-caption .icon-button { border-radius: 7px; }
-.workspace-actions .commands-toggle.active { background: var(--selected); color: var(--accent); }
 
 /* Module tabs become a macOS segmented capsule strip. */
 .panel-dock-tabs { padding-left: 7px; background: var(--surface); }

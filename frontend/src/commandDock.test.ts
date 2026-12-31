@@ -50,4 +50,12 @@ describe('saved command right-click menu', () => {
     expect(source).not.toContain('重命名');
     expect(source).not.toContain('applyCommandRename');
   });
+
+  it('deletes chips only via the right-click menu and toggles with one arrow', () => {
+    const source = readFileSync(new URL('./components/CommandDock.tsx', import.meta.url), 'utf8');
+    expect(source).not.toContain('command-chip-delete');
+    expect(source).toContain("runMenuAction('delete', menu.item)");
+    expect(source).toContain("collapsed ? '展开常用命令' : '收起常用命令'");
+    expect(source).toContain('collapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />');
+  });
 });
