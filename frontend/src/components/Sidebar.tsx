@@ -14,7 +14,7 @@ interface Props {
   groups: Group[];
   sessions: Session[];
   activeProfileId?: string;
-  onOpen: (profile: Profile) => void;
+  onOpen: (profile: Profile, options?: { forceNew?: boolean }) => void;
   onNew: (protocol?: Protocol, groupId?: string) => void;
   onEdit: (profile: Profile) => void;
   onDuplicate: (profile: Profile) => void;
@@ -89,7 +89,10 @@ export function Sidebar(props: Props) {
 
   const activateProfile = (profile: Profile) => {
     setSelectedProfileId(profile.id);
-    if (activation.click(profile.id) === 'open') props.onOpen(profile);
+    // Every completed double-click dials a brand-new session tab, even when
+    // this profile already has a live window: users open parallel sessions
+    // to the same host by double-clicking again.
+    if (activation.click(profile.id) === 'open') props.onOpen(profile, { forceNew: true });
   };
   const openProfileWithKeyboard = (event: React.KeyboardEvent<HTMLButtonElement>, profile: Profile) => {
     if (event.key !== 'Enter') return;
@@ -106,7 +109,7 @@ export function Sidebar(props: Props) {
     style={{ paddingLeft: `${8 + depth * 20}px` }}
     onContextMenu={(event) => showMenu(event, 'profile', profile.id)}
   >
-    <button className="profile-open" aria-pressed={selectedProfileId === profile.id} aria-description="按 Enter 连接" aria-keyshortcuts="Enter" onClick={() => activateProfile(profile)} onKeyDown={(event) => openProfileWithKeyboard(event, profile)} title={`单击定位，双击连接 ${profile.name}；右键编辑`}>
+    <button className="profile-open" aria-pressed={selectedProfileId === profile.id} aria-description="按 Enter 连接" aria-keyshortcuts="Enter" onClick={() => activateProfile(profile)} onKeyDown={(event) => openProfileWithKeyboard(event, profile)} title={`单击定位，双击连接 ${profile.name}（可多开窗口）；右键编辑`}>
       <span className="protocol-gem profile-system-drag" draggable onDragStart={(event) => { activation.reset(); event.dataTransfer.setData('application/x-lucasterm-profile', profile.id); event.dataTransfer.effectAllowed = 'move'; }} title={`拖动 ${profile.name} 到分组`} style={{ '--profile-color': profile.color || protocolInfo[profile.protocol].color } as React.CSSProperties}><SystemIcon os={props.systemIcons ? profile.os || sessions.find((item) => item.profileId === profile.id && item.os)?.os : ''} protocol={profile.protocol} size={16} /></span>
       <span className="profile-copy"><strong>{profileDisplayName(profile)}</strong><ConnectionAddress profile={profile} /></span>
       {hasActive(profile.id) && <span className="live-dot" title="会话已连接" />}

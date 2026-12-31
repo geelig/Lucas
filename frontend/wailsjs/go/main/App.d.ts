@@ -12,6 +12,8 @@ export function CancelTransfer(arg1:string):Promise<void>;
 
 export function ClearCredentials(arg1:string):Promise<void>;
 
+export function CloneSession(arg1:string,arg2:number,arg3:number):Promise<session.Info>;
+
 export function CloseSession(arg1:string):Promise<void>;
 
 export function ConfigDirectory():Promise<string>;

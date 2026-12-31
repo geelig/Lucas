@@ -16,7 +16,7 @@ describe('session activation', () => {
       onGroupMove={() => undefined} collapseGroups systemIcons={false}
       onDetectGroupOS={() => undefined} detectingGroup={false}
     />);
-    expect(html).toContain('单击定位，双击连接 Server；右键编辑');
+    expect(html).toContain('单击定位，双击连接 Server（可多开窗口）；右键编辑');
     expect(html).not.toContain('title="连接到 Server；右键编辑"');
   });
 

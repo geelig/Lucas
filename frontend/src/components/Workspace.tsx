@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Columns2, Plus, Rows2, Search, Square, SquareTerminal, X } from 'lucide-react';
+import { ClipboardPaste, Columns2, CopyPlus, Plus, Rows2, Search, Square, SquareTerminal, X } from 'lucide-react';
 import type { Preferences, Profile, SavedCommand, Session, WorkTab } from '../types';
 import { protocolInfo, sessionDisplayName } from '../utils';
 import { CommandDock } from './CommandDock';
@@ -12,6 +12,7 @@ interface Props {
   onTab: (id: string) => void; onCloseTab: (id: string) => void; onCloseOthers: (id: string) => void; onCloseAll: () => void;
   onNew: () => void; onOpen: (profile: Profile) => void; onNewProtocol: (protocol: Profile['protocol']) => void;
   onReconnect: (sessionId: string, size: { cols: number; rows: number }) => void;
+  onClone: (sessionId: string) => void;
   onSplit: (direction: WorkTab['split']) => void; onActiveSession: (tabId: string, sessionId: string) => void;
   onCloseSession: (sessionId: string) => void;
   savedCommands: SavedCommand[]; onSavedCommandsChange: (value: SavedCommand[]) => void;
@@ -22,6 +23,7 @@ export function Workspace(props: Props) {
   const { tabs, activeTabId, sessions, profiles, preferences } = props;
   const terminalRefs = useRef(new Map<string, TerminalHandle>());
   const [tabMenu, setTabMenu] = useState<{ id: string; x: number; y: number }>();
+  const [terminalMenu, setTerminalMenu] = useState<{ sessionId: string; x: number; y: number }>();
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
   const activeSession = sessions.find((session) => session.id === activeTab?.activeSessionId);
 
@@ -57,12 +59,18 @@ export function Workspace(props: Props) {
           const profile = profiles.find((item) => item.id === session.profileId);
           return <section key={session.id} className={`terminal-pane ${tab.activeSessionId === session.id ? 'active' : ''}`}>
             {tab.sessionIds.length > 1 && <div className="pane-caption" onClick={() => props.onActiveSession(tab.id, session.id)}><span className={`status-pill ${session.state}`}><i />{session.state}</span><span title={session.name}>{sessionDisplayName(session, profile)}</span><small>{profile?.host || protocolInfo[session.protocol].label}</small><div className="pane-caption-actions">{session.recording && <span className="record-label"><i />REC</span>}<IconButton label="关闭窗格" onClick={() => props.onCloseSession(session.id)}><X size={13} /></IconButton></div></div>}
-            <TerminalView ref={(handle) => { if (handle) terminalRefs.current.set(session.id, handle); else terminalRefs.current.delete(session.id); }} session={session} preferences={preferences} active={tab.id === activeTabId && tab.activeSessionId === session.id} onActivate={() => props.onActiveSession(tab.id, session.id)} onReconnect={(size) => props.onReconnect(session.id, size)} />
+            <TerminalView ref={(handle) => { if (handle) terminalRefs.current.set(session.id, handle); else terminalRefs.current.delete(session.id); }} session={session} preferences={preferences} active={tab.id === activeTabId && tab.activeSessionId === session.id} onActivate={() => props.onActiveSession(tab.id, session.id)} onReconnect={(size) => props.onReconnect(session.id, size)} onContextMenu={(event) => { event.preventDefault(); setTerminalMenu({ sessionId: session.id, x: event.clientX, y: event.clientY }); }} />
           </section>;
         })}
       </div>)}
     </div>
     {activeSession && preferences.commandPanelOpen && <CommandDock savedCommands={props.savedCommands} onSavedChange={props.onSavedCommandsChange} onSend={props.onSendCommand} onCollapse={() => props.onPreferencesChange({ ...preferences, commandPanelOpen: false })} />}
     {tabMenu && <><button className="menu-dismiss" onClick={() => setTabMenu(undefined)} aria-label="关闭标签菜单" /><div className="context-menu" style={{ left: Math.min(tabMenu.x, window.innerWidth - 220), top: Math.min(tabMenu.y, window.innerHeight - 200) }}><button onClick={() => { props.onCloseTab(tabMenu.id); setTabMenu(undefined); }}><Square size={14} />关闭标签页</button><button onClick={() => { props.onCloseOthers(tabMenu.id); setTabMenu(undefined); }}><Columns2 size={14} />关闭其他标签页</button><button onClick={() => { props.onCloseAll(); setTabMenu(undefined); }}><X size={14} />关闭全部标签页</button></div></>}
+    {terminalMenu && <><button className="menu-dismiss" onClick={() => setTerminalMenu(undefined)} onContextMenu={(event) => { event.preventDefault(); setTerminalMenu(undefined); }} aria-label="关闭终端菜单" /><div className="context-menu" style={{ left: Math.min(terminalMenu.x, window.innerWidth - 220), top: Math.min(terminalMenu.y, window.innerHeight - 170) }}>
+      <button onClick={() => { props.onClone(terminalMenu.sessionId); setTerminalMenu(undefined); }}><CopyPlus size={14} />克隆终端</button>
+      <button onClick={() => { terminalRefs.current.get(terminalMenu.sessionId)?.paste(); setTerminalMenu(undefined); }}><ClipboardPaste size={14} />粘贴</button>
+      <button onClick={() => { terminalRefs.current.get(terminalMenu.sessionId)?.search(); setTerminalMenu(undefined); }}><Search size={14} />在终端中查找</button>
+      <button onClick={() => { props.onCloseSession(terminalMenu.sessionId); setTerminalMenu(undefined); }}><X size={14} />关闭此会话</button>
+    </div></>}
   </main>;
 }

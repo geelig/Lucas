@@ -14,6 +14,7 @@ describe('workspace toolbar', () => {
       preferences={{ commandPanelOpen: false } as Preferences}
       onTab={() => undefined} onCloseTab={() => undefined} onCloseOthers={() => undefined} onCloseAll={() => undefined}
       onNew={() => undefined} onOpen={() => undefined} onNewProtocol={() => undefined} onReconnect={() => undefined} onSplit={() => undefined}
+      onClone={() => undefined}
       onActiveSession={() => undefined} onCloseSession={() => undefined}
       savedCommands={[]} onSavedCommandsChange={() => undefined} onSendCommand={async () => true} onPreferencesChange={() => undefined}
     />);
@@ -41,6 +42,7 @@ describe('workspace toolbar', () => {
       preferences={{ commandPanelOpen: false } as Preferences}
       onTab={() => undefined} onCloseTab={() => undefined} onCloseOthers={() => undefined} onCloseAll={() => undefined}
       onNew={() => undefined} onOpen={() => undefined} onNewProtocol={() => undefined} onReconnect={() => undefined} onSplit={() => undefined}
+      onClone={() => undefined}
       onActiveSession={() => undefined} onCloseSession={() => undefined}
       savedCommands={[]} onSavedCommandsChange={() => undefined} onSendCommand={async () => true} onPreferencesChange={() => undefined}
     />);
@@ -60,6 +62,7 @@ describe('workspace toolbar', () => {
       preferences={{ commandPanelOpen: true } as Preferences}
       onTab={() => undefined} onCloseTab={() => undefined} onCloseOthers={() => undefined} onCloseAll={() => undefined}
       onNew={() => undefined} onOpen={() => undefined} onNewProtocol={() => undefined} onReconnect={() => undefined} onSplit={() => undefined}
+      onClone={() => undefined}
       onActiveSession={() => undefined} onCloseSession={() => undefined}
       savedCommands={[{ id: 'c1', name: 'df -hT', command: 'df -hT' }]} onSavedCommandsChange={() => undefined} onSendCommand={async () => true} onPreferencesChange={() => undefined}
     />);

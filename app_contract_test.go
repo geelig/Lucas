@@ -23,13 +23,15 @@ func TestAppMissingProfileContract(t *testing.T) {
 	for _, operation := range []struct {
 		name string
 		run  func() (session.Info, error)
+		want string
 	}{
-		{"open", func() (session.Info, error) { return a.OpenSession("missing", 80, 24) }},
-		{"detect", func() (session.Info, error) { return a.DetectProfileOperatingSystem("missing") }},
+		{"open", func() (session.Info, error) { return a.OpenSession("missing", 80, 24) }, "连接配置不存在或已删除"},
+		{"clone", func() (session.Info, error) { return a.CloneSession("missing", 80, 24) }, "会话不存在或已删除"},
+		{"detect", func() (session.Info, error) { return a.DetectProfileOperatingSystem("missing") }, "连接配置不存在或已删除"},
 	} {
 		t.Run(operation.name, func(t *testing.T) {
 			info, err := operation.run()
-			if err == nil || err.Error() != "连接配置不存在或已删除" {
+			if err == nil || err.Error() != operation.want {
 				t.Fatalf("missing profile error = %v", err)
 			}
 			if info != (session.Info{}) || len(a.sessions.List()) != 0 {

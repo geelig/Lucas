@@ -98,6 +98,23 @@ func (m *Manager) Open(ctx context.Context, profile store.Profile, options Conne
 	return info, err
 }
 
+// Clone dials a brand-new session from the profile captured when the source
+// session was opened, so ad-hoc connections clone correctly even though they
+// were never saved to the store. The source session stays untouched.
+func (m *Manager) Clone(ctx context.Context, sessionID string, options ConnectOptions, hooks Hooks) (Info, error) {
+	m.mu.RLock()
+	entry := m.sessions[sessionID]
+	var profile store.Profile
+	if entry != nil {
+		profile = entry.profile
+	}
+	m.mu.RUnlock()
+	if entry == nil {
+		return Info{}, ErrSessionNotFound
+	}
+	return m.Open(ctx, profile, options, hooks)
+}
+
 // Reconnect re-dials a stopped session under its existing ID so the frontend
 // tab, terminal scrollback and output sequence stay attached to the same
 // session. Only finished sessions can reconnect; live ones are rejected.

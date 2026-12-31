@@ -69,6 +69,49 @@ func TestDetectProfileOperatingSystemPersistsAndCloses(t *testing.T) {
 	}
 }
 
+func TestCloneSessionOpensIndependentTabFromAdHocProfile(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix shell required")
+	}
+	dir := t.TempDir()
+	st, err := store.NewAt(dir, filepath.Join(dir, "missing.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := &App{ctx: context.Background(), store: st, sessions: session.NewManager()}
+	a.emitEvent = func(string, ...any) {}
+	a.prompts = appkit.NewPromptBroker(func(appkit.PromptRequest) {})
+	a.registerConnectors()
+	// An unsaved ad-hoc connection has no store profile: cloning must still
+	// dial from the settings captured when the session was opened.
+	source, err := a.OpenAdHoc(store.Profile{Name: "adhoc clone", Protocol: "local", Shell: "/bin/sh", Directory: dir}, false, 80, 24)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clone, err := a.CloneSession(source.ID, 100, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if clone.ID == "" || clone.ID == source.ID || clone.State != session.StateConnected {
+		t.Fatalf("clone must be a new connected session: %+v", clone)
+	}
+	items := a.sessions.List()
+	if len(items) != 2 {
+		t.Fatalf("clone must keep the source session: %+v", items)
+	}
+	for _, item := range items {
+		if item.State != session.StateConnected {
+			t.Fatalf("source session disturbed by clone: %+v", items)
+		}
+	}
+	if err := a.CloseSession(clone.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.CloseSession(source.ID); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestReconnectSessionKeepsTabIdentity(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Unix shell required")

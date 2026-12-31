@@ -126,6 +126,7 @@ export interface Preferences {
   paletteVersion: number;
   panelLayoutVersion: number;
   spacingVersion: number;
+  terminalMenuVersion: number;
   sidebarWidth: number;
   fileWidth: number;
   resourceWidth: number;

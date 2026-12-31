@@ -18,6 +18,10 @@ export function ClearCredentials(arg1) {
   return window['go']['main']['App']['ClearCredentials'](arg1);
 }
 
+export function CloneSession(arg1, arg2, arg3) {
+  return window['go']['main']['App']['CloneSession'](arg1, arg2, arg3);
+}
+
 export function CloseSession(arg1) {
   return window['go']['main']['App']['CloseSession'](arg1);
 }

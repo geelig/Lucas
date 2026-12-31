@@ -29,14 +29,14 @@ import { TerminalTimestampGutter, gutterVisible, timestampGutterPixels } from '.
 import { TransferToast, type TransferToastState } from './TransferToast';
 import { terminalDirectoryIndex } from '../terminalDirectoryIndex';
 
-export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void }
+export interface TerminalHandle { focus: () => void; search: () => void; fit: () => void; paste: () => void }
 
 const appearanceFor = (preferences: Preferences) => load(preferences.theme, preferences.terminalPalette);
 const themeFor = (preferences: Preferences) => terminalTheme(preferences.theme, preferences.terminalPalette);
 
-interface Props { session: Session; preferences: Preferences; active: boolean; onActivate: () => void; onReconnect: (size: { cols: number; rows: number }) => void }
+interface Props { session: Session; preferences: Preferences; active: boolean; onActivate: () => void; onReconnect: (size: { cols: number; rows: number }) => void; onContextMenu?: (event: React.MouseEvent) => void }
 
-export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalView({ session, preferences, active, onActivate, onReconnect }, ref) {
+export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalView({ session, preferences, active, onActivate, onReconnect, onContextMenu }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const terminal = useRef<Terminal | undefined>(undefined);
   const fitAddon = useRef<FitAddon | undefined>(undefined);
@@ -100,6 +100,9 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     focus: () => terminal.current?.focus(),
     search: () => setSearchOpen(true),
     fit: () => syncSize.current?.(),
+    paste: () => {
+      void ClipboardGetText().then((value) => { if (value) terminal.current?.paste(value); }).catch(() => setZmodemNote('无法读取系统剪贴板'));
+    },
   }));
 
   useEffect(() => {
@@ -341,9 +344,16 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     {guardWarning && <Modal title="高风险命令已拦截" subtitle="该命令没有发送到终端。请确认影响后再使用其他安全方式。" onClose={() => setGuardWarning('')} size="small" footer={<button className="button primary" onClick={() => setGuardWarning('')}>知道了</button>}><div className="blocked-command"><code>{guardWarning}</code><p>命令命中了当前高风险规则，可在偏好设置中修改规则。</p></div></Modal>}
     <div className={`terminal-host ${preferences.outputFolding ? 'folding' : ''}`} ref={host} onContextMenu={(event) => {
       const term = terminal.current;
-      if (!preferencesRef.current.rightClickPaste || !term) return;
+      if (!term) return;
+      if (preferencesRef.current.rightClickPaste) {
+        // Legacy one-click paste mode stays available as an explicit opt-in.
+        event.preventDefault(); event.stopPropagation();
+        void ClipboardGetText().then((value) => { if (value && terminal.current === term) term.paste(value); }).catch(() => setZmodemNote('无法读取系统剪贴板'));
+        return;
+      }
+      if (!onContextMenu) return;
       event.preventDefault(); event.stopPropagation();
-      void ClipboardGetText().then((value) => { if (value && terminal.current === term) term.paste(value); }).catch(() => setZmodemNote('无法读取系统剪贴板'));
+      onContextMenu(event);
     }} onPasteCapture={(event) => {
       const value = event.clipboardData.getData('text/plain');
       if (!value) return;

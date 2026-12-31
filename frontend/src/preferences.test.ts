@@ -35,6 +35,19 @@ describe('panel preferences', () => {
     expect(readPreferences().terminalPalette).toBe('windterm');
   });
 
+  it('moves the right button to the terminal menu once and keeps later opt-ins', () => {
+    expect(defaultPreferences.rightClickPaste).toBe(false);
+    expect(defaultPreferences.terminalMenuVersion).toBe(1);
+    // Old builds persisted the previous default (true): flip it once.
+    localStorage.setItem('lucasterm.preferences', JSON.stringify({ rightClickPaste: true }));
+    expect(readPreferences()).toMatchObject({ rightClickPaste: false, terminalMenuVersion: 1 });
+    // An explicit opt-in made after the migration must survive reloads.
+    localStorage.setItem('lucasterm.preferences', JSON.stringify({ rightClickPaste: true, terminalMenuVersion: 1 }));
+    expect(readPreferences().rightClickPaste).toBe(true);
+    localStorage.setItem('lucasterm.preferences', JSON.stringify({ rightClickPaste: false, terminalMenuVersion: 1 }));
+    expect(readPreferences().rightClickPaste).toBe(false);
+  });
+
   it('migrates legacy default widths without narrowing custom sizes', () => {
     localStorage.setItem('lucasterm.preferences', JSON.stringify({ sidebarWidth: 280, resourceWidth: 540 }));
     expect(readPreferences().sidebarWidth).toBe(220);

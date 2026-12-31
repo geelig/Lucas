@@ -139,6 +139,47 @@ func TestManagerLifecycleAndRawRecording(t *testing.T) {
 	}
 }
 
+func TestManagerCloneUsesSourceProfileAndKeepsSource(t *testing.T) {
+	m := NewManager()
+	if err := m.Register("ssh", func(store.Profile) Connector {
+		return fakeConnector{conn: newFakeConnection(), fs: NewLocalFS()}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	source, err := m.Open(context.Background(), store.Profile{ID: "adhoc", Name: "unsaved", Protocol: "ssh", Host: "clone.test"}, ConnectOptions{}, Hooks{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	clone, err := m.Clone(context.Background(), source.ID, ConnectOptions{}, Hooks{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if clone.ID == "" || clone.ID == source.ID {
+		t.Fatalf("clone must be a distinct session: %+v vs %+v", clone, source)
+	}
+	if clone.ProfileID != "adhoc" || clone.State != StateConnected {
+		t.Fatalf("clone lost the source profile: %+v", clone)
+	}
+	items := m.List()
+	if len(items) != 2 {
+		t.Fatalf("both sessions must stay listed: %+v", items)
+	}
+	for _, item := range items {
+		if item.State != StateConnected {
+			t.Fatalf("clone must not disturb the source: %+v", items)
+		}
+	}
+	if err := m.CloseAndWait(clone.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.CloseAndWait(source.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Clone(context.Background(), "missing", ConnectOptions{}, Hooks{}); err != ErrSessionNotFound {
+		t.Fatalf("clone of missing session = %v, want %v", err, ErrSessionNotFound)
+	}
+}
+
 func TestManagerRejectsUnknownOperations(t *testing.T) {
 	m := NewManager()
 	if err := m.Register("", func(store.Profile) Connector { return nil }); err == nil {

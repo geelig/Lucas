@@ -24,7 +24,7 @@ export const defaultPreferences: Preferences = {
   rememberPasswords: true,
   zmodemEnabled: true,
   selectCopy: true,
-  rightClickPaste: true,
+  rightClickPaste: false,
   exportAskPath: true,
   highContrastFiles: true,
   pasteWarning: true,
@@ -40,6 +40,7 @@ export const defaultPreferences: Preferences = {
   paletteVersion: 4,
   panelLayoutVersion: 3,
   spacingVersion: 2,
+  terminalMenuVersion: 1,
   sidebarWidth: 300,
   fileWidth: 240,
   resourceWidth: 300,
@@ -68,6 +69,13 @@ export function readPreferences(): Preferences {
       ...saved,
       sidebarOpen: saved.sidebarOpen ?? defaultPreferences.sidebarOpen,
     };
+    // The right button now opens the terminal menu (clone / paste / find /
+    // close). Older builds persisted rightClickPaste=true as the default, so
+    // flip it once; explicit opt-ins made after this migration are kept.
+    if (saved.terminalMenuVersion !== 1) {
+      merged.rightClickPaste = false;
+      merged.terminalMenuVersion = 1;
+    }
     // The short-lived 14px migration increased vertical density. ll column
     // alignment comes from preserving the server's own padding; uniform
     // letter spacing widens every cell equally, so the grid stays exact.

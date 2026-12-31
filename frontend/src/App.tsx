@@ -89,7 +89,7 @@ export default function App() {
 
   const {
     tabs, setTabs, activeTabId, setActiveTabId, activeSession, activeProfile,
-    openProfile, reconnectSession, connectEdited, closeSession, closeTab, closeOthers, closeAll, split,
+    openProfile, reconnectSession, cloneSession, connectEdited, closeSession, closeTab, closeOthers, closeAll, split,
   } = useSessionTabs({
     snapshot, setSnapshot, setPreferences, preferences, notify, revealModule, loadState,
   });
@@ -268,7 +268,7 @@ export default function App() {
     groups={snapshot.groups}
     sessions={snapshot.sessions}
     activeProfileId={activeProfile?.id}
-    onOpen={(profile) => void openProfile(profile)}
+    onOpen={(profile, options) => void openProfile(profile, options)}
     onNew={(protocol, groupId) => setProfileEditor({ protocol, groupId })}
     onEdit={(profile) => setProfileEditor({ profile })}
     onDuplicate={(profile) => {
@@ -394,6 +394,7 @@ export default function App() {
           onOpen={(profile) => void openProfile(profile)}
           onNewProtocol={(protocol) => setProfileEditor({ protocol })}
           onReconnect={(sessionId, size) => void reconnectSession(sessionId, size)}
+          onClone={(sessionId) => void cloneSession(sessionId)}
           onSplit={(direction) => void split(direction)}
           onActiveSession={(tabId, sessionId) => {
             setActiveTabId(tabId);

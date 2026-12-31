@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -63,6 +64,22 @@ func (a *App) OpenSession(profileID string, cols, rows int) (session.Info, error
 // a duplicate tab. The profile captured when the session was opened is used.
 func (a *App) ReconnectSession(id string, cols, rows int) (session.Info, error) {
 	info, err := a.sessions.Reconnect(a.ctx, id, session.ConnectOptions{Cols: cols, Rows: rows, VimColors: a.vimColors.Load()}, a.hooks())
+	if err == nil && info.ProfileID != "" && info.OS != "" {
+		if p, ok := a.store.Profile(info.ProfileID); ok && p.OS != info.OS {
+			_ = a.store.UpdateProfileOS(info.ProfileID, info.OS)
+		}
+	}
+	return info, err
+}
+
+// CloneSession opens an independent new session from the source session's
+// original connection settings (including unsaved ad-hoc profiles). The
+// source session keeps running; the clone arrives as its own terminal tab.
+func (a *App) CloneSession(id string, cols, rows int) (session.Info, error) {
+	info, err := a.sessions.Clone(a.ctx, id, session.ConnectOptions{Cols: cols, Rows: rows, VimColors: a.vimColors.Load()}, a.hooks())
+	if errors.Is(err, session.ErrSessionNotFound) {
+		return session.Info{}, fmt.Errorf("会话不存在或已删除")
+	}
 	if err == nil && info.ProfileID != "" && info.OS != "" {
 		if p, ok := a.store.Profile(info.ProfileID); ok && p.OS != info.OS {
 			_ = a.store.UpdateProfileOS(info.ProfileID, info.OS)

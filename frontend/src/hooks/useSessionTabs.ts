@@ -49,13 +49,17 @@ export function useSessionTabs({
     }
   }, [preferences.filePanelDock, revealModule, setPreferences, setSnapshot]);
 
-  const openProfile = useCallback(async (profile: Profile) => {
-    if (openingProfiles.current.has(profile.id)) {
+  // forceNew dials a brand-new tab even when a live session for the same
+  // profile exists: double-clicking a sidebar entry always opens one more
+  // window instead of reusing (and re-focusing) the connected tab.
+  const openProfile = useCallback(async (profile: Profile, options?: { forceNew?: boolean }) => {
+    const key = options?.forceNew ? `new:${profile.id}:${uid()}` : profile.id;
+    if (openingProfiles.current.has(key)) {
       notify('正在连接，请稍候', 'info');
       return;
     }
     const existing = snapshot.sessions.find((session) => session.profileId === profile.id && ['connected', 'connecting'].includes(session.state));
-    if (existing) {
+    if (existing && !options?.forceNew) {
       const tab = tabs.find((item) => item.sessionIds.includes(existing.id));
       if (tab) {
         setActiveTabId(tab.id);
@@ -63,15 +67,34 @@ export function useSessionTabs({
         return;
       }
     }
-    openingProfiles.current.add(profile.id);
+    openingProfiles.current.add(key);
     try {
       addSessionTab(await backend.openSession(profile));
     } catch (reason) {
       notify(`连接失败：${errorText(reason)}`, 'error');
     } finally {
-      openingProfiles.current.delete(profile.id);
+      openingProfiles.current.delete(key);
     }
   }, [addSessionTab, notify, snapshot.sessions, tabs]);
+
+  // cloneSession dials an independent session from the source session's
+  // original settings (works for unsaved ad-hoc connections too) and shows
+  // it as a new tab; the source terminal keeps running untouched.
+  const cloneSession = useCallback(async (sessionId: string) => {
+    const source = snapshot.sessions.find((item) => item.id === sessionId);
+    if (!source) return;
+    const key = `clone:${sessionId}:${uid()}`;
+    if (openingProfiles.current.has(key)) return;
+    openingProfiles.current.add(key);
+    try {
+      const profile = snapshot.profiles.find((item) => item.id === source.profileId);
+      addSessionTab(await backend.cloneSession(sessionId, profile));
+    } catch (reason) {
+      notify(`克隆终端失败：${errorText(reason)}`, 'error');
+    } finally {
+      openingProfiles.current.delete(key);
+    }
+  }, [addSessionTab, notify, snapshot.profiles, snapshot.sessions]);
 
   // Reconnect re-dials the stopped session under its existing ID: the same
   // tab and terminal scrollback stay in place instead of opening a new tab.
@@ -197,6 +220,6 @@ export function useSessionTabs({
     tabs, setTabs, activeTabId, setActiveTabId, tabsRef, activeTabIdRef,
     activeTab, activeSession, activeProfile,
     addSessionTab, openProfile, connectEdited, markClosed,
-    reconnectSession, closeSession, closeTab, closeOthers, closeAll, split,
+    reconnectSession, cloneSession, closeSession, closeTab, closeOthers, closeAll, split,
   };
 }
