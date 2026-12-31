@@ -35,17 +35,17 @@ describe('panel preferences', () => {
     expect(readPreferences().terminalPalette).toBe('windterm');
   });
 
-  it('moves the right button to the terminal menu once and keeps later opt-ins', () => {
-    expect(defaultPreferences.rightClickPaste).toBe(false);
-    expect(defaultPreferences.terminalMenuVersion).toBe(1);
-    // Old builds persisted the previous default (true): flip it once.
-    localStorage.setItem('lucasterm.preferences', JSON.stringify({ rightClickPaste: true }));
-    expect(readPreferences()).toMatchObject({ rightClickPaste: false, terminalMenuVersion: 1 });
-    // An explicit opt-in made after the migration must survive reloads.
-    localStorage.setItem('lucasterm.preferences', JSON.stringify({ rightClickPaste: true, terminalMenuVersion: 1 }));
-    expect(readPreferences().rightClickPaste).toBe(true);
+  it('restores one-click right-click paste once and keeps later choices', () => {
+    expect(defaultPreferences.rightClickPaste).toBe(true);
+    expect(defaultPreferences.terminalMenuVersion).toBe(2);
+    // v3.4.19 forced the flag off; restore one-click paste once.
     localStorage.setItem('lucasterm.preferences', JSON.stringify({ rightClickPaste: false, terminalMenuVersion: 1 }));
+    expect(readPreferences()).toMatchObject({ rightClickPaste: true, terminalMenuVersion: 2 });
+    // Explicit picks made after the migration must survive reloads.
+    localStorage.setItem('lucasterm.preferences', JSON.stringify({ rightClickPaste: false, terminalMenuVersion: 2 }));
     expect(readPreferences().rightClickPaste).toBe(false);
+    localStorage.setItem('lucasterm.preferences', JSON.stringify({ rightClickPaste: true, terminalMenuVersion: 2 }));
+    expect(readPreferences().rightClickPaste).toBe(true);
   });
 
   it('migrates legacy default widths without narrowing custom sizes', () => {

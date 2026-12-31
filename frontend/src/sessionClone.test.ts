@@ -48,8 +48,9 @@ describe('terminal right-click menu can clone the session', () => {
     expect(workspace).toContain('onContextMenu={(event) => { event.preventDefault(); setTerminalMenu(');
   });
 
-  it('always opens the menu on right-click; the legacy paste preference cannot suppress it', () => {
-    expect(view).not.toContain('rightClickPaste');
+  it('right-click pastes by default and opens the menu when the toggle is off', () => {
+    expect(view).toContain('preferencesRef.current.rightClickPaste');
+    expect(view).toContain('term.paste(value)');
     expect(view).toContain('onContextMenu(event);');
     expect(view).toContain('paste: () => {');
   });
