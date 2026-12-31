@@ -2,7 +2,12 @@
 
 LucasTerm 是一款本地优先的终端与远程文件工作区，提供连接管理、终端、SFTP/FTP 文件管理、资源监控、命令历史和可配置外观。主体使用 Go、Wails、React、TypeScript 和 xterm.js 独立实现。
 
-当前发布版本：**3.4.18**。
+当前发布版本：**3.4.19**。
+
+### v3.4.19 更新
+
+- 标签页右键菜单升级：在顶部会话标签上右键，现在直接提供「克隆终端」「在终端中查找」+ 关闭标签页/关闭其他/关闭全部。
+- 终端内右键一律弹出菜单（克隆终端、粘贴、查找、关闭会话），不再被旧「右键直接粘贴」偏好吞掉；粘贴改为菜单项，移除该旧开关。
 
 ### v3.4.18 更新
 
@@ -92,9 +97,9 @@ LucasTerm 是一款本地优先的终端与远程文件工作区，提供连接�
 
 | 平台 | 发布文件 | 说明 |
 |---|---|---|
-| macOS（Apple Silicon） | `LucasTerm-3.4.18-macos-arm64.zip` | 解压后打开 `LucasTerm.app` |
-| Windows x64 | `LucasTerm-3.4.18-windows-amd64.zip` | 解压后运行 `LucasTerm.exe` |
-| Linux x64 | `LucasTerm-3.4.18-linux-amd64.tar.gz` | 解压后运行 `LucasTerm` |
+| macOS（Apple Silicon） | `LucasTerm-3.4.19-macos-arm64.zip` | 解压后打开 `LucasTerm.app` |
+| Windows x64 | `LucasTerm-3.4.19-windows-amd64.zip` | 解压后运行 `LucasTerm.exe` |
+| Linux x64 | `LucasTerm-3.4.19-linux-amd64.tar.gz` | 解压后运行 `LucasTerm` |
 | HarmonyOS | 暂不提供 | 当前 Wails 目标平台不包含鸿蒙，需独立 ArkTS 适配，不以其他平台包冒充 |
 
 Linux 解压后如缺少执行权限，可在终端执行 `chmod +x LucasTerm`。不同操作系统的安全策略可能要求用户确认应用来源。

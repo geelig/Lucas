@@ -85,7 +85,6 @@ export function SettingsPanels({
         <PreferenceToggle label="显示行时间戳" detail="在每个新终端行前显示本地时间。" value={preferences.showTimestamps} onChange={(value) => set('showTimestamps', value)} />
         <PreferenceToggle label="压缩连续空行" detail="去除登录横幅等输出中的空行，让所有行与命令输出保持相同行距。" value={preferences.compactBlankLines} onChange={(value) => set('compactBlankLines', value)} />
         <PreferenceToggle label="选择即复制" detail="鼠标左键选择文本后自动复制。" value={preferences.selectCopy} onChange={(value) => set('selectCopy', value)} />
-        <PreferenceToggle label="右键直接粘贴" detail="开启后右键单击直接粘贴；关闭时右键打开终端菜单（克隆终端、粘贴、查找、关闭会话）。" value={preferences.rightClickPaste} onChange={(value) => set('rightClickPaste', value)} />
         <PreferenceToggle label="多行粘贴确认" detail="粘贴多行内容前显示预览，确认后才发送。" value={preferences.pasteWarning} onChange={(value) => set('pasteWarning', value)} />
         <PreferenceToggle label="高风险命令保护" detail="按下方规则拦截危险命令并显示警告。" value={preferences.commandGuard} onChange={(value) => set('commandGuard', value)} />
         {preferences.commandGuard && <div className="command-rules"><label className="field"><span>高风险命令规则</span><textarea className="command-input" aria-label="高风险命令规则" rows={7} value={preferences.commandRules} onChange={(event) => set('commandRules', event.target.value)} placeholder="每行一条，例如：docker rm" /></label><p className="field-help">每行一条，按命令开头匹配；支持 sudo、链式命令和自定义多词规则。空行及 # 开头的注释会被忽略。</p><button type="button" className="button secondary" onClick={() => set('commandRules', DEFAULT_HIGH_RISK_RULES)}>恢复默认规则</button></div>}

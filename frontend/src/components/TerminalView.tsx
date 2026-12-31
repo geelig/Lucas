@@ -343,15 +343,10 @@ export const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalV
     {pendingPaste && <Modal title="确认多行粘贴" subtitle={`${pastePreview.split(/\r\n|\r|\n/).length} 行内容将发送到当前终端。`} onClose={() => setPendingPaste('')} size="medium" footer={<><button className="button secondary" onClick={() => setPendingPaste('')}>取消</button><button className="button primary" onClick={() => { setPendingPaste(''); handleTerminalInput(pendingPaste, true); }}>确认粘贴</button></>}><pre className="paste-preview">{pastePreview.slice(0, 2000)}</pre></Modal>}
     {guardWarning && <Modal title="高风险命令已拦截" subtitle="该命令没有发送到终端。请确认影响后再使用其他安全方式。" onClose={() => setGuardWarning('')} size="small" footer={<button className="button primary" onClick={() => setGuardWarning('')}>知道了</button>}><div className="blocked-command"><code>{guardWarning}</code><p>命令命中了当前高风险规则，可在偏好设置中修改规则。</p></div></Modal>}
     <div className={`terminal-host ${preferences.outputFolding ? 'folding' : ''}`} ref={host} onContextMenu={(event) => {
-      const term = terminal.current;
-      if (!term) return;
-      if (preferencesRef.current.rightClickPaste) {
-        // Legacy one-click paste mode stays available as an explicit opt-in.
-        event.preventDefault(); event.stopPropagation();
-        void ClipboardGetText().then((value) => { if (value && terminal.current === term) term.paste(value); }).catch(() => setZmodemNote('无法读取系统剪贴板'));
-        return;
-      }
-      if (!onContextMenu) return;
+      // The terminal menu (clone/paste/find/close) always owns the right
+      // button. Direct paste stays reachable via the menu's paste action;
+      // the legacy preference no longer suppresses the menu.
+      if (!terminal.current || !onContextMenu) return;
       event.preventDefault(); event.stopPropagation();
       onContextMenu(event);
     }} onPasteCapture={(event) => {

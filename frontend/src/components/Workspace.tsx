@@ -22,8 +22,7 @@ interface Props {
 export function Workspace(props: Props) {
   const { tabs, activeTabId, sessions, profiles, preferences } = props;
   const terminalRefs = useRef(new Map<string, TerminalHandle>());
-  const [tabMenu, setTabMenu] = useState<{ id: string; x: number; y: number }>();
-  const [terminalMenu, setTerminalMenu] = useState<{ sessionId: string; x: number; y: number }>();
+  const [terminalMenu, setTerminalMenu] = useState<{ sessionId?: string; tabId?: string; x: number; y: number }>();
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
   const activeSession = sessions.find((session) => session.id === activeTab?.activeSessionId);
 
@@ -38,7 +37,7 @@ export function Workspace(props: Props) {
         const session = sessions.find((item) => item.id === tab.sessionIds[0]);
         const profile = profiles.find((item) => item.id === session?.profileId);
         if (!session) return null;
-        return <div key={tab.id} role="tab" aria-selected={tab.id === activeTabId} tabIndex={0} className={`work-tab ${tab.id === activeTabId ? 'active' : ''}`} onClick={() => props.onTab(tab.id)} onKeyDown={(event) => { if (event.key === 'Enter') props.onTab(tab.id); }} onContextMenu={(event) => { event.preventDefault(); setTabMenu({ id: tab.id, x: event.clientX, y: event.clientY }); }}>
+        return <div key={tab.id} role="tab" aria-selected={tab.id === activeTabId} tabIndex={0} className={`work-tab ${tab.id === activeTabId ? 'active' : ''}`} onClick={() => props.onTab(tab.id)} onKeyDown={(event) => { if (event.key === 'Enter') props.onTab(tab.id); }} onContextMenu={(event) => { event.preventDefault(); setTerminalMenu({ tabId: tab.id, sessionId: tab.activeSessionId || tab.sessionIds[0], x: event.clientX, y: event.clientY }); }}>
           <span className={`tab-status status-${session.state}`} /><span className="tab-protocol">{session.protocol.toUpperCase()}</span><strong title={session.name}>{sessionDisplayName(session, profile)}</strong>{tab.sessionIds.length > 1 && <span className="split-count">{tab.sessionIds.length}</span>}{session.recording && <span className="recording-dot" title="正在录制" />}<IconButton label={`关闭 ${session.name}`} onClick={(event) => { event.stopPropagation(); props.onCloseTab(tab.id); }}><X size={13} /></IconButton>
         </div>;
       })}<IconButton label="新建连接" className="add-tab" onClick={props.onNew}><Plus size={17} /></IconButton></div>
@@ -65,12 +64,15 @@ export function Workspace(props: Props) {
       </div>)}
     </div>
     {activeSession && preferences.commandPanelOpen && <CommandDock savedCommands={props.savedCommands} onSavedChange={props.onSavedCommandsChange} onSend={props.onSendCommand} onCollapse={() => props.onPreferencesChange({ ...preferences, commandPanelOpen: false })} />}
-    {tabMenu && <><button className="menu-dismiss" onClick={() => setTabMenu(undefined)} aria-label="关闭标签菜单" /><div className="context-menu" style={{ left: Math.min(tabMenu.x, window.innerWidth - 220), top: Math.min(tabMenu.y, window.innerHeight - 200) }}><button onClick={() => { props.onCloseTab(tabMenu.id); setTabMenu(undefined); }}><Square size={14} />关闭标签页</button><button onClick={() => { props.onCloseOthers(tabMenu.id); setTabMenu(undefined); }}><Columns2 size={14} />关闭其他标签页</button><button onClick={() => { props.onCloseAll(); setTabMenu(undefined); }}><X size={14} />关闭全部标签页</button></div></>}
-    {terminalMenu && <><button className="menu-dismiss" onClick={() => setTerminalMenu(undefined)} onContextMenu={(event) => { event.preventDefault(); setTerminalMenu(undefined); }} aria-label="关闭终端菜单" /><div className="context-menu" style={{ left: Math.min(terminalMenu.x, window.innerWidth - 220), top: Math.min(terminalMenu.y, window.innerHeight - 170) }}>
-      <button onClick={() => { props.onClone(terminalMenu.sessionId); setTerminalMenu(undefined); }}><CopyPlus size={14} />克隆终端</button>
-      <button onClick={() => { terminalRefs.current.get(terminalMenu.sessionId)?.paste(); setTerminalMenu(undefined); }}><ClipboardPaste size={14} />粘贴</button>
-      <button onClick={() => { terminalRefs.current.get(terminalMenu.sessionId)?.search(); setTerminalMenu(undefined); }}><Search size={14} />在终端中查找</button>
-      <button onClick={() => { props.onCloseSession(terminalMenu.sessionId); setTerminalMenu(undefined); }}><X size={14} />关闭此会话</button>
+    {terminalMenu && <><button className="menu-dismiss" onClick={() => setTerminalMenu(undefined)} onContextMenu={(event) => { event.preventDefault(); setTerminalMenu(undefined); }} aria-label="关闭终端菜单" /><div className="context-menu" style={{ left: Math.min(terminalMenu.x, window.innerWidth - 220), top: Math.min(terminalMenu.y, window.innerHeight - (terminalMenu.tabId ? 290 : 190)) }}>
+      {terminalMenu.sessionId && <button onClick={() => { props.onClone(terminalMenu.sessionId!); setTerminalMenu(undefined); }}><CopyPlus size={14} />克隆终端</button>}
+      {terminalMenu.sessionId && !terminalMenu.tabId && <button onClick={() => { terminalRefs.current.get(terminalMenu.sessionId!)?.paste(); setTerminalMenu(undefined); }}><ClipboardPaste size={14} />粘贴</button>}
+      {terminalMenu.sessionId && <button onClick={() => { terminalRefs.current.get(terminalMenu.sessionId!)?.search(); setTerminalMenu(undefined); }}><Search size={14} />在终端中查找</button>}
+      {terminalMenu.tabId && <div className="menu-separator" />}
+      {terminalMenu.tabId && <button onClick={() => { props.onCloseTab(terminalMenu.tabId!); setTerminalMenu(undefined); }}><Square size={14} />关闭标签页</button>}
+      {terminalMenu.tabId && <button onClick={() => { props.onCloseOthers(terminalMenu.tabId!); setTerminalMenu(undefined); }}><Columns2 size={14} />关闭其他标签页</button>}
+      {terminalMenu.tabId && <button onClick={() => { props.onCloseAll(); setTerminalMenu(undefined); }}><X size={14} />关闭全部标签页</button>}
+      {!terminalMenu.tabId && terminalMenu.sessionId && <button onClick={() => { props.onCloseSession(terminalMenu.sessionId!); setTerminalMenu(undefined); }}><X size={14} />关闭此会话</button>}
     </div></>}
   </main>;
 }

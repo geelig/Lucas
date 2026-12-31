@@ -40,7 +40,7 @@ describe('terminal right-click menu can clone the session', () => {
   });
 
   it('shows clone, paste, find and close in the terminal context menu', () => {
-    expect(workspace).toContain('props.onClone(terminalMenu.sessionId)');
+    expect(workspace).toContain('props.onClone(terminalMenu.sessionId!)');
     expect(workspace).toContain('克隆终端');
     expect(workspace).toContain('粘贴');
     expect(workspace).toContain('在终端中查找');
@@ -48,9 +48,17 @@ describe('terminal right-click menu can clone the session', () => {
     expect(workspace).toContain('onContextMenu={(event) => { event.preventDefault(); setTerminalMenu(');
   });
 
-  it('routes the right button to the menu unless direct paste is opted in', () => {
-    expect(view).toContain('if (preferencesRef.current.rightClickPaste) {');
+  it('always opens the menu on right-click; the legacy paste preference cannot suppress it', () => {
+    expect(view).not.toContain('rightClickPaste');
     expect(view).toContain('onContextMenu(event);');
     expect(view).toContain('paste: () => {');
+  });
+
+  it('adds clone and find to the tab-strip right-click menu', () => {
+    expect(workspace).toContain('setTerminalMenu({ tabId: tab.id, sessionId: tab.activeSessionId || tab.sessionIds[0]');
+    expect(workspace).toContain('关闭标签页');
+    expect(workspace).toContain('关闭其他标签页');
+    expect(workspace).toContain('关闭全部标签页');
+    expect(workspace).not.toContain('setTabMenu(');
   });
 });
